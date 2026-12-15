@@ -53,7 +53,13 @@ window.CONFIG = {
   stop_run: { value: 0.4, min: 0, max: 1, step: 0.05 },        // s a runner still shoots as a runner after he stops
   stop_walk: { value: 0.15, min: 0, max: 1, step: 0.05 },      // s, the same for a walker
   draw_time: { value: 0.35, min: 0, max: 1, step: 0.05 },      // s to put the knife away and draw the gun
-  door_gap: { value: 1.2, min: 0.6, max: 3.6, step: 0.1 },     // m between the ajar door leaves (mid, long): two fighters wide
+  // Cover (the person's rule, fighter = 1.8 m): crates 2/3 of a fighter, rims on upper-floor ledges 1/4.
+  // Eyes: standing 1.6 m, crouching 1.1 m, so a standing fighter's head shows over a crate and a crouching one hides.
+  crate_h: { value: 1.2, min: 0.4, max: 2.4, step: 0.1 },      // m
+  rim_h: { value: 0.45, min: 0, max: 1.2, step: 0.05 },        // m
+  // Mid and long doors, seen from the attack's side (the person's photo): left leaf open outward, right one inward
+  door_left_deg: { value: 35, min: 0, max: 90, step: 5 },      // degrees, toward the attack
+  door_right_deg: { value: 20, min: 0, max: 90, step: 5 },     // degrees, away from the attack
   // ---- Defence styles ----
   react_peek: { value: 0.1, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
   peek_advantage: { value: 0.12, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks

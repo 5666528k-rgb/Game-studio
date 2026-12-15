@@ -170,6 +170,7 @@ const WALK = Uint8Array.from(NAV.walk, c => c === '1'), SIGHT = Uint8Array.from(
 const walkable = i => WALK[i] === 1;
 const seeThrough = i => SIGHT[i] === 1;
 const levelOf = y => y < -0.9 ? -1 : y > 0.9 ? 1 : 0;
+const COVER = new Float32Array(NX * NZ); // top (m) of low cover over a cell: a line of sight below it is blocked
 let EDGE = null; // cells at a ledge, where a fighter on the upper floor can look down
 function buildEdges() {
   EDGE = new Uint8Array(NX * NZ);
@@ -186,16 +187,44 @@ function levelSee(a, b) {
   const la = levelOf(a.y), lb = levelOf(b.y); if (Math.abs(la - lb) < 2) return true;
   const hi = la > lb ? a : b, i = cellIdx(hi.x, hi.z); return i >= 0 && EDGE[i] === 1;
 }
-/** Doors at the end of mid and in the long passage: leaves only ajar, a gap of tune.door_gap between them; they block sight and movement. */
+/** The person's rule: crates are 2/3 of a fighter tall (a standing head shows, a crouching fighter hides), and the
+ *  ledges of the upper floor get rims 1/4 of a fighter tall. Both are low cover for the line of sight. */
+function setCover(root) {
+  const crates = []; root.traverse(o => { if (o.isMesh && /^Crate/.test(o.name)) crates.push(o); });
+  const box = new THREE.Box3();
+  for (const o of crates) {
+    o.geometry.computeBoundingBox(); const gb = o.geometry.boundingBox, half = (gb.max.y - gb.min.y) / 2 * o.scale.y;
+    const floor = o.position.y - half, ground = groundY(o.position.x, o.position.z, floor);
+    if (floor > ground + 0.5) { o.visible = false; continue; } // a crate stacked on another: crates are one high now
+    o.scale.y *= tune.crate_h / (2 * half); o.position.y = floor + tune.crate_h / 2; o.updateMatrixWorld(true);
+    box.setFromObject(o);
+    for (let z = box.min.z; z <= box.max.z; z += R / 2) for (let x = box.min.x; x <= box.max.x; x += R / 2) { const i = cellIdx(x, z); if (i >= 0) COVER[i] = Math.max(COVER[i], floor + tune.crate_h); }
+  }
+  // rims on every ledge of the upper floor (+1) over a lower floor
+  const segs = [];
+  for (let iz = 1; iz < NZ - 1; iz++) for (let ix = 1; ix < NX - 1; ix++) {
+    const i = iz * NX + ix; if (!SIGHT[i] || bridgeCell[i] || NAV.h[i] < 12) continue;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const j = (iz + dz) * NX + ix + dx; if (!SIGHT[j] || bridgeCell[j] || NAV.h[j] > NAV.h[i] - 10) continue;
+      segs.push({ x: (ix + .5 + dx * 0.42) * R, z: (iz + .5 + dz * 0.42) * R, y: NAV.h[i] / 10, along: dx ? 'z' : 'x' });
+      COVER[i] = Math.max(COVER[i], NAV.h[i] / 10 + tune.rim_h);
+    }
+  }
+  const geo = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshStandardMaterial({ color: 0xc9a46e, roughness: 0.9 });
+  const im = new THREE.InstancedMesh(geo, mat, segs.length), m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), ps = new THREE.Vector3();
+  segs.forEach((g, k) => { sc.set(g.along === 'x' ? R + 0.02 : 0.16, tune.rim_h, g.along === 'z' ? R + 0.02 : 0.16); ps.set(g.x, g.y + tune.rim_h / 2, g.z); m4.compose(ps, q, sc); im.setMatrixAt(k, m4); });
+  im.castShadow = im.receiveShadow = true; scene3.add(im);
+}
+/** Doors at the end of mid and in the long passage, as on the person's photo: seen from the attack's side the left
+ *  leaf is open outward (toward the attack) by door_left_deg, the right one inward by door_right_deg. They block sight and movement. */
 function setDoors(root) {
   const leaves = []; root.traverse(o => { if (/^MidDoor(?!Lintel)/.test(o.name) && o.isMesh) leaves.push(o); });
   const pairs = {}; for (const o of leaves) (pairs[Math.round(o.position.z)] = pairs[Math.round(o.position.z)] || []).push(o);
   for (const pr of Object.values(pairs)) {
     if (pr.length !== 2) continue; pr.sort((a, b) => a.position.x - b.position.x);
-    const W = pr[1].position.x - pr[0].position.x; pr[0].geometry.computeBoundingBox(); const bb = pr[0].geometry.boundingBox, w = Math.max(Math.abs(bb.max.x), Math.abs(bb.min.x));
-    const th = Math.acos(Math.max(0, Math.min(1, (W - tune.door_gap) / (2 * w))));
     pr.forEach((o, k) => {
-      o.rotation.y = Math.sign(o.rotation.y || (k ? -1 : 1)) * th; o.updateMatrixWorld(true);
+      // the attack comes from +z; a leaf's local +x (left) or -x (right) runs from its hinge
+      o.rotation.y = -(k ? tune.door_right_deg : tune.door_left_deg) * Math.PI / 180; o.updateMatrixWorld(true);
       o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, fx = Math.abs(b.max.x) > Math.abs(b.min.x) ? b.max.x : b.min.x;
       const a = new THREE.Vector3(0, 0, 0).applyMatrix4(o.matrixWorld), e = new THREE.Vector3(fx, 0, 0).applyMatrix4(o.matrixWorld);
       const x0 = Math.min(a.x, e.x) - 1, x1 = Math.max(a.x, e.x) + 1, z0 = Math.min(a.z, e.z) - 1, z1 = Math.max(a.z, e.z) + 1;
@@ -433,10 +462,10 @@ function buildZones() {
   cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); overlay.add(im);
   const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.scale.set(10, 2.5, 1); overlay.add(lab);
 }
-function textSprite(txt, color = '#fff', size = 40) {
+function textSprite(txt, color = '#fff', size = 40, stroke = '#1a130c') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
   x.font = `800 ${size}px Arial Narrow, Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.lineWidth = 8; x.strokeStyle = '#1a130c'; x.strokeText(txt, 256, 64); x.fillStyle = color; x.fillText(txt, 256, 64);
+  x.lineWidth = 8; x.strokeStyle = stroke; x.strokeText(txt, 256, 64); x.fillStyle = color; x.fillText(txt, 256, 64);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true })); s.renderOrder = 10; return s;
 }
@@ -643,12 +672,14 @@ function throwPoint(path, target, range) {
   return null;
 }
 function drawPlan() {
+  drawQMarks();
+  if (state.phase === 'plan' && state.side === 't') units.forEach((u, i) => { const f = state.fighters[i], sl = f && f.slot && slots.find(s => s.name === f.slot), p = sl || plantPts[i]; if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
   for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
   if (state.phase !== 'plan') return;
   state.fighters.forEach((f, i) => {
     const path = fighterRoute(i); if (!path) return;
     const off = (i - 2) * 0.12, shifted = path.map(p => ({ x: p.x + off, y: p.y, z: p.z + off }));
-    planGfx.add(lineMesh(shifted, f.color, false, 0.3 + i * 0.02));
+    if (f.side === 'ct') planGfx.add(lineMesh(shifted, f.color, false, 0.3 + i * 0.02));
     const end = path[path.length - 1], tip = ringMesh(0.5, f.color, 0.18); tip.position.set(end.x + off, end.y + 0.1, end.z + off); planGfx.add(tip);
     if (planStep === 'nades' || planStep === 'orders') f.nades.forEach(n => {
       if (!n.target) return;
@@ -687,11 +718,12 @@ function startRound() {
   state.bots = bots;
   const all = [...state.fighters.map((f, i) => [f, i]), ...bots.map((f, i) => [f, i])];
   for (const [f, i] of all) {
-    const p = startPts(f.side)[i], path = (f.side === 't' ? slotPath(p, slots.find(s => s.name === f.slot)) : routeFor(f, i)).slice();
-    path.knifeLen = path.length ? (f.side === 't' ? pathLen(path) : routeFor(f, i).knifeLen) : 0;
-    const u = { ...f, ref: f, i, hp: 100, armor: f.armor, alive: true, x: p.x, y: p.y, z: p.z, face: f.side === 'ct' ? Math.PI : Math.atan2(path[path.length - 1].x - p.x, path[path.length - 1].z - p.z), path, pi: 1,
-      nades: f.nades.map(n => ({ ...n, thrown: false })), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'ct' ? 'route' : 'move', defusing: false, lastShot: -9, kills: 0, dmg: 0,
-      knife: true, knifeLeft: path.knifeLen, movedT: -9, gait: 'run', crouch: false, hidden: false, spotted: false, killsSeen: 0, quietT: 0, heard: new Map() };
+    // defenders drop straight onto their spots (the person's rule); attackers start on their spawn
+    const p = f.side === 't' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 't' ? [p] : routeFor(f, i).slice();
+    path.knifeLen = f.side === 't' ? 0 : routeFor(f, i).knifeLen;
+    const u = { ...f, ref: f, i, hp: 100, armor: f.armor, alive: true, x: p.x, y: p.y, z: p.z, face: f.side === 'ct' ? Math.PI : Math.atan2(p.x - bomb.x, p.z - bomb.z), path, pi: 1,
+      nades: f.nades.map(n => ({ ...n, thrown: false })), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'ct' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
+      knife: f.side === 'ct', knifeLeft: path.knifeLen, movedT: -9, gait: 'run', crouch: f.side === 't', hidden: f.side === 't' && f.style === 'rat', spotted: false, killsSeen: 0, quietT: 0, heard: new Map() };
     makeUnitView(u); units.push(u);
   }
   for (const u of units) { u.view.wrap.position.set(u.x, u.y, u.z); u.view.wrap.rotation.y = u.face; u.view.wrap.visible = u.side === state.side; }
@@ -712,7 +744,10 @@ const underBridge = p => { const i = cellIdx(p.x, p.z); return i >= 0 && bridgeC
 function los(a, b) {
   const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), n = Math.ceil(d / 0.25);
   const split = (a.y < 0) !== (b.y < 0); // one below the catwalk deck, one above it
-  for (let k = 1; k < n; k++) { const i = cellIdx(a.x + dx * k / n, a.z + dz * k / n); if (i < 0 || !seeThrough(i) || (split && bridgeCell[i])) return false; }
+  for (let k = 1; k < n; k++) {
+    const i = cellIdx(a.x + dx * k / n, a.z + dz * k / n); if (i < 0 || !seeThrough(i) || (split && bridgeCell[i])) return false;
+    if (COVER[i] && a.y + (b.y - a.y) * k / n < COVER[i]) return false; // low cover: crates, rims
+  }
   const ua = underBridge(a), ub = underBridge(b);
   if (ua !== ub && (ua ? b : a).y > -0.5) return false;
   for (const s of smokes) if (s.r > 0.5 && segPointDist(a, b, s) < s.r) return false;
@@ -720,7 +755,7 @@ function los(a, b) {
 }
 function visibleEnemies(u) {
   if (u.blind > 0) return [];
-  const e0 = eye(u);
+  const e0 = u.side === 't' && u.style === 'kill' && u.mode === 'hold' ? { x: u.x, y: u.y + 1.6, z: u.z } : eye(u); // a peeker rises to look
   return enemies(u).filter(e => { const d = Math.hypot(e.x - u.x, e.z - u.z);
     if (!levelSee(u, e)) return false;
     if (e.hidden && d > tune.rat_spot_range * (u.check ? 1.5 : 1) && u.checking !== e.slot) return false; // a hiding rat
@@ -856,7 +891,7 @@ function simStep(dt) {
     if (u.side === 'ct' && u.blind <= 0) for (const s of slots) {
       if (state.cleared.has(s.name)) continue;
       const d = Math.hypot(s.x - u.x, s.z - u.z);
-      if (d < (u.check ? 6 : 10) && levelSee(u, s) && los(eye(u), { x: s.x, y: s.y + 1.2, z: s.z }) && !units.some(t => t.alive && t.side === 't' && t.slot === s.name)) state.cleared.add(s.name);
+      if (d < (u.check ? 6 : 10) && levelSee(u, s) && los(eye(u), { x: s.x, y: s.y + 1.0, z: s.z }) && !units.some(t => t.alive && t.side === 't' && t.slot === s.name)) state.cleared.add(s.name);
     }
   }
   // the defenders hear runners and the defuse
@@ -868,7 +903,7 @@ function simStep(dt) {
   // fog of war: an enemy shows only while one of the player's fighters sees him
   const mine = units.filter(u => u.alive && u.side === state.side), seen = new Set();
   for (const u of mine) for (const e of visibleEnemies(u)) seen.add(e);
-  for (const e of units) if (e.side !== state.side) { e.seen = seen.has(e); if (e.seen) e.seenAt = { x: e.x, z: e.z }; }
+  for (const e of units) if (e.side !== state.side) { e.seen = seen.has(e); if (e.seen) e.seenAt = { x: e.x, y: e.y, z: e.z }; }
   // bomb
   if (bomb.defuser) {
     const d = bomb.defuser;
@@ -898,6 +933,7 @@ function think(u, dt) {
       if (u.target.hidden) u.target.spotted = true;
     }
     const e = u.target; u.face = Math.atan2(e.x - u.x, e.z - u.z); u.quietT = 0;
+    if (u.side === 't' && u.style === 'kill') u.crouch = false; // he peeks: up and shooting
     u.react -= dt;
     if (u.react <= 0) {
       u.fireCd -= dt;
@@ -922,7 +958,7 @@ function think(u, dt) {
     }
     for (const s of slots) {
       if (state.cleared.has(s.name)) continue;
-      if (Math.hypot(s.x - u.x, s.z - u.z) < tune.check_range && levelSee(u, s) && los(eye(u), { x: s.x, y: s.y + 1.2, z: s.z })) { u.checking = s.name; u.checkT = tune.check_time; return; }
+      if (Math.hypot(s.x - u.x, s.z - u.z) < tune.check_range && levelSee(u, s) && los(eye(u), { x: s.x, y: s.y + 1.0, z: s.z })) { u.checking = s.name; u.checkT = tune.check_time; return; }
     }
   }
   const atBomb = Math.hypot(bomb.x - u.x, bomb.z - u.z) < 1.2;
@@ -957,7 +993,7 @@ function thinkT(u, dt) {
   if (bomb.defuser && u.style !== 'stay' && !u.retook) { u.retook = true; u.mode = 'retake'; u.hidden = false; u.knife = false; setPath(u, bomb.node); }
   if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, 'run'); return; }
   if (u.mode === 'move' || u.mode === 'relocate') { u.mode = 'hold'; u.knife = false; if (u.style === 'rat' && !u.spotted) u.hidden = true; }
-  u.crouch = u.style !== 'kill';
+  u.crouch = true; // defenders sit in their spots (the person's rule); "Убийство" stands only to shoot
   anim(u, u.crouch ? 'crouch_idle' : 'idle');
 }
 function followPath(u, dt, clip) {
@@ -1007,15 +1043,22 @@ function syncUnits(dt) {
 const qGfx = new THREE.Group(); scene3.add(qGfx);
 function buildQMarks() {
   for (const s of slots) {
-    const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.userData.slot = s.name; g.visible = false;
+    const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.userData.slot = s.name;
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0xe5302a, transparent: true, opacity: 0.85, depthTest: false }));
     dot.rotation.x = -Math.PI / 2; dot.position.y = 0.1; dot.renderOrder = 7; g.add(dot);
     const q = textSprite('?', '#ff5a4a', 120); q.scale.set(7, 1.75, 1); q.position.y = 1.8; g.add(q); qGfx.add(g);
   }
 }
+// black "?" where a spotted enemy was last seen, while he is out of sight
+const lastGfx = new THREE.Group(); scene3.add(lastGfx);
+function drawLastSeen() {
+  const foes = state.phase === 'live' ? units.filter(e => e.side !== state.side && e.alive && !e.seen && e.seenAt) : [];
+  while (lastGfx.children.length < foes.length) { const sp = textSprite('?', '#111', 120, '#f2e6d0'); sp.material.color.set(0xffffff); sp.scale.set(7, 1.75, 1); lastGfx.add(sp); }
+  lastGfx.children.forEach((sp, k) => { const e = foes[k]; sp.visible = !!e; if (e) sp.position.set(e.seenAt.x, e.seenAt.y + 1.8, e.seenAt.z); });
+}
 function drawQMarks() {
-  const on = state.side === 'ct' && state.phase === 'live';
-  for (const g of qGfx.children) g.visible = on && !state.cleared.has(g.userData.slot) && !units.some(t => t.side === 't' && t.alive && t.seen && t.slot === g.userData.slot);
+  drawLastSeen();
+  for (const g of qGfx.children) g.visible = scene !== 'title' && scene !== 'figures'; // always on the map (the person's rule)
 }
 function drawFx(dt) {
   drawQMarks();
@@ -1076,7 +1119,7 @@ function setHint() {
   const h = $('#hint'); if (state.phase !== 'plan') { h.textContent = follow ? '' : 'Камера свободна: правая кнопка или WASD — сдвиг, колесо — приближение, Пробел — вся карта'; return; }
   const f = state.fighters[sel];
   h.textContent = planStep === 'buy' ? `Закуп: ${f.name}. Купите снаряжение справа, затем выберите следующего бойца слева.`
-    : planStep === 'zones' && state.side === 't' ? `Перетащите бойца (карточку или фигурку на пленте) на зелёный круг: это его позиция. Или кликните по кругу, чтобы поставить туда ${f.name}. На позицию бойцы бегут с ножом.`
+    : planStep === 'zones' && state.side === 't' ? `Перетащите бойца (карточку или фигурку на пленте) на зелёный круг: это его позиция. Или кликните по кругу, чтобы поставить туда ${f.name}. Боец сразу встаёт на позицию.`
     : planStep === 'orders' && state.side === 't' ? 'Для каждого бойца выберите стиль: Крыса, Убийство, Чейндж или Стей.'
     : planStep === 'nades' && state.side === 't' && !aimNade ? 'Выберите гранату справа и кликните по карте. Защитник бросит её, когда враг подойдёт к цели ближе ' + tune.t_nade_trigger + ' м, если цель в пределах доброса от его позиции.'
     : planStep === 'zones' ? 'Перетащите бойца (карточку слева или фигурку на спавне) на одну из цветных зон у спавна: Мид, Шорт или Лонг. Зона задаёт, куда он пойдёт.'
@@ -1100,7 +1143,7 @@ function planRight() {
         <small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · бронебойность ${Math.round(w.pen * 100)}% · ${w.rpm} выстр/мин · скорость ${w.speed}</small></button>`; }).join('');
     return h + `<div class="row" style="margin-top:8px"><button data-next>Следующий боец →</button></div>`;
   }
-  if (state.side === 't' && planStep === 'zones') return `<h2>Позиции</h2><p class="meta">Зелёные круги на карте: места, где можно сидеть. На одной позиции один боец. Бомба лежит на красном пленте, бойцы стартуют там же.</p>` + state.fighters.map((f, i) => `<div class="card ${i === sel ? 'sel' : ''}" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b><div class="meta">${f.slot ? 'позиция ' + slotCell(f.slot) + ' · ' + eta(f, i) : 'не поставлен'}</div></div>`).join('');
+  if (state.side === 't' && planStep === 'zones') return `<h2>Позиции</h2><p class="meta">Зелёные круги на карте: места, где можно сидеть. На одной позиции один боец. Бомба лежит на красном пленте. Раунд начинается с бойцами уже на позициях.</p>` + state.fighters.map((f, i) => `<div class="card ${i === sel ? 'sel' : ''}" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b><div class="meta">${f.slot ? 'позиция ' + slotCell(f.slot) + ' · ' + eta(f, i) : 'не поставлен'}</div></div>`).join('');
   if (state.side === 't' && planStep === 'orders') return `<h2>Стиль</h2>` + state.fighters.map((f, i) => `<div class="card" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b> <span class="meta">${f.slot ? 'позиция ' + slotCell(f.slot) : ''}</span>
       <div class="row">${T_STYLES.map(([id, n]) => `<button data-set="${i}:style:${id}" aria-pressed="${f.style === id}">${n}</button>`).join('')}</div></div>`).join('')
     + T_STYLES.map(([, n, d]) => `<p class="meta"><b>${n}:</b> ${d}</p>`).join('')
@@ -1121,7 +1164,7 @@ function planRight() {
 }
 function eta(f, i) {
   const p = fighterRoute(i); if (!p) return f.side === 't' ? 'Сначала задайте позицию' : 'Сначала задайте зону';
-  if (f.side === 't') return `с ножом ${(pathLen(p) / tune.knife_speed).toFixed(1)} с, ${Math.round(pathLen(p))} м`;
+  if (f.side === 't') return `стоит там с начала раунда, до бомбы ${Math.round(Math.hypot(p[p.length - 1].x - bomb.x, p[p.length - 1].z - bomb.z))} м`;
   const L = pathLen(p), k = Math.min(L, p.knifeLen || 0), u = { move: f.move, check: f.check, side: 'ct', primary: f.primary, pistol: f.pistol }, t = k / tune.knife_speed + (L - k) / moveSpeed(u);
   return `До бомбы ≈ ${t.toFixed(0)} с без боя (до зоны ${Math.round(k)} м с ножом, дальше с оружием; маршрут ${Math.round(L)} м)`;
 }
@@ -1233,7 +1276,6 @@ addEventListener('pointerup', e => {
 
 // ---- Scenes ----------------------------------------------------------------------------------
 function goPlan() {
-  for (const g of qGfx.children) g.visible = false;
   scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; aimNade = null; $('#overlay').hidden = true; $('#feed').innerHTML = '';
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   overlay.visible = true; slotGfx.visible = state.side === 't';
@@ -1350,7 +1392,7 @@ window.game = {
   hold(code, on) { on ? down.add(code) : down.delete(code); },
   get events() { return events; },
   step(n = 1, draw = true) { for (let i = 0; i < n; i++) step(); if (draw) drawFrame(); },
-  get units() { return units.map(u => ({ id: u.id, name: u.name, side: u.side, hp: u.hp, alive: u.alive, x: +u.x.toFixed(2), y: +u.y.toFixed(2), z: +u.z.toFixed(2), mode: u.mode, clip: u.clip })); },
+  get units() { return units.map(u => ({ id: u.id, name: u.name, side: u.side, hp: u.hp, alive: u.alive, x: +u.x.toFixed(2), y: +u.y.toFixed(2), z: +u.z.toFixed(2), mode: u.mode, clip: u.clip, seen: !!u.seen, seenAt: !!u.seenAt, blind: +u.blind.toFixed(2) })); },
   get bomb() { return { x: bomb.x, y: bomb.y, z: bomb.z, progress: bomb.progress, defuser: bomb.defuser && bomb.defuser.name }; },
   autoPlan() { autoPlan(); drawPlan(); buildUI(); },
   route(i) { return fighterRoute(i); },
@@ -1375,7 +1417,7 @@ async function boot() {
   mapRoot = g.map.scene; scene3.add(mapRoot);
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
-  setDoors(mapRoot); buildEdges();
+  setDoors(mapRoot); buildEdges(); setCover(mapRoot);
   models.attack = prepModel(g.attack); models.defense = prepModel(g.defense);
   slots = NAV.slots.map(([name, x, y, z]) => ({ name, x, y, z }));
   bomb = { x: 0, y: 0, z: 0 }; buildZones(); setupSpawn(); buildBomb(); buildQMarks();
