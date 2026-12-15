@@ -57,9 +57,9 @@ window.CONFIG = {
   // Eyes: standing 1.6 m, crouching 1.1 m, so a standing fighter's head shows over a crate and a crouching one hides.
   crate_h: { value: 1.2, min: 0.4, max: 2.4, step: 0.1 },      // m
   rim_h: { value: 0.45, min: 0, max: 1.2, step: 0.05 },        // m
-  // Mid and long doors, seen from the attack's side (the person's photo): left leaf open outward, right one inward
-  door_left_deg: { value: 35, min: 0, max: 90, step: 5 },      // degrees, toward the attack
-  door_right_deg: { value: 20, min: 0, max: 90, step: 5 },     // degrees, away from the attack
+  // Mid and long doors, seen from the attack's side: left leaf open inward, right one outward (the person's pick)
+  door_left_deg: { value: 35, min: 0, max: 90, step: 5 },      // degrees, away from the attack
+  door_right_deg: { value: 20, min: 0, max: 90, step: 5 },     // degrees, toward the attack
   // ---- Defence styles ----
   react_peek: { value: 0.1, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
   peek_advantage: { value: 0.12, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks

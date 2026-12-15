@@ -215,8 +215,8 @@ function setCover(root) {
   segs.forEach((g, k) => { sc.set(g.along === 'x' ? R + 0.02 : 0.16, tune.rim_h, g.along === 'z' ? R + 0.02 : 0.16); ps.set(g.x, g.y + tune.rim_h / 2, g.z); m4.compose(ps, q, sc); im.setMatrixAt(k, m4); });
   im.castShadow = im.receiveShadow = true; scene3.add(im);
 }
-/** Doors at the end of mid and in the long passage, as on the person's photo: seen from the attack's side the left
- *  leaf is open outward (toward the attack) by door_left_deg, the right one inward by door_right_deg. They block sight and movement. */
+/** Doors at the end of mid and in the long passage: seen from the attack's side the left leaf is open inward
+ *  (away from the attack) by door_left_deg, the right one outward by door_right_deg; the spot behind it becomes a hide. They block sight and movement. */
 function setDoors(root) {
   const leaves = []; root.traverse(o => { if (/^MidDoor(?!Lintel)/.test(o.name) && o.isMesh) leaves.push(o); });
   const pairs = {}; for (const o of leaves) (pairs[Math.round(o.position.z)] = pairs[Math.round(o.position.z)] || []).push(o);
@@ -224,7 +224,7 @@ function setDoors(root) {
     if (pr.length !== 2) continue; pr.sort((a, b) => a.position.x - b.position.x);
     pr.forEach((o, k) => {
       // the attack comes from +z; a leaf's local +x (left) or -x (right) runs from its hinge
-      o.rotation.y = -(k ? tune.door_right_deg : tune.door_left_deg) * Math.PI / 180; o.updateMatrixWorld(true);
+      o.rotation.y = (k ? tune.door_right_deg : tune.door_left_deg) * Math.PI / 180; o.updateMatrixWorld(true);
       o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, fx = Math.abs(b.max.x) > Math.abs(b.min.x) ? b.max.x : b.min.x;
       const a = new THREE.Vector3(0, 0, 0).applyMatrix4(o.matrixWorld), e = new THREE.Vector3(fx, 0, 0).applyMatrix4(o.matrixWorld);
       const x0 = Math.min(a.x, e.x) - 1, x1 = Math.max(a.x, e.x) + 1, z0 = Math.min(a.z, e.z) - 1, z1 = Math.max(a.z, e.z) + 1;
