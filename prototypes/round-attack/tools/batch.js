@@ -48,7 +48,7 @@ const tactics = {
       }, { plan, round: k, T, S });
       res.n++; res.time += r.t; res.ctAlive += r.ct; res.tKilled += r.tk;
       if (r.res.winner === 'ct') res.win++;
-      if (/обезвр/.test(r.res.title)) res.defused++; else if (/взорв/.test(r.res.title)) res.exploded++; else res.wiped++;
+      if (/обезвр/.test(r.res.title)) res.defused++; else if (/взорв/.test(r.res.title)) res.exploded++; else if (/Защита/.test(r.res.title)) res.killall = (res.killall || 0) + 1; else res.wiped++;
     }
     out.push(res); console.log(JSON.stringify(res));
   }

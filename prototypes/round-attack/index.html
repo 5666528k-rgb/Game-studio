@@ -461,7 +461,6 @@ function autoPlan() {
     else { if (i % 2) buy(f, 'gear', 'kevlar'); else buy(f, 'weapon', 'p250'); }
     if (i === 0 || i === 2) buy(f, 'nade', 'flash');
     if (i === 1 && cash(f) >= 300) buy(f, 'nade', 'smoke');
-    if (i === 4 && cash(f) >= 400) buy(f, 'gear', 'kit');
     f.zone = zs[i]; f.task = i === 4 || i === 3 ? 'defuse' : 'kill'; f.move = i === 4 ? 'walk' : 'run'; f.check = i % 2 === 0;
     const z = MAPDATA.zones.find(z => z.id === f.zone);
     for (const n of f.nades) { const c = cellPos(n.type === 'smoke' ? 'H3' : f.zone === 'short' ? 'D3' : f.zone === 'mid' ? 'G4' : 'G2'); n.target = { x: c.x, z: c.z, y: groundY(c.x, c.z, 1.8) }; }
@@ -751,7 +750,7 @@ function simStep(dt) {
   if (bomb.defuser) {
     const d = bomb.defuser;
     if (!d.alive || Math.hypot(d.x - bomb.x, d.z - bomb.z) > 1.6) { bomb.defuser = null; bomb.progress = 0; d.defusing = false; }
-    else { bomb.progress += dt; if (bomb.progress >= (d.kit ? tune.defuse_kit_time : tune.defuse_time)) return endRound('ct', 'Бомба обезврежена', d.name + ' разминировал' + (d.kit ? ' с набором' : '')); }
+    else { bomb.progress += dt; if (bomb.progress >= tune.defuse_time) return endRound('ct', 'Бомба обезврежена', d.name + ' разминировал'); }
   }
   if (left <= 0) {
     bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); bang(0.9, 1.4, 400);
@@ -759,6 +758,7 @@ function simStep(dt) {
     return endRound('t', 'Бомба взорвалась', 'Не успели разминировать за ' + tune.round_time + ' с');
   }
   if (!units.some(u => u.side === 'ct' && u.alive)) return endRound('t', 'Атака уничтожена', 'Все бойцы погибли');
+  if (!units.some(u => u.side === 't' && u.alive)) return endRound('ct', 'Защита уничтожена', 'Все защитники убиты, дефьюз не нужен');
 }
 function think(u, dt) {
   u.moving = false;
@@ -805,7 +805,7 @@ function think(u, dt) {
   }
   const atBomb = Math.hypot(bomb.x - u.x, bomb.z - u.z) < 1.2;
   const tAlive = units.some(t => t.side === 't' && t.alive);
-  const needDefuse = u.task === 'defuse' || !tAlive || tune.round_time - state.t < (u.kit ? tune.defuse_kit_time : tune.defuse_time) + 1.5;
+  const needDefuse = u.task === 'defuse' || !tAlive || tune.round_time - state.t < tune.defuse_time + tune.defuse_margin;
   if (u.mode === 'route' && (!u.path || u.pi >= u.path.length)) u.mode = 'arrived';
   if (u.mode !== 'route') {
     if (needDefuse) {
@@ -920,7 +920,7 @@ function planRight() {
       <div class="row"><span class="meta">Деньги на старте</span>${opts.map(m => `<button data-money="${m}" aria-pressed="${tune.start_money === m}">$${m}</button>`).join('')}</div>
       <div class="tabs">${Object.entries(CLS_NAME).map(([k, n]) => `<button data-tab="${k}" aria-pressed="${buyTab === k}">${n}</button>`).join('')}<button data-tab="gear" aria-pressed="${buyTab === 'gear'}">Снаряжение</button><button data-tab="nades" aria-pressed="${buyTab === 'nades'}">Гранаты</button></div>`;
     if (buyTab === 'gear') h += ARMORY.gear.map(g => { const own = g.id === 'kevlar' ? f.armor > 0 : g.id === 'helmet' ? f.helmet : f.kit; const pr = g.id === 'helmet' && f.armor && !f.helmet ? g.upgrade : g.price;
-      return `<button class="item ${own ? 'owned' : ''}" data-buy="gear:${g.id}" ${own || canBuy(f, 'gear', g.id) ? '' : 'disabled'}><span>${g.name}${own ? ' ✓ (продать)' : ''}</span><span class="pr">$${pr}</span><small>${g.id === 'kit' ? 'Разминирование за ' + tune.defuse_kit_time + ' с вместо ' + tune.defuse_time : 'Снижает урон по телу' + (g.id === 'helmet' ? ' и голове' : '')}</small></button>`; }).join('');
+      return `<button class="item ${own ? 'owned' : ''}" data-buy="gear:${g.id}" ${own || canBuy(f, 'gear', g.id) ? '' : 'disabled'}><span>${g.name}${own ? ' ✓ (продать)' : ''}</span><span class="pr">$${pr}</span><small>Снижает урон по телу${g.id === 'helmet' ? ' и голове' : ''}</small></button>`; }).join('');
     else if (buyTab === 'nades') h += `<p class="meta">Максимум ${ARMORY.max_grenades}: две флешки, один дым, одна HE. У бойца: ${f.nades.length}.</p>` + ARMORY.grenades.map(g => { const have = f.nades.filter(n => n.type === g.id).length;
       return `<button class="item ${have ? 'owned' : ''}" data-buy="nade:${g.id}" ${canBuy(f, 'nade', g.id) ? '' : 'disabled'}><span>${g.name} ${have ? '×' + have : ''}</span><span class="pr">$${g.price}</span><small>Бросок с ${tune[g.rangeKey]} клеток (${tune[g.rangeKey] * 4} м)</small></button>` +
         (have ? `<button data-sell="nade:${g.id}" style="margin:0 0 6px">Продать одну</button>` : ''); }).join('');
@@ -936,7 +936,7 @@ function planRight() {
       <div class="row"><button data-set="${i}:check:1" aria-pressed="${f.check}">Проверять нычки</button><button data-set="${i}:check:0" aria-pressed="${!f.check}">Без проверки</button></div>
       <div class="row"><button data-set="${i}:task:kill" aria-pressed="${f.task === 'kill'}">Убийство</button><button data-set="${i}:task:defuse" aria-pressed="${f.task === 'defuse'}">Дефьюз</button></div>
       <div class="meta">${eta(f, i)}</div></div>`).join('')
-    + `<p class="meta">Бег быстрее, но защитники слышат бегущего ближе ${tune.hear_run_range} м и стреляют первыми. Проверка нычек медленнее, зато боец заранее целится в укрытия. Убийство: зачищает точку, разминирует, когда защитников нет или время на исходе. Дефьюз: идёт прямо к бомбе и разминирует, не отвлекаясь.</p>`;
+    + `<p class="meta">Бег быстрее, но защитники слышат бегущего ближе ${tune.hear_run_range} м и стреляют первыми. Проверка нычек медленнее, зато боец заранее целится в укрытия. Убийство: дойдя до точки, не садится на бомбу, а зачищает нычки и добивает защитников; разминирует, только если время на исходе. Если все защитники убиты, раунд выигран сразу. Дефьюз: идёт прямо к бомбе и сразу разминирует (${tune.defuse_time} с), во время дефьюза не стреляет.</p>`;
   // grenades
   return `<h2>Гранаты</h2>` + state.fighters.map((f, i) => `<div class="card ${i === sel ? 'sel' : ''}" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b>
       ${f.nades.length ? f.nades.map((n, k) => `<div class="row"><button data-aim="${i}:${k}" aria-pressed="${aimNade === n}">${NADE(n.type).name}</button><span class="meta">${n.target ? 'в ' + cellName(n.target.x, n.target.z) : 'цель не задана'}</span>${n.target ? `<button data-unaim="${i}:${k}">✕</button>` : ''}</div>`).join('') : '<div class="meta">Гранат нет</div>'}</div>`).join('')
@@ -949,7 +949,7 @@ function eta(f, i) {
 }
 function liveRight() {
   const left = Math.max(0, tune.round_time - state.t), d = bomb.defuser;
-  const need = d ? (d.kit ? tune.defuse_kit_time : tune.defuse_time) : 0;
+  const need = d ? tune.defuse_time : 0;
   return `<h2>Раунд</h2><div class="kv"><span>Бомба</span><span>${left.toFixed(1)} с</span>
     <span>Разминирование</span><span>${d ? `${esc(d.name)}: ${bomb.progress.toFixed(1)} / ${need} с` : '—'}</span>
     <span>Живы</span><span><b class="ct">${units.filter(u => u.side === 'ct' && u.alive).length}</b> против <b class="tt">${units.filter(u => u.side === 't' && u.alive).length}</b></span>

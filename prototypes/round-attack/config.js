@@ -12,8 +12,8 @@ window.CONFIG = {
   round_time: { value: 40, min: 20, max: 90, step: 1 },        // s: bomb timer when the round starts (bomb already planted)
   start_money: { value: 800, min: 800, max: 16000, step: 50 }, // $ per fighter, both sides
   defenders: { value: 5, min: 1, max: 5, step: 1 },            // defence bots on the map
-  defuse_time: { value: 10, min: 3, max: 15, step: 0.5 },      // s without a kit
-  defuse_kit_time: { value: 5, min: 2, max: 10, step: 0.5 },   // s with a kit
+  defuse_time: { value: 4, min: 1, max: 15, step: 0.5 },       // s, always (the person's rule: no defuse kit)
+  defuse_margin: { value: 1.5, min: 0, max: 10, step: 0.5 },   // s: a kill-task fighter goes to defuse when the timer is below defuse_time + this
   bomb_kill_radius: { value: 18, min: 5, max: 40, step: 1 },   // m: everyone this close dies when it goes off
   // ---- Movement (1 cell of the map grid = 4 m) ----
   // Knife run speed (250 units/s in CS). 3.5 m/s on this map gives the person's CS2 timings from
@@ -96,7 +96,6 @@ window.ARMORY = {
   gear: [
     { id: 'kevlar', name: 'Бронежилет', price: 650 },
     { id: 'helmet', name: 'Бронежилет + шлем', price: 1000, upgrade: 350 }, // 350 when the vest is already on
-    { id: 'kit', name: 'Набор сапёра', price: 400, side: 'ct' },
   ],
   grenades: [ // at most 4 per fighter: two flashes, one smoke, one HE
     { id: 'flash', name: 'Флешка', price: 200, max: 2, rangeKey: 'flash_range_cells' },
