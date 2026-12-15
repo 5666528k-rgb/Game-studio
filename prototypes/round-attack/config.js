@@ -53,6 +53,7 @@ window.CONFIG = {
   stop_run: { value: 0.4, min: 0, max: 1, step: 0.05 },        // s a runner still shoots as a runner after he stops
   stop_walk: { value: 0.15, min: 0, max: 1, step: 0.05 },      // s, the same for a walker
   draw_time: { value: 0.35, min: 0, max: 1, step: 0.05 },      // s to put the knife away and draw the gun
+  door_gap: { value: 1.2, min: 0.6, max: 3.6, step: 0.1 },     // m between the ajar door leaves (mid, long): two fighters wide
   // ---- Defence styles ----
   react_peek: { value: 0.1, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
   peek_advantage: { value: 0.12, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks
