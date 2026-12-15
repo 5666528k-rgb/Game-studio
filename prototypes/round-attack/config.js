@@ -1,0 +1,124 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Интересно ли спланировать раунд за атаку (закуп, маршруты, стиль, задание, гранаты) и смотреть, как он разыгрывается сам?
+// Date: 2026-12-15
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+// Prices, damage, armour penetration and fire rate are the CS2 numbers the person asked for
+// (scripts/weapons.vdata as listed on steamanalyst.com/weapons/stats, Dec 2026).
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.4, min: 0, max: 1, step: 0.05 },
+  // ---- Round ----
+  round_time: { value: 40, min: 20, max: 90, step: 1 },        // s: bomb timer when the round starts (bomb already planted)
+  start_money: { value: 800, min: 800, max: 16000, step: 50 }, // $ per fighter, both sides
+  defenders: { value: 5, min: 1, max: 5, step: 1 },            // defence bots on the map
+  defuse_time: { value: 10, min: 3, max: 15, step: 0.5 },      // s without a kit
+  defuse_kit_time: { value: 5, min: 2, max: 10, step: 0.5 },   // s with a kit
+  bomb_kill_radius: { value: 18, min: 5, max: 40, step: 1 },   // m: everyone this close dies when it goes off
+  // ---- Movement (1 cell of the map grid = 4 m) ----
+  run_speed: { value: 5.6, min: 2, max: 9, step: 0.1 },        // m/s at weapon speed 225 (CS units/s); scaled per weapon
+  walk_ratio: { value: 0.52, min: 0.3, max: 0.9, step: 0.02 }, // walking speed / running speed
+  check_ratio: { value: 0.85, min: 0.5, max: 1, step: 0.05 },  // extra slow-down while checking spots
+  check_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a spot this close and in sight gets checked
+  check_time: { value: 0.45, min: 0.1, max: 2, step: 0.05 },   // s spent aiming into each spot
+  // ---- Fighting ----
+  sight_range: { value: 45, min: 15, max: 80, step: 1 },       // m
+  hear_run_range: { value: 22, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
+  react_base: { value: 0.35, min: 0.05, max: 1.5, step: 0.05 },      // s before the first shot at a new target
+  react_holder: { value: 0.22, min: 0.05, max: 1.5, step: 0.01 },    // s: a defender holding an angle
+  react_heard: { value: 0.14, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner coming
+  react_prefire: { value: 0.12, min: 0.05, max: 1.5, step: 0.01 },   // s: an attacker who was aiming at that very spot
+  react_checking: { value: 0.26, min: 0.05, max: 1.5, step: 0.01 },  // s: an attacker who checks spots, enemy elsewhere
+  react_surprised: { value: 0.62, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
+  react_jitter: { value: 0.08, min: 0, max: 0.5, step: 0.01 },       // s: random spread on every reaction
+  headshot_chance: { value: 0.2, min: 0, max: 0.8, step: 0.01 },     // share of hits that land on the head (x4 damage)
+  move_shoot_penalty: { value: 0.35, min: 0.05, max: 1, step: 0.05 },// hit chance multiplier while moving
+  spray_penalty: { value: 0.75, min: 0.3, max: 1, step: 0.05 },      // hit chance after the 4th bullet of a burst
+  // ---- Grenades (ranges in map cells, as the person set them) ----
+  smoke_range_cells: { value: 10, min: 2, max: 20, step: 1 },
+  he_range_cells: { value: 6, min: 2, max: 20, step: 1 },
+  flash_range_cells: { value: 6, min: 2, max: 20, step: 1 },
+  grenade_fuse: { value: 1.6, min: 0.5, max: 3, step: 0.1 },     // s from the throw to a flash or HE going off
+  throw_time: { value: 0.5, min: 0.1, max: 2, step: 0.1 },       // s the thrower stands still
+  smoke_duration: { value: 18, min: 5, max: 30, step: 1 },       // s
+  smoke_radius: { value: 3.4, min: 1, max: 6, step: 0.1 },       // m
+  flash_radius: { value: 16, min: 4, max: 30, step: 1 },         // m
+  flash_max: { value: 3.2, min: 0.5, max: 6, step: 0.1 },        // s blind right next to it
+  he_damage: { value: 98, min: 20, max: 150, step: 1 },          // hp at the centre
+  he_radius: { value: 8.9, min: 2, max: 15, step: 0.1 },         // m
+  he_armor_pen: { value: 0.575, min: 0, max: 1, step: 0.025 },
+};
+
+// Weapons. side: ct, t or both. dmg: per bullet (per pellet for shotguns). pen: share of damage
+// kept against armour. rpm: rounds per minute. rm: CS range modifier per 500 units (12.7 m).
+// speed: move speed in units/s. acc: chance a stationary shot hits at close range (this game's
+// own number). range: m where that chance falls to almost nothing.
+window.ARMORY = {
+  weapons: [
+    { id: 'usp', name: 'USP-S', cls: 'pistol', side: 'ct', price: 200, dmg: 35, pen: 0.505, rpm: 353, rm: 0.99, speed: 240, acc: 0.5, range: 40, starter: true },
+    { id: 'p2000', name: 'P2000', cls: 'pistol', side: 'ct', price: 200, dmg: 35, pen: 0.505, rpm: 353, rm: 0.91, speed: 240, acc: 0.48, range: 36 },
+    { id: 'glock', name: 'Glock-18', cls: 'pistol', side: 't', price: 200, dmg: 30, pen: 0.47, rpm: 400, rm: 0.85, speed: 240, acc: 0.45, range: 32, starter: true },
+    { id: 'duals', name: 'Dual Berettas', cls: 'pistol', side: 'both', price: 300, dmg: 38, pen: 0.575, rpm: 500, rm: 0.79, speed: 240, acc: 0.38, range: 30 },
+    { id: 'p250', name: 'P250', cls: 'pistol', side: 'both', price: 300, dmg: 38, pen: 0.64, rpm: 400, rm: 0.85, speed: 240, acc: 0.46, range: 34 },
+    { id: 'fiveseven', name: 'Five-SeveN', cls: 'pistol', side: 'ct', price: 500, dmg: 32, pen: 0.912, rpm: 400, rm: 0.823, speed: 240, acc: 0.47, range: 36 },
+    { id: 'tec9', name: 'Tec-9', cls: 'pistol', side: 't', price: 500, dmg: 33, pen: 0.906, rpm: 500, rm: 0.831, speed: 240, acc: 0.42, range: 30 },
+    { id: 'cz75', name: 'CZ75-Auto', cls: 'pistol', side: 'both', price: 500, dmg: 31, pen: 0.777, rpm: 600, rm: 0.776, speed: 240, acc: 0.38, range: 26 },
+    { id: 'deagle', name: 'Desert Eagle', cls: 'pistol', side: 'both', price: 700, dmg: 53, pen: 0.932, rpm: 267, rm: 0.81, speed: 230, acc: 0.44, range: 45 },
+    { id: 'r8', name: 'R8 Revolver', cls: 'pistol', side: 'both', price: 600, dmg: 86, pen: 0.932, rpm: 120, rm: 0.86, speed: 180, acc: 0.5, range: 45 },
+    { id: 'mac10', name: 'MAC-10', cls: 'smg', side: 't', price: 1050, dmg: 29, pen: 0.575, rpm: 800, rm: 0.8, speed: 240, acc: 0.4, range: 30 },
+    { id: 'mp9', name: 'MP9', cls: 'smg', side: 'ct', price: 1250, dmg: 26, pen: 0.6, rpm: 857, rm: 0.87, speed: 240, acc: 0.42, range: 32 },
+    { id: 'mp7', name: 'MP7', cls: 'smg', side: 'both', price: 1400, dmg: 30, pen: 0.625, rpm: 750, rm: 0.85, speed: 220, acc: 0.42, range: 34 },
+    { id: 'mp5', name: 'MP5-SD', cls: 'smg', side: 'both', price: 1400, dmg: 28, pen: 0.625, rpm: 750, rm: 0.85, speed: 235, acc: 0.42, range: 34 },
+    { id: 'ump', name: 'UMP-45', cls: 'smg', side: 'both', price: 1200, dmg: 35, pen: 0.65, rpm: 667, rm: 0.75, speed: 230, acc: 0.4, range: 30 },
+    { id: 'p90', name: 'P90', cls: 'smg', side: 'both', price: 2350, dmg: 26, pen: 0.69, rpm: 857, rm: 0.86, speed: 230, acc: 0.42, range: 34 },
+    { id: 'bizon', name: 'PP-Bizon', cls: 'smg', side: 'both', price: 1300, dmg: 27, pen: 0.63, rpm: 750, rm: 0.8, speed: 240, acc: 0.38, range: 28 },
+    { id: 'galil', name: 'Galil AR', cls: 'rifle', side: 't', price: 1800, dmg: 30, pen: 0.775, rpm: 667, rm: 0.98, speed: 215, acc: 0.44, range: 55 },
+    { id: 'famas', name: 'FAMAS', cls: 'rifle', side: 'ct', price: 1950, dmg: 30, pen: 0.7, rpm: 667, rm: 0.96, speed: 220, acc: 0.44, range: 55 },
+    { id: 'ak47', name: 'AK-47', cls: 'rifle', side: 't', price: 2700, dmg: 36, pen: 0.775, rpm: 600, rm: 0.98, speed: 215, acc: 0.47, range: 65 },
+    { id: 'm4a4', name: 'M4A4', cls: 'rifle', side: 'ct', price: 2900, dmg: 33, pen: 0.7, rpm: 667, rm: 0.97, speed: 225, acc: 0.48, range: 65 },
+    { id: 'm4a1s', name: 'M4A1-S', cls: 'rifle', side: 'ct', price: 2900, dmg: 38, pen: 0.7, rpm: 600, rm: 0.99, speed: 225, acc: 0.5, range: 65 },
+    { id: 'sg553', name: 'SG 553', cls: 'rifle', side: 't', price: 3000, dmg: 30, pen: 1.0, rpm: 545, rm: 0.98, speed: 210, acc: 0.52, range: 75 },
+    { id: 'aug', name: 'AUG', cls: 'rifle', side: 'ct', price: 3300, dmg: 28, pen: 0.9, rpm: 600, rm: 0.98, speed: 220, acc: 0.53, range: 75 },
+    { id: 'ssg08', name: 'SSG 08', cls: 'sniper', side: 'both', price: 1700, dmg: 88, pen: 0.85, rpm: 48, rm: 0.98, speed: 230, acc: 0.8, range: 120 },
+    { id: 'awp', name: 'AWP', cls: 'sniper', side: 'both', price: 4750, dmg: 115, pen: 0.975, rpm: 41, rm: 0.99, speed: 200, acc: 0.88, range: 140 },
+    { id: 'scar20', name: 'SCAR-20', cls: 'sniper', side: 'ct', price: 5000, dmg: 80, pen: 0.825, rpm: 240, rm: 0.98, speed: 215, acc: 0.62, range: 110 },
+    { id: 'g3sg1', name: 'G3SG1', cls: 'sniper', side: 't', price: 5000, dmg: 80, pen: 0.825, rpm: 240, rm: 0.98, speed: 215, acc: 0.62, range: 110 },
+    { id: 'nova', name: 'Nova', cls: 'heavy', side: 'both', price: 1050, dmg: 26, pen: 0.5, rpm: 68, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9 },
+    { id: 'xm1014', name: 'XM1014', cls: 'heavy', side: 'both', price: 2000, dmg: 20, pen: 0.8, rpm: 171, rm: 0.7, speed: 215, acc: 0.55, range: 15, pellets: 6 },
+    { id: 'mag7', name: 'MAG-7', cls: 'heavy', side: 'ct', price: 1300, dmg: 30, pen: 0.75, rpm: 71, rm: 0.45, speed: 225, acc: 0.6, range: 11, pellets: 8 },
+    { id: 'sawedoff', name: 'Sawed-Off', cls: 'heavy', side: 't', price: 1100, dmg: 32, pen: 0.75, rpm: 71, rm: 0.45, speed: 210, acc: 0.55, range: 10, pellets: 8 },
+    { id: 'm249', name: 'M249', cls: 'heavy', side: 'both', price: 5200, dmg: 32, pen: 0.8, rpm: 750, rm: 0.97, speed: 195, acc: 0.34, range: 50 },
+    { id: 'negev', name: 'Negev', cls: 'heavy', side: 'both', price: 1700, dmg: 35, pen: 0.71, rpm: 800, rm: 0.97, speed: 150, acc: 0.3, range: 45 },
+  ],
+  gear: [
+    { id: 'kevlar', name: 'Бронежилет', price: 650 },
+    { id: 'helmet', name: 'Бронежилет + шлем', price: 1000, upgrade: 350 }, // 350 when the vest is already on
+    { id: 'kit', name: 'Набор сапёра', price: 400, side: 'ct' },
+  ],
+  grenades: [ // at most 4 per fighter: two flashes, one smoke, one HE
+    { id: 'flash', name: 'Флешка', price: 200, max: 2, rangeKey: 'flash_range_cells' },
+    { id: 'smoke', name: 'Дым', price: 300, max: 1, rangeKey: 'smoke_range_cells' },
+    { id: 'he', name: 'Осколочная (HE)', price: 300, max: 1, rangeKey: 'he_range_cells' },
+  ],
+  max_grenades: 4,
+};
+
+// The map: grid, spawn, bomb, drop zones and their routes. Cells are the person's A–I × 1–17
+// grid ("Готовая карта с точками.jpg"); 1 cell = 4 m. Route waypoints are cells the fighter
+// passes in order, with the floor level to snap to (-1, 0, +1) where two floors overlap.
+window.MAPDATA = {
+  grid: { colPx: 156.8, rowPx: 154, row0Px: 109 }, // px of the original map image
+  spawn: { cell: 'B15', spread: 1.6 },             // attackers' spawn: my reading, to be confirmed
+  bomb: { cell: 'F2' },                            // planted on site A at the start of the round
+  zones: [
+    { id: 'long', name: 'Лонг', color: '#ff4f45', rects: [['E8', 'I9'], ['F10', 'I12'], ['H4', 'I7']],
+      route: [['E12', 0], ['E9', 0], ['G9', 0], ['H7', 0], ['H4', 0], ['H3', 1], ['G2', 1]],
+      note: 'Через деревянный проход E10, к машине и по пандусу на точку' },
+    { id: 'short', name: 'Шорт', color: '#3fc1b0', rects: [['B6', 'D7'], ['D5', 'D5'], ['B8', 'B10']],
+      route: [['B11', 0], ['B8', 0], ['C7', 0], ['D6', 0], ['D5', 1], ['D4', 1], ['D3', 1], ['E2', 1]],
+      note: 'Узкий коридор, лестница и мостик над туннелем' },
+    { id: 'mid', name: 'Мид → туннель', color: '#a77be0', rects: [['A2', 'A9'], ['B4', 'G4']],
+      route: [['A11', 0], ['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
+      note: 'Вниз по миду, через двери и под мостиком, выход на лонг' },
+  ],
+};
