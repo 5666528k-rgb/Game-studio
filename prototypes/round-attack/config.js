@@ -35,8 +35,31 @@ window.CONFIG = {
   react_surprised: { value: 0.62, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
   react_jitter: { value: 0.08, min: 0, max: 0.5, step: 0.01 },       // s: random spread on every reaction
   headshot_chance: { value: 0.2, min: 0, max: 0.8, step: 0.01 },     // share of hits that land on the head (x4 damage)
-  move_shoot_penalty: { value: 0.35, min: 0.05, max: 1, step: 0.05 },// hit chance multiplier while moving
   spray_penalty: { value: 0.75, min: 0.3, max: 1, step: 0.05 },      // hit chance after the 4th bullet of a burst
+  // ---- Stance (the person's rule: crouching > standing > walking > running for the shooter;
+  // a running target is the hardest to hit, then a walking one). Ratios follow CS2 weapon
+  // inaccuracy: AK-47 crouched 3.68 vs standing 4.9 (about 1.3x tighter); walking and running
+  // spread it many times wider, so a moving shooter mostly misses. Hit and head multipliers.
+  hit_crouch: { value: 1.25, min: 0.5, max: 2, step: 0.05 },
+  hit_stand: { value: 1, min: 0.5, max: 2, step: 0.05 },
+  hit_walk: { value: 0.45, min: 0.05, max: 1, step: 0.05 },
+  hit_run: { value: 0.2, min: 0.02, max: 1, step: 0.02 },
+  head_crouch: { value: 1.3, min: 0.5, max: 2, step: 0.05 },
+  head_stand: { value: 1, min: 0.5, max: 2, step: 0.05 },
+  head_walk: { value: 0.6, min: 0.1, max: 1, step: 0.05 },
+  head_run: { value: 0.3, min: 0.05, max: 1, step: 0.05 },
+  target_walk: { value: 0.85, min: 0.3, max: 1, step: 0.05 },  // hit chance against a walking target
+  target_run: { value: 0.7, min: 0.2, max: 1, step: 0.05 },    // against a running one
+  stop_run: { value: 0.4, min: 0, max: 1, step: 0.05 },        // s a runner still shoots as a runner after he stops
+  stop_walk: { value: 0.15, min: 0, max: 1, step: 0.05 },      // s, the same for a walker
+  draw_time: { value: 0.35, min: 0, max: 1, step: 0.05 },      // s to put the knife away and draw the gun
+  // ---- Defence styles ----
+  react_peek: { value: 0.1, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
+  peek_advantage: { value: 0.12, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks
+  rat_spot_range: { value: 8, min: 2, max: 30, step: 1 },      // m: a hiding "Крыса" is only spotted this close (x1.5 by a spot-checker)
+  change_wait: { value: 0.6, min: 0, max: 3, step: 0.1 },      // s with no enemy in sight before "Чейндж" moves after a kill
+  change_range: { value: 20, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
+  t_nade_trigger: { value: 8, min: 2, max: 20, step: 1 },      // m: a defender throws when an attacker is this close to the target
   // ---- Grenades (ranges in map cells, as the person set them) ----
   smoke_range_cells: { value: 10, min: 2, max: 20, step: 1 },
   he_range_cells: { value: 6, min: 2, max: 20, step: 1 },
@@ -113,7 +136,9 @@ window.MAPDATA = {
   // Areas are [colFrom, rowFrom, colTo, rowTo] on the grid: column A = 0..1, B = 1..2;
   // row 15 = 15..16. Spawn and zones as the person marked them (screenshot of 2026-12-15).
   spawn: { name: 'Спавн атаки', color: '#4c8fe0', area: [0.35, 15.0, 3.55, 15.7] },
-  bomb: { cell: 'F2' },                            // planted on site A at the start of the round
+  // The plant: the red patch the person marked on the reference (orange box around M2.7–N3.6
+  // there, our F/G 2.9–3.9 on the upper floor). The bomb lies in it; defenders start on it.
+  plant: { name: 'Плент', color: '#ff3b2f', area: [5.73, 2.88, 6.92, 3.88] },
   zones: [
     { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.12, 8.6, 0.88, 10.3]],
       route: [['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
