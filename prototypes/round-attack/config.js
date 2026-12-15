@@ -16,7 +16,10 @@ window.CONFIG = {
   defuse_kit_time: { value: 5, min: 2, max: 10, step: 0.5 },   // s with a kit
   bomb_kill_radius: { value: 18, min: 5, max: 40, step: 1 },   // m: everyone this close dies when it goes off
   // ---- Movement (1 cell of the map grid = 4 m) ----
-  run_speed: { value: 5.6, min: 2, max: 9, step: 0.1 },        // m/s at weapon speed 225 (CS units/s); scaled per weapon
+  // Knife run speed (250 units/s in CS). 3.5 m/s on this map gives the person's CS2 timings from
+  // spawn to the bomb with a knife: Short ~17.6 s (16–18), Long ~18.4 s (18–20), Mid ~23.1 s (22–24).
+  // Each weapon scales it by its own speed / 250, walking by walk_ratio.
+  knife_speed: { value: 3.5, min: 1.5, max: 8, step: 0.05 },   // m/s
   walk_ratio: { value: 0.52, min: 0.3, max: 0.9, step: 0.02 }, // walking speed / running speed
   check_ratio: { value: 0.85, min: 0.5, max: 1, step: 0.05 },  // extra slow-down while checking spots
   check_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a spot this close and in sight gets checked

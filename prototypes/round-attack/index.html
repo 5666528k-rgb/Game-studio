@@ -615,7 +615,7 @@ function reactionFor(u, e) {
   return r + (rng() * 2 - 1) * tune.react_jitter;
 }
 function moveSpeed(u) {
-  const w = weaponOf(u), base = tune.run_speed * w.speed / 225;
+  const w = weaponOf(u), base = tune.knife_speed * w.speed / 250;
   if (u.side === 't') return base;
   return base * (u.move === 'walk' ? tune.walk_ratio : 1) * (u.check ? tune.check_ratio : 1);
 }
@@ -854,7 +854,7 @@ function syncUnits(dt) {
       u.deathT = Math.min(1, (u.deathT || 0) + dt * 2.5);
       v.body.rotation.x = -Math.PI / 2 * u.deathT; v.body.position.y = 0.15 * u.deathT; v.ring.visible = false;
     } else {
-      const speedRatio = u.clip === 'run' || u.clip === 'walk' || u.clip === 'crouch_walk' ? Math.max(0.6, moveSpeed(u) / (u.clip === 'run' ? tune.run_speed : tune.run_speed * tune.walk_ratio)) : 1;
+      const speedRatio = u.clip === 'run' || u.clip === 'walk' || u.clip === 'crouch_walk' ? Math.max(0.6, moveSpeed(u) / (u.clip === 'run' ? tune.knife_speed * 0.9 : tune.knife_speed * 0.9 * tune.walk_ratio)) : 1;
       play(v, u.clip || 'idle', 0.18, speedRatio);
     }
     v.mixer.update(dt * (u.alive ? 1 : 0));
@@ -945,7 +945,7 @@ function planRight() {
 function eta(f, i) {
   const p = fighterRoute(i); if (!p) return 'Сначала задайте зону';
   const u = { move: f.move, check: f.check, side: 'ct', primary: f.primary, pistol: f.pistol }, t = pathLen(p) / moveSpeed(u);
-  return `До бомбы ≈ ${t.toFixed(0)} с без боя (маршрут ${Math.round(pathLen(p))} м)`;
+  return `До бомбы ≈ ${t.toFixed(0)} с без боя (с ножом бегом ${(pathLen(p) / tune.knife_speed).toFixed(0)} с, маршрут ${Math.round(pathLen(p))} м)`;
 }
 function liveRight() {
   const left = Math.max(0, tune.round_time - state.t), d = bomb.defuser;
@@ -1157,6 +1157,10 @@ window.game = {
   get bomb() { return { x: bomb.x, y: bomb.y, z: bomb.z, progress: bomb.progress, defuser: bomb.defuser && bomb.defuser.name }; },
   autoPlan() { autoPlan(); drawPlan(); buildUI(); },
   route(i) { return fighterRoute(i); },
+  /** A checking run: start the round from the plan in state.fighters (state.round picks the seed). */
+  playPlan() { goPlay(); },
+  /** A point on the person's grid, snapped to the floor nearest the level (-1, 0, +1). */
+  at(cell, level = 0) { const c = cellPos(cell); return nodePos(snap(c.x, c.z, level * 1.8)); },
 };
 
 // ---- Boot ----
