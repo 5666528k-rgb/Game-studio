@@ -258,18 +258,19 @@ function cellName(x, z) {
   const g = MAPDATA.grid, c = Math.floor(x / MPX / g.colPx), r = Math.floor((z / MPX - g.row0Px) / g.rowPx) + 1;
   return c >= 0 && c < 9 && r >= 1 && r <= 17 ? String.fromCharCode(65 + c) + r : '—';
 }
-function inRect(x, z, a, b) {
-  const p = cellPos(a), q = cellPos(b), g = MAPDATA.grid, hw = g.colPx * MPX / 2, hh = g.rowPx * MPX / 2;
-  return x >= p.x - hw && x <= q.x + hw && z >= p.z - hh && z <= q.z + hh;
-}
+/** Grid units (column 0 = A, row 1 = top of row 1) to metres. */
+const gridPos = (c, r) => ({ x: c * MAPDATA.grid.colPx * MPX, z: (MAPDATA.grid.row0Px + (r - 1) * MAPDATA.grid.rowPx) * MPX });
+function inArea(x, z, [c0, r0, c1, r1]) { const p = gridPos(c0, r0), q = gridPos(c1, r1); return x >= p.x && x <= q.x && z >= p.z && z <= q.z; }
+const areaCentre = ([c0, r0, c1, r1]) => gridPos((c0 + c1) / 2, (r0 + r1) / 2);
 function zoneAt(x, z, y) {
   const i = cellIdx(x, z); if (i < 0 || !walkable(i)) return null;
-  for (const zn of MAPDATA.zones) if (zn.rects.some(([a, b]) => inRect(x, z, a, b))) return zn;
+  for (const zn of MAPDATA.zones) if (zn.areas.some(a => inArea(x, z, a))) return zn;
   return null;
 }
 /** Path from a point through a zone's route to the bomb. */
 function routePath(from, zone) {
   const pts = [from]; let cur = snap(from.x, from.z, from.y);
+  { const c = areaCentre(zone.areas[0]), nz = snap(c.x, c.z, 0); const seg = astar(cur, nz); if (seg) { pts.push(...seg.slice(1)); cur = nz; } }
   for (const [cell, lvl] of zone.route) {
     const c = cellPos(cell), nx = snap(c.x, c.z, lvl * 1.8);
     const seg = astar(cur, nx); if (!seg) continue;
@@ -363,14 +364,20 @@ function buildZones() {
       const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R;
       if (zoneAt(x, z) === zn) cells.push([x, NAV.h[i] / 10 + 0.06, z]);
     }
-    const mat = new THREE.MeshBasicMaterial({ color: zn.color, transparent: true, opacity: 0.4, depthWrite: false });
+    const mat = new THREE.MeshBasicMaterial({ color: zn.color, transparent: true, opacity: 0.5, depthWrite: false });
     const im = new THREE.InstancedMesh(geo, mat, cells.length), m4 = new THREE.Matrix4();
     cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); });
     im.renderOrder = 2; overlay.add(im); zoneMeshes[zn.id] = im;
     const lc = cells.reduce((a, c) => (a[0] += c[0], a[1] = Math.max(a[1], c[1]), a[2] += c[2], a), [0, -9, 0]);
-    const lab = textSprite(zn.name, zn.color, 96); lab.position.set(lc[0] / cells.length, lc[1] + 3, lc[2] / cells.length); lab.scale.set(11, 2.75, 1);
+    const lab = textSprite(zn.name.toUpperCase(), zn.color, 96); lab.position.set(lc[0] / cells.length, lc[1] + 2.5, lc[2] / cells.length); lab.scale.set(8, 2, 1);
     overlay.add(lab); zoneMeshes[zn.id].label = lab;
   }
+  // the attackers' spawn
+  const sp = MAPDATA.spawn, cells = [];
+  for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.35, depthWrite: false }), cells.length), m4 = new THREE.Matrix4();
+  cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); overlay.add(im);
+  const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.scale.set(10, 2.5, 1); overlay.add(lab);
 }
 function textSprite(txt, color = '#fff', size = 40) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
@@ -465,9 +472,8 @@ function autoPlan() {
 let units = []; // live fighters and bots
 const spawnPts = [];
 function setupSpawn() {
-  const c = cellPos(MAPDATA.spawn.cell), s = MAPDATA.spawn.spread;
-  const offs = [[0, 0], [-s, 0], [s, 0], [-s / 2, -s], [s / 2, -s]];
-  for (const [dx, dz] of offs) { const n = snap(c.x + dx, c.z + dz, 0); spawnPts.push(nodePos(n)); }
+  const [c0, r0, c1, r1] = MAPDATA.spawn.area;
+  for (let k = 0; k < 5; k++) { const p = gridPos(c0 + (c1 - c0) * (k + 0.5) / 5, (r0 + r1) / 2); spawnPts.push(nodePos(snap(p.x, p.z, 0))); }
   const bc = cellPos(MAPDATA.bomb.cell); bomb.node = snap(bc.x, bc.z, 1.8); Object.assign(bomb, nodePos(bomb.node));
 }
 function makeUnitView(u) {
@@ -519,7 +525,6 @@ function throwPoint(path, target, range) {
   return null;
 }
 function drawPlan() {
-  for (const z of MAPDATA.zones) { zoneMeshes[z.id].material.opacity = planStep === 'zones' ? 0.4 : 0.1; zoneMeshes[z.id].label.visible = planStep === 'zones'; }
   for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
   if (state.phase !== 'plan') return;
   state.fighters.forEach((f, i) => {
@@ -903,7 +908,7 @@ function setHint() {
   const h = $('#hint'); if (state.phase !== 'plan') { h.textContent = follow ? '' : 'Камера свободна: правая кнопка или WASD — сдвиг, колесо — приближение, Пробел — вся карта'; return; }
   const f = state.fighters[sel];
   h.textContent = planStep === 'buy' ? `Закуп: ${f.name}. Купите снаряжение справа, затем выберите следующего бойца слева.`
-    : planStep === 'zones' ? 'Перетащите бойца (карточку слева или фигурку на спавне) на цветную зону карты. Зона задаёт маршрут к бомбе.'
+    : planStep === 'zones' ? 'Перетащите бойца (карточку слева или фигурку на спавне) на одну из цветных зон у спавна: Мид, Шорт или Лонг. Зона задаёт, куда он пойдёт.'
     : planStep === 'orders' ? 'Для каждого бойца выберите стиль (бег или шаг, проверка нычек) и задание.'
     : aimNade ? `Кликните по карте, куда ${f.name} бросит: ${NADE(aimNade.type).name}. Бросок, как только боец войдёт в круг доброса.` : 'Выберите гранату бойца справа, затем кликните по карте в точку броска.';
 }
@@ -1003,7 +1008,7 @@ function startDrag(i, ev) { drag = { i }; const g = $('#ghost'); g.textContent =
 function moveGhost(ev) {
   const g = $('#ghost'); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
   const h = ev.target === canvas ? pick(ev, floorMeshes) : null, zn = h ? zoneAt(h.point.x, h.point.z) : null;
-  for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = zn === z ? 0.7 : 0.4;
+  for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = zn === z ? 0.85 : 0.5;
   g.style.background = zn ? zn.color : 'var(--blue)';
   drag.zone = zn;
 }
@@ -1021,7 +1026,7 @@ addEventListener('pointerup', e => {
   if (drag) {
     $('#ghost').style.display = 'none'; controls.enabled = true;
     if (drag.zone) { state.fighters[drag.i].zone = drag.zone.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: drag.i, zone: drag.zone.id }); }
-    for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = planStep === 'zones' ? 0.4 : 0.1;
+    for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = 0.5;
     drag = null; drawPlan(); buildUI(); return;
   }
   if (downAt && e.target === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) {

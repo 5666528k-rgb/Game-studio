@@ -108,17 +108,19 @@ window.ARMORY = {
 // passes in order, with the floor level to snap to (-1, 0, +1) where two floors overlap.
 window.MAPDATA = {
   grid: { colPx: 156.8, rowPx: 154, row0Px: 109 }, // px of the original map image
-  spawn: { cell: 'B15', spread: 1.6 },             // attackers' spawn: my reading, to be confirmed
+  // Areas are [colFrom, rowFrom, colTo, rowTo] on the grid: column A = 0..1, B = 1..2;
+  // row 15 = 15..16. Spawn and zones as the person marked them (screenshot of 2026-12-15).
+  spawn: { name: 'Спавн атаки', color: '#4c8fe0', area: [0.35, 15.0, 3.55, 15.7] },
   bomb: { cell: 'F2' },                            // planted on site A at the start of the round
   zones: [
-    { id: 'long', name: 'Лонг', color: '#ff4f45', rects: [['E8', 'I9'], ['F10', 'I12'], ['H4', 'I7']],
+    { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.12, 8.6, 0.88, 10.3]],
+      route: [['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
+      note: 'Вниз по миду, через двери и под мостиком в туннель, выход на лонг и на точку' },
+    { id: 'short', name: 'Шорт', color: '#35d0bd', areas: [[1.02, 10.3, 1.42, 11.5], [1.2, 10.9, 2.7, 11.5]],
+      route: [['B8', 0], ['C7', 0], ['D6', 0], ['D5', 1], ['D4', 1], ['D3', 1], ['E2', 1]],
+      note: 'Коридор шорта, лестница и мостик над туннелем на точку' },
+    { id: 'long', name: 'Лонг', color: '#ff5a4a', areas: [[3.1, 11.8, 4.95, 13.2]],
       route: [['E12', 0], ['E9', 0], ['G9', 0], ['H7', 0], ['H4', 0], ['H3', 1], ['G2', 1]],
-      note: 'Через деревянный проход E10, к машине и по пандусу на точку' },
-    { id: 'short', name: 'Шорт', color: '#3fc1b0', rects: [['B6', 'D7'], ['D5', 'D5'], ['B8', 'B10']],
-      route: [['B11', 0], ['B8', 0], ['C7', 0], ['D6', 0], ['D5', 1], ['D4', 1], ['D3', 1], ['E2', 1]],
-      note: 'Узкий коридор, лестница и мостик над туннелем' },
-    { id: 'mid', name: 'Мид → туннель', color: '#a77be0', rects: [['A2', 'A9'], ['B4', 'G4']],
-      route: [['A11', 0], ['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
-      note: 'Вниз по миду, через двери и под мостиком, выход на лонг' },
+      note: 'Через деревянный проход E10, мимо машины и по пандусу на точку' },
   ],
 };
