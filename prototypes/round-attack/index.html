@@ -5,7 +5,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Counter-Strategy 3: раунд атаки</title>
 <meta name="claude:search" content="Браузерный прототип тактического автобаттлера в 3D: игрок закупает оружие пятерым бойцам атаки, перетаскивает их по зонам карты, задаёт стиль, задание и цели гранат, а затем смотрит, как раунд с заложенной бомбой разыгрывается сам. Вид сверху на пустынную карту, синие бойцы против оранжевых ботов. Похоже на планировщик раунда тактического шутера или автобаттлер.">
 <style>
@@ -70,12 +71,53 @@ h3{font-size:13px;margin:10px 0 4px;color:var(--dim);text-transform:uppercase;le
 #load{position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--bg);z-index:10;font-size:16px}
 #bar{width:280px;height:6px;background:#3a2a18;border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--sand)}
 @media (max-width:1100px){#ui{grid-template-columns:240px 1fr 300px}#feed{right:320px}}
+#mtabs{display:none}
+button,.card{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Phone: one panel at a time as a sheet, the map stays in view, notch and home bar kept clear */
+body.m{font-size:13px}
+body.m #ui{gap:6px;padding:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));grid-template-columns:1fr;grid-template-rows:auto 1fr auto auto}
+body.m header{padding:5px 8px;gap:6px;flex-wrap:nowrap;border-radius:8px}
+body.m header h1{display:none}
+body.m #steps{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:1 1 auto}
+body.m #steps::-webkit-scrollbar{display:none}
+body.m #steps button{min-height:34px;padding:0 9px;font-size:12.5px;white-space:nowrap;flex:none}
+body.m #steps .meta{white-space:nowrap;font-size:12px}
+body.m #timer{font-size:20px;flex:none}
+body.m #mtabs{display:flex;gap:4px;flex:none}
+body.m #mtabs button{min-height:34px;padding:0 9px;font-size:12.5px;white-space:nowrap}
+body.m #mid{grid-row:2;grid-column:1}
+body.m #hint{font-size:12px;padding:4px 8px;max-width:100%}
+body.m #left,body.m #right{grid-row:3;grid-column:1;max-height:44dvh;display:none;padding:8px}
+body.m.sheet-left #left,body.m.sheet-right #right{display:block}
+body.m footer{grid-row:4;gap:5px}
+body.m footer button{min-height:38px;padding:0 10px;font-size:13px}
+body.m footer button.go{font-size:15px;min-height:40px;padding:0 16px}
+body.m .card{touch-action:pan-y;padding:6px 8px;margin-bottom:6px}
+body.m .item{min-height:42px}
+body.m #feed{top:calc(max(6px,env(safe-area-inset-top)) + 52px);right:max(8px,env(safe-area-inset-right))}
+body.m #feed div{font-size:11.5px}
+body.m #overlay .box{padding:14px 16px;max-height:calc(100dvh - 24px);max-width:calc(100vw - 16px)}
+body.m #overlay h1{font-size:26px}
+body.m #overlay .row .go{font-size:15px}
+body.m #bar{width:200px}
+body.m #ghost{transform:translate(-50%,-260%)}
+@media (orientation:landscape){
+  body.m #ui{grid-template-columns:1fr min(46vw,400px);grid-template-rows:auto 1fr auto}
+  body.m header{grid-column:1/-1}
+  body.m #mid{grid-row:2;grid-column:1}
+  body.m #left,body.m #right{grid-row:2;grid-column:2;max-height:100%}
+  body.m footer{grid-row:3;grid-column:1/-1}
+  body.m:is(.sheet-left,.sheet-right) #feed{right:calc(min(46vw,400px) + 16px)}
+}
+@media (orientation:portrait){body.m #feed{top:calc(max(6px,env(safe-area-inset-top)) + 96px)}body.m header{flex-wrap:wrap}body.m #steps{flex-basis:100%}body.m #mtabs{flex:1 1 auto}body.m #mtabs button{flex:1 1 0}}
+body.m:not(.sheet-left):not(.sheet-right) #mid{grid-column:1/-1}
 </style>
 </head>
 <body>
 <div id="view"></div>
 <div id="ui" hidden>
-  <header><h1>Counter-Strategy 3</h1><div id="steps"></div><div id="timer"></div></header>
+  <header><h1>Counter-Strategy 3</h1><div id="steps"></div><div id="mtabs"></div><div id="timer"></div></header>
   <div id="left" class="panel"></div>
   <div id="mid"><div id="hint"></div></div>
   <div id="right" class="panel"></div>
@@ -98,6 +140,8 @@ const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const TITLE = 'Counter-Strategy 3: раунд';
+const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
+const CONTROLS_TOUCH = ['Палец по карте: сдвиг камеры; два пальца: щипок — приближение, вращение — поворот', 'Атака: нажмите бойца (карточку или фигурку), затем цветную зону на карте; фигурку можно и перетащить пальцем', 'Защита: нажмите зелёный круг на карте, туда встанет выбранный боец', 'Гранаты: выберите гранату, затем нажмите точку на карте', 'Кнопки «Бойцы» и вкладка шага вверху открывают панели, «Карта» их прячет'];
 const CONTROLS = ['Мышь: выбор, перетаскивание бойца на зону (атака) или на зелёный круг (защита), клик по карте для гранаты', 'Камера: правая кнопка или WASD/стрелки — сдвиг, колесо — приближение, средняя кнопка или Q/E — поворот, Пробел — вся карта', 'Enter: дальше', 'P: пауза, 1/2/3: скорость раунда', 'M: звук'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
@@ -125,6 +169,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => down.delete(e.code));
 addEventListener('pointerdown', () => startAudio());
+document.addEventListener('gesturestart', e => e.preventDefault()); // iOS: a pinch zooms the map, never the page
 addEventListener('blur', () => down.clear());
 
 // ---- Audio ------------------------------------------------------------------------------
@@ -362,7 +407,7 @@ function slotPath(from, s) {
 // ---- 3D -------------------------------------------------------------------------------
 const view = $('#view');
 const renderer = new THREE.WebGLRenderer({ antialias: !CHEAP });
-renderer.setPixelRatio(CHEAP ? 0.5 : Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(CHEAP ? 0.5 : Math.min(devicePixelRatio, TOUCH ? 1.5 : 2)); // a phone draws at 1.5x: sharp enough, and keeps it smooth
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = !CHEAP; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -372,22 +417,33 @@ const scene3 = new THREE.Scene();
 scene3.background = new THREE.Color(0x2a2016);
 const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
 const controls = new THREE.OrbitControls(cam, canvas);
-controls.enableDamping = true; controls.maxPolarAngle = 1.35; controls.minDistance = 6; controls.maxDistance = 180;
+controls.enableDamping = true; controls.maxPolarAngle = 1.35; controls.minDistance = 6; controls.maxDistance = 260;
 controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
 canvas.addEventListener('contextmenu', e => e.preventDefault());
-controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }; // one finger slides, two fingers pinch to zoom and twist to turn
 controls.screenSpacePanning = false; controls.zoomToCursor = true;
 scene3.add(new THREE.HemisphereLight(0xfff1d8, 0x6b4a2a, 1.5));
 const sun = new THREE.DirectionalLight(0xffe2b0, 2.5);
-sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
 Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 160 }); sun.shadow.bias = -0.0006;
 scene3.add(sun, sun.target);
-function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+function resize() { layoutMode(); const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); applyView(); }
 addEventListener('resize', resize);
 const MAPC = new THREE.Vector3(27, 0, 51);
+/** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
+function openRect() { const r = document.body.classList.contains('m') && !$('#ui').hidden ? $('#mid').getBoundingClientRect() : null; return r && r.height > 40 ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
+/** Height that fits W x D metres of floor into the open part of the screen (42° lens, seen from above). */
+function fitDist(W, D) { const r = openRect(), t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); return Math.min(250, Math.max(D / (t * r.height / innerHeight), W / (t * cam.aspect * r.width / innerWidth))); }
+/** On a phone the lens centre moves to the middle of the open part, so the map is never under a panel. */
+function applyView() {
+  const r = openRect(), w = innerWidth, h = innerHeight;
+  if (r.width < w || r.height < h) cam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h); else cam.clearViewOffset();
+}
 function frameMap() {
-  if (state && state.side === 't' && state.phase === 'plan' && bomb) { controls.target.set(bomb.x - 4, 0, bomb.z + 12); cam.position.set(bomb.x - 4, 75, bomb.z + 27); return; } // the defence plans around the plant
-  controls.target.copy(MAPC); cam.position.set(MAPC.x, 132, MAPC.z + 21); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 25, 55, MAPC.z + 15); }
+  const m = document.body.classList.contains('m');
+  if (state && state.side === 't' && state.phase === 'plan' && bomb) { const H = m ? fitDist(44, 50) : 75; controls.target.set(bomb.x - 4, 0, bomb.z + 12); cam.position.set(bomb.x - 4, H, bomb.z + 12 + H * 0.2); return; } // the defence plans around the plant
+  const H = m ? fitDist(46, 80) : 132;
+  controls.target.copy(MAPC); cam.position.set(MAPC.x, H, MAPC.z + H * 0.16); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 25, 55, MAPC.z + 15); }
 
 const loader = new THREE.GLTFLoader();
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
@@ -1108,9 +1164,21 @@ function fighterCard(f, i, live) {
     <div class="meta">${zone ? `<span class="chip" style="background:${zone.color}">${esc(zone.name)}</span>` : '<span class="chip" style="background:#7a6a55">нет зоны</span>'}${f.move === 'run' ? 'бег' : 'шаг'} · ${f.check ? 'проверка нычек' : 'без проверки'} · ${f.task === 'kill' ? 'убийство' : 'дефьюз'}</div>
     ${u ? `<div class="meta">${esc(st)}</div><div class="hp"><i style="width:${u.hp}%"></i></div>` : ''}</div>`;
 }
+// ---- Phone layout: body.m on a narrow or short screen; the side panels become one sheet at a time ----
+const PHONE = matchMedia('(max-width:760px), (max-height:520px)');
+let sheet = 'none', sheetFor = '';
+/** Toggle the phone layout to match the screen; called on every resize and rotation. */
+function layoutMode() { document.body.classList.toggle('m', PHONE.matches); applySheet(); }
+function applySheet() { const b = document.body.classList; b.toggle('sheet-left', sheet === 'left'); b.toggle('sheet-right', sheet === 'right'); applyView(); }
+/** Which panel the phone opens by itself on a step: the shop and orders show, zones and the live round leave the map clear. */
+const SHEET_FOR = { buy: 'right', zones: 'none', orders: 'right', nades: 'right', live: 'none' };
 function buildUI() {
   $('#ui').hidden = false;
   const live = state.phase !== 'plan';
+  const key = live ? 'live' : planStep; if (key !== sheetFor) { sheetFor = key; sheet = SHEET_FOR[key]; }
+  applySheet();
+  const stepName = live ? 'Раунд' : (planSteps().find(s => s[0] === planStep) || [, 'План'])[1].replace(/^\d+\s*/, '');
+  $('#mtabs').innerHTML = [['left', live ? 'Отряды' : 'Бойцы'], ['right', stepName], ['none', 'Карта']].map(([k, n]) => `<button data-sheet="${k}" aria-pressed="${sheet === k}">${esc(n)}</button>`).join('');
   $('#steps').innerHTML = live ? `<span class="meta">Раунд ${state.round + 1} · зерно ${state.seedUsed + state.round}</span>` : planSteps().map(([k, n]) => `<button data-step="${k}" aria-pressed="${planStep === k}" class="${stepDone(k) ? 'done' : ''}">${n}</button>`).join('');
   const me = state.side, foe = me === 'ct' ? 't' : 'ct';
   $('#left').innerHTML = `<h2>${live ? SIDE_NAME[me] + ' (вы)' : 'Отряд ' + (me === 'ct' ? 'атаки' : 'защиты')}</h2>` + state.fighters.map((f, i) => fighterCard(f, i, live)).join('') +
@@ -1118,13 +1186,13 @@ function buildUI() {
   $('#right').innerHTML = live ? liveRight() : planRight();
   $('#foot').innerHTML = live ? `<button data-cam aria-pressed="${follow}">Камера за бойцами</button><button data-overview>Вся карта</button><button data-speed="0" aria-pressed="${simSpeed === 0}">Пауза</button><button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button><button data-speed="4" aria-pressed="${simSpeed === 4}">×4</button>`
     : `<button id="auto">Заполнить план автоматически</button><button class="go" id="start" ${readyToStart() ? '' : 'disabled'}>Начать раунд</button>`;
-  setHint();
+  setHint(); applyView();
 }
 const placed = f => f.side === 't' ? !!f.slot : !!f.zone;
 const stepDone = k => k === 'buy' ? state.fighters.every(f => spent(f) > 0) : k === 'zones' ? state.fighters.every(placed) : k === 'orders' ? true : state.fighters.every(f => f.nades.every(n => n.target));
 const readyToStart = () => state.fighters.every(placed);
 function setHint() {
-  const h = $('#hint'); if (state.phase !== 'plan') { h.textContent = follow ? '' : 'Камера свободна: правая кнопка или WASD — сдвиг, колесо — приближение, Пробел — вся карта'; return; }
+  const h = $('#hint'); if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: палец — сдвиг, щипок — приближение, «Камера за бойцами» внизу вернёт слежение' : 'Камера свободна: правая кнопка или WASD — сдвиг, колесо — приближение, Пробел — вся карта'; return; }
   const f = state.fighters[sel];
   h.textContent = planStep === 'buy' ? `Закуп: ${f.name}. Купите снаряжение справа, затем выберите следующего бойца слева.`
     : planStep === 'zones' && state.side === 't' ? `Перетащите бойца (карточку или фигурку на пленте) на зелёный круг: это его позиция. Или кликните по кругу, чтобы поставить туда ${f.name}. Боец сразу встаёт на позицию.`
@@ -1133,6 +1201,9 @@ function setHint() {
     : planStep === 'zones' ? 'Перетащите бойца (карточку слева или фигурку на спавне) на одну из цветных зон у спавна: Мид, Шорт или Лонг. Зона задаёт, куда он пойдёт.'
     : planStep === 'orders' ? 'Для каждого бойца выберите стиль (бег или шаг, проверка нычек) и задание.'
     : aimNade ? `Кликните по карте, куда ${f.name} бросит: ${NADE(aimNade.type).name}. Бросок, как только боец войдёт в круг доброса.` : 'Выберите гранату бойца справа, затем кликните по карте в точку броска.';
+  if (TOUCH && planStep === 'zones') h.textContent = state.side === 't' ? `Нажмите зелёный круг на карте: туда встанет ${f.name}, затем следующий боец. Выбрать другого — карточка во вкладке «Бойцы» или фигурка на пленте.`
+    : `Нажмите цветную зону у спавна (Мид, Шорт или Лонг): туда пойдёт ${f.name}, затем следующий боец. Фигурку можно и перетащить пальцем.`;
+  if (document.body.classList.contains('m')) h.textContent = h.textContent.replace(/кликните/g, 'нажмите').replace(/Кликните/g, 'Нажмите').replace(/справа/g, 'в панели').replace(/слева/g, 'во вкладке «Бойцы»');
 }
 function planRight() {
   const f = state.fighters[sel];
@@ -1202,7 +1273,8 @@ function showResults() {
 document.addEventListener('click', e => {
   const b = e.target.closest('button, .card'); if (!b) return;
   const d = b.dataset;
-  if (d.step) { planStep = d.step; aimNade = null; }
+  if (d.sheet) { sheet = d.sheet === sheet && d.sheet !== 'none' ? 'none' : d.sheet; }
+  else if (d.step) { planStep = d.step; aimNade = null; }
   else if (d.money) { CONFIG.start_money.value = +d.money; state.fighters = state.fighters.map((f, i) => Object.assign(newFighter(i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); }
   else if (d.tab) buyTab = d.tab;
   else if (d.buy) { const [k, id] = d.buy.split(':'), f = state.fighters[sel];
@@ -1250,6 +1322,8 @@ function slotAt(p) {
   for (const s of slots) { const d = Math.hypot(s.x - p.x, s.z - p.z) + Math.abs(s.y - p.y); if (d < bd) { bd = d; best = s; } }
   return best;
 }
+/** The next fighter after the selected one who has no zone or spot yet (or simply the next one). */
+function nextUnplaced() { for (let k = 1; k <= 5; k++) { const i = (sel + k) % 5; if (!placed(state.fighters[i])) return i; } return (sel + 1) % 5; }
 function putOnSlot(i, s) {
   for (const f of state.fighters) if (f.slot === s.name) f.slot = null; // one fighter per spot
   state.fighters[i].slot = s.name; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'slot', f: i, slot: s.name });
@@ -1257,7 +1331,8 @@ function putOnSlot(i, s) {
 addEventListener('pointerdown', e => {
   if (state.phase !== 'plan' || scene !== 'plan') return;
   const card = e.target.closest && e.target.closest('#left .card');
-  if (card && planStep === 'zones') { sel = +card.dataset.f; startDrag(sel, e); e.preventDefault(); return; }
+  // a finger on a card only selects it (so the list scrolls); a tap on the map then places it
+  if (card && planStep === 'zones' && e.pointerType !== 'touch') { sel = +card.dataset.f; startDrag(sel, e); e.preventDefault(); return; }
   if (e.target === canvas && e.button === 0) {
     if (planStep === 'zones') { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); startDrag(sel, e); return; } }
     downAt = { x: e.clientX, y: e.clientY };
@@ -1277,7 +1352,9 @@ addEventListener('pointerup', e => {
       const h = pick(e, floorMeshes);
       if (h) { aimNade.target = { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z }; const f = state.fighters[sel]; aimNade = f.nades.find(n => !n.target) || null; tone(600, 0.06, 'triangle', 0.12); drawPlan(); buildUI(); }
     } else { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); drawPlan(); buildUI(); }
-      else if (state.side === 't' && planStep === 'zones') { const f = pick(e, floorMeshes), s = f && slotAt(f.point); if (s) { putOnSlot(sel, s); sel = (sel + 1) % 5; drawPlan(); buildUI(); } } }
+      else if (state.side === 't' && planStep === 'zones') { const f = pick(e, floorMeshes), s = f && slotAt(f.point); if (s) { putOnSlot(sel, s); sel = nextUnplaced(); drawPlan(); buildUI(); } }
+      else if (state.side === 'ct' && planStep === 'zones') { const f = pick(e, floorMeshes), z = f && zoneAt(f.point.x, f.point.z); // tap a zone: the selected fighter goes there
+        if (z) { state.fighters[sel].zone = z.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: sel, zone: z.id }); sel = nextUnplaced(); drawPlan(); buildUI(); } } }
   }
   downAt = null;
 });
@@ -1288,7 +1365,7 @@ function goPlan() {
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   overlay.visible = true; slotGfx.visible = state.side === 't';
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = state.side === 'ct'; zoneMeshes[z.id].label.visible = state.side === 'ct'; }
-  frameMap(); planUnits(); drawPlan(); buildUI(); $('#timer').textContent = '';
+  planUnits(); drawPlan(); buildUI(); frameMap(); $('#timer').textContent = '';
 }
 function goPlay() {
   if (!state.fighters.every(placed)) autoPlan();
@@ -1303,7 +1380,7 @@ function followCam(dt) {
   const a = units.filter(u => u.alive && u.side === state.side); if (!a.length) return;
   camGoal.set(0, 0, 0); for (const u of a) camGoal.add(new THREE.Vector3(u.x, u.y, u.z)); camGoal.multiplyScalar(1 / a.length);
   const k = Math.min(1, dt * 1.5);
-  controls.target.lerp(camGoal, k); cam.position.lerp(camGoal.clone().add(camOff), k);
+  controls.target.lerp(camGoal, k); cam.position.lerp(camGoal.clone().addScaledVector(camOff, document.body.classList.contains('m') ? Math.max(1, fitDist(50, 40) / 55) : 1), k);
 }
 let uiTimer = 0;
 const scenes = {
@@ -1323,7 +1400,7 @@ const scenes = {
     enter() {
       $('#obox').innerHTML = `<h1>Counter-Strategy 3</h1><p>Пошаговый автобаттлер. Бомба уже заложена на красном пленте, до взрыва ${tune.round_time} секунд.</p>
         <p><b>Атака:</b> закуп, зоны, стиль, задание и гранаты; нужно разминировать или перебить защиту.<br><b>Защита:</b> закуп, позиции вокруг плента, стиль (Крыса, Убийство, Чейндж, Стей) и гранаты; нужно не дать разминировать.</p>
-        <div class="kv" style="margin:10px 0">${CONTROLS.map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>
+        <div class="kv" style="margin:10px 0">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>
         <div class="row"><button class="go" id="title-start" data-side="ct">Играть за атаку (Enter)</button><button class="go" data-side="t">Играть за защиту</button></div>`;
       $('#overlay').hidden = false;
     },
