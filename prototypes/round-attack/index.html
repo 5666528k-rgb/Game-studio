@@ -160,7 +160,9 @@ function bang(vol, dur, cutoff) { // a filtered noise burst: shots and grenades
 // ---- Map grid and navigation ----------------------------------------------------------------
 const NAV = window.NAV, R = NAV.res, NX = NAV.nx, NZ = NAV.nz, MPX = NAV.metresPerPx;
 const BR = NAV.bridge; // x0,z0,x1,z1 (m), low y, high y: the catwalk over the tunnel
-const BRIDGE_WALL_X = 12.15; // the catwalk's west wall: its top layer starts east of it
+const BRIDGE_WALL_X = NAV.bridgeWallX; // the catwalk's west wall: its top layer starts east of it
+const CELL_M = NAV.cellM;               // metres in one cell of the person's grid (6 m on the map of 2026-12-16)
+const LVLY = l => NAV.levelY[l + 1];    // floor height of level -1, 0, +1 (-3, 0, +2.7 m)
 const bridgeCell = new Uint8Array(NX * NZ);
 for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
   const x = (ix + .5) * R, z = (iz + .5) * R;
@@ -200,6 +202,12 @@ function setCover(root) {
     box.setFromObject(o);
     for (let z = box.min.z; z <= box.max.z; z += R / 2) for (let x = box.min.x; x <= box.max.x; x += R / 2) { const i = cellIdx(x, z); if (i >= 0) COVER[i] = Math.max(COVER[i], floor + tune.crate_h); }
   }
+  // the map's own low walls and sandbags are low cover too, as tall as they are
+  root.traverse(o => {
+    if (!o.isMesh || !/^(MidFence|PitParapet|SiteCurb|Sack)/.test(o.name)) return;
+    box.setFromObject(o);
+    for (let z = box.min.z; z <= box.max.z; z += R / 2) for (let x = box.min.x; x <= box.max.x; x += R / 2) { const i = cellIdx(x, z); if (i >= 0) COVER[i] = Math.max(COVER[i], box.max.y); }
+  });
   // rims on every ledge of the upper floor (+1) over a lower floor
   const segs = [];
   for (let iz = 1; iz < NZ - 1; iz++) for (let ix = 1; ix < NX - 1; ix++) {
@@ -339,7 +347,7 @@ function routePath(from, zone) {
   const pts = [from]; let cur = snap(from.x, from.z, from.y), knifeLen = 0;
   { const c = areaCentre(zone.areas[0]), nz = snap(c.x, c.z, 0); const seg = astar(cur, nz); if (seg) { pts.push(...seg.slice(1)); cur = nz; knifeLen = pathLen(smooth(pts.slice())); } }
   for (const [cell, lvl] of zone.route) {
-    const c = cellPos(cell), nx = snap(c.x, c.z, lvl * 1.8);
+    const c = cellPos(cell), nx = snap(c.x, c.z, LVLY(lvl));
     const seg = astar(cur, nx); if (!seg) continue;
     pts.push(...seg.slice(1)); cur = nx;
   }
@@ -364,7 +372,7 @@ const scene3 = new THREE.Scene();
 scene3.background = new THREE.Color(0x2a2016);
 const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 400);
 const controls = new THREE.OrbitControls(cam, canvas);
-controls.enableDamping = true; controls.maxPolarAngle = 1.35; controls.minDistance = 6; controls.maxDistance = 120;
+controls.enableDamping = true; controls.maxPolarAngle = 1.35; controls.minDistance = 6; controls.maxDistance = 180;
 controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -376,10 +384,10 @@ Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, f
 scene3.add(sun, sun.target);
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', resize);
-const MAPC = new THREE.Vector3(18, 0, 34);
+const MAPC = new THREE.Vector3(27, 0, 51);
 function frameMap() {
-  if (state && state.side === 't' && state.phase === 'plan') { controls.target.set(19, 0, 21); cam.position.set(19, 52, 31); return; } // the defence plans around the plant
-  controls.target.copy(MAPC); cam.position.set(MAPC.x, 88, MAPC.z + 14); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 25, 55, MAPC.z + 15); }
+  if (state && state.side === 't' && state.phase === 'plan' && bomb) { controls.target.set(bomb.x - 4, 0, bomb.z + 12); cam.position.set(bomb.x - 4, 75, bomb.z + 27); return; } // the defence plans around the plant
+  controls.target.copy(MAPC); cam.position.set(MAPC.x, 132, MAPC.z + 21); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 25, 55, MAPC.z + 15); }
 
 const loader = new THREE.GLTFLoader();
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
@@ -454,7 +462,7 @@ function buildZones() {
     cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); im.renderOrder = 2; scene3.add(im);
     const g = areaCentre(pl.area), lab = textSprite(pl.name.toUpperCase(), '#ff6b5e', 80); lab.position.set(g.x, 4.6, g.z - 3); lab.scale.set(8, 2, 1); scene3.add(lab); }
   // defenders' spots: green rings, shown when the player plans the defence
-  for (const s of slots) { const r = ringMesh(0.8, 0x5ee06a, 0.2, 0.9); r.position.set(s.x, s.y + 0.08, s.z); slotGfx.add(r); }
+  for (const s of slots) { const r = ringMesh(1.15, 0x5ee06a, 0.3, 0.95); r.position.set(s.x, s.y + 0.08, s.z); slotGfx.add(r); }
   // the attackers' spawn
   const sp = MAPDATA.spawn, cells = [];
   for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
@@ -495,7 +503,7 @@ const T_STYLES = [['rat', 'Крыса', 'Сидит тихо и не стрел�
   ['change', 'Чейндж', 'Держит позицию сидя. После убийства, если рядом никого не видно, перебегает на другую позицию.'],
   ['stay', 'Стей', 'Сидит на позиции до последнего, даже во время дефьюза.']];
 const styleName = id => (T_STYLES.find(s => s[0] === id) || [, '—'])[1];
-const nadeRange = id => tune[NADE(id).rangeKey] * 4; // cells to metres
+const nadeRange = id => tune[NADE(id).rangeKey] * CELL_M; // cells to metres
 
 // ---- Game state -------------------------------------------------------------------------
 let scene, state, bomb = null, sel = 0, planStep = 'buy', buyTab = 'pistol', aimNade = null, simSpeed = 1;
@@ -562,13 +570,13 @@ function autoPlan() {
     if (i === 1 && cash(f) >= 300) buy(f, 'nade', 'smoke');
     f.zone = zs[i]; f.task = i === 4 || i === 3 ? 'defuse' : 'kill'; f.move = i === 4 ? 'walk' : 'run'; f.check = i % 2 === 0;
     const z = MAPDATA.zones.find(z => z.id === f.zone);
-    for (const n of f.nades) { const c = cellPos(n.type === 'smoke' ? 'H3' : f.zone === 'short' ? 'D3' : f.zone === 'mid' ? 'G4' : 'G2'); n.target = { x: c.x, z: c.z, y: groundY(c.x, c.z, 1.8) }; }
+    for (const n of f.nades) { const c = cellPos(n.type === 'smoke' ? 'H3' : f.zone === 'short' ? 'D3' : f.zone === 'mid' ? 'G4' : 'G2'); n.target = { x: c.x, z: c.z, y: groundY(c.x, c.z, LVLY(1)) }; }
   });
 }
 
 /** The defence's default plan: five spots around the plant, a mix of styles. */
 function autoPlanT() {
-  const pick = ['Slot_05', 'Slot_02', 'Slot_07', 'Slot_10', 'Slot_03'], styles = ['kill', 'stay', 'change', 'rat', 'stay'];
+  const pick = ['Slot_05', 'Slot_02', 'Slot_06', 'Slot_10', 'Slot_27'], styles = ['kill', 'stay', 'change', 'rat', 'stay'];
   state.fighters.forEach((f, i) => {
     f.slot = pick[i]; f.style = styles[i];
     if (tune.start_money >= 3700) { buy(f, 'weapon', 'ak47'); buy(f, 'gear', 'helmet'); }
@@ -577,7 +585,7 @@ function autoPlanT() {
     else if (i === 2) { buy(f, 'weapon', 'tec9'); buy(f, 'nade', 'flash'); }
     else buy(f, 'gear', 'kevlar');
     const tg = { smoke: 'H4', flash: i === 1 ? 'D4' : 'H3' };
-    for (const n of f.nades) { const c = cellPos(tg[n.type] || 'G4'); n.target = { x: c.x, z: c.z, y: groundY(c.x, c.z, n.type === 'smoke' ? 0 : 1.8) }; }
+    for (const n of f.nades) { const c = cellPos(tg[n.type] || 'G4'); n.target = { x: c.x, z: c.z, y: groundY(c.x, c.z, n.type === 'smoke' ? 0 : LVLY(1)) }; }
   });
 }
 /** A random plan for the attack bots when the player defends. */
@@ -588,11 +596,11 @@ function botPlanCT(f) {
   else if (r < 0.75) { f.pistol = 'p250'; f.nades.push({ type: 'flash' }); }
   else f.nades.push({ type: 'flash' }, { type: 'flash' }, { type: 'smoke' });
   const T = { long: 'H3', short: 'D3', mid: 'G4' }, S = { long: 'G2', short: 'E2', mid: 'H4' };
-  for (const n of f.nades) { const c = cellPos(n.type === 'smoke' ? S[f.zone] : T[f.zone]); n.target = { x: c.x, z: c.z, y: groundY(c.x, c.z, f.zone === 'mid' && n.type !== 'smoke' ? -1.8 : 1.8) }; n.target.y = nodePos(snap(c.x, c.z, n.target.y)).y; }
+  for (const n of f.nades) { const c = cellPos(n.type === 'smoke' ? S[f.zone] : T[f.zone]); n.target = { x: c.x, z: c.z, y: groundY(c.x, c.z, f.zone === 'mid' && n.type !== 'smoke' ? LVLY(-1) : LVLY(1)) }; n.target.y = nodePos(snap(c.x, c.z, n.target.y)).y; }
 }
 /** A random plan for the defence bots when the player attacks: spots weighted toward the bomb. */
 function botPlanT(fs) {
-  const free = slots.map(s => ({ ...s, w: 1 / (1 + (Math.hypot(s.x - bomb.x, s.z - bomb.z) / 10) ** 2) }));
+  const free = slots.map(s => ({ ...s, w: 1 / (1 + (Math.hypot(s.x - bomb.x, s.z - bomb.z) / 15) ** 2) }));
   for (const f of fs) {
     const tot = free.reduce((a, s) => a + s.w, 0); let r = rng() * tot, k = 0;
     while (k < free.length - 1 && (r -= free[k].w) > 0) k++;
@@ -610,10 +618,10 @@ function setupSpawn() { // needs plantCells (buildZones) first
   for (let k = 0; k < 5; k++) { const p = gridPos(c0 + (c1 - c0) * (k + 0.5) / 5, (r0 + r1) / 2); spawnPts.push(nodePos(snap(p.x, p.z, 0))); }
   // the bomb in the middle of the plant; defenders start spread over the plant
   const c = plantCells.reduce((a, p) => ({ x: a.x + p.x / plantCells.length, z: a.z + p.z / plantCells.length }), { x: 0, z: 0 });
-  bomb.node = snap(c.x, c.z, 1.8); Object.assign(bomb, nodePos(bomb.node));
+  bomb.node = snap(c.x, c.z, LVLY(1)); Object.assign(bomb, nodePos(bomb.node));
   const pick = [plantCells.reduce((b, p) => Math.hypot(p.x - bomb.x, p.z - bomb.z) < Math.hypot(b.x - bomb.x, b.z - bomb.z) ? p : b)];
   while (pick.length < 5) pick.push(plantCells.reduce((b, p) => { const d = q => Math.min(...pick.map(s => Math.hypot(s.x - q.x, s.z - q.z))); return d(p) > d(b) ? p : b; }));
-  plantPts.push(...pick.map(p => nodePos(snap(p.x, p.z, 1.8))));
+  plantPts.push(...pick.map(p => nodePos(snap(p.x, p.z, LVLY(1)))));
 }
 const plantPts = [];
 const startPts = side => side === 'ct' ? spawnPts : plantPts;
@@ -783,7 +791,7 @@ function addTracer(a, b, col) {
 function fire(u, e) {
   const w = weaponOf(u), d = Math.hypot(e.x - u.x, e.z - u.z), a = eye(u), b = eye(e);
   const ss = stance(u), ts = stance(e);
-  let p = w.acc * Math.max(0.03, 1 - d / w.range) * tune['hit_' + ss] * (ts === 'run' ? tune.target_run : ts === 'walk' ? tune.target_walk : 1);
+  let p = w.acc * Math.max(0.03, 1 - d / (w.range * tune.range_scale)) * tune['hit_' + ss] * (ts === 'run' ? tune.target_run : ts === 'walk' ? tune.target_walk : 1);
   if (u.burst >= 4 && w.cls !== 'sniper') p *= tune.spray_penalty;
   u.burst++; u.lastShot = state.t;
   bang(w.cls === 'sniper' ? 0.5 : 0.22, w.cls === 'sniper' ? 0.35 : 0.12, w.cls === 'pistol' ? 2600 : 1600);
@@ -891,7 +899,7 @@ function simStep(dt) {
     if (u.side === 'ct' && u.blind <= 0) for (const s of slots) {
       if (state.cleared.has(s.name)) continue;
       const d = Math.hypot(s.x - u.x, s.z - u.z);
-      if (d < (u.check ? 6 : 10) && levelSee(u, s) && los(eye(u), { x: s.x, y: s.y + 1.0, z: s.z }) && !units.some(t => t.alive && t.side === 't' && t.slot === s.name)) state.cleared.add(s.name);
+      if (d < (u.check ? 9 : 15) && levelSee(u, s) && los(eye(u), { x: s.x, y: s.y + 1.0, z: s.z }) && !units.some(t => t.alive && t.side === 't' && t.slot === s.name)) state.cleared.add(s.name);
     }
   }
   // the defenders hear runners and the defuse
@@ -1079,7 +1087,7 @@ function buildBomb() {
 }
 
 // ---- UI ----------------------------------------------------------------------------------
-const slotCell = name => { const s = slots.find(s => s.name === name); return s ? cellName(s.x, s.z) : '—'; };
+const slotCell = name => { const s = slots.find(s => s.name === name); return s ? `${s.label} (${cellName(s.x, s.z)})` : '—'; };
 function fighterCard(f, i, live) {
   const u = live ? units.find(u => u.id === f.id) : null;
   if (f.side === 't') {
@@ -1136,7 +1144,7 @@ function planRight() {
     if (buyTab === 'gear') h += ARMORY.gear.map(g => { const own = g.id === 'kevlar' ? f.armor > 0 : g.id === 'helmet' ? f.helmet : f.kit; const pr = g.id === 'helmet' && f.armor && !f.helmet ? g.upgrade : g.price;
       return `<button class="item ${own ? 'owned' : ''}" data-buy="gear:${g.id}" ${own || canBuy(f, 'gear', g.id) ? '' : 'disabled'}><span>${g.name}${own ? ' ✓ (продать)' : ''}</span><span class="pr">$${pr}</span><small>Снижает урон по телу${g.id === 'helmet' ? ' и голове' : ''}</small></button>`; }).join('');
     else if (buyTab === 'nades') h += `<p class="meta">Максимум ${ARMORY.max_grenades}: две флешки, один дым, одна HE. У бойца: ${f.nades.length}.</p>` + ARMORY.grenades.map(g => { const have = f.nades.filter(n => n.type === g.id).length;
-      return `<button class="item ${have ? 'owned' : ''}" data-buy="nade:${g.id}" ${canBuy(f, 'nade', g.id) ? '' : 'disabled'}><span>${g.name} ${have ? '×' + have : ''}</span><span class="pr">$${g.price}</span><small>Бросок с ${tune[g.rangeKey]} клеток (${tune[g.rangeKey] * 4} м)</small></button>` +
+      return `<button class="item ${have ? 'owned' : ''}" data-buy="nade:${g.id}" ${canBuy(f, 'nade', g.id) ? '' : 'disabled'}><span>${g.name} ${have ? '×' + have : ''}</span><span class="pr">$${g.price}</span><small>Бросок с ${tune[g.rangeKey]} клеток (${tune[g.rangeKey] * CELL_M} м)</small></button>` +
         (have ? `<button data-sell="nade:${g.id}" style="margin:0 0 6px">Продать одну</button>` : ''); }).join('');
     else h += ARMORY.weapons.filter(w => w.cls === buyTab && (w.side === 'both' || w.side === f.side)).map(w => { const own = f.pistol === w.id || f.primary === w.id;
       return `<button class="item ${own ? 'owned' : ''}" data-buy="weapon:${w.id}" ${own || canBuy(f, 'weapon', w.id) ? '' : 'disabled'}><span>${w.name}${own ? (w.starter ? ' ✓ (стартовый)' : ' ✓ (продать)') : ''}</span><span class="pr">${w.starter ? 'есть' : '$' + w.price}</span>
@@ -1289,7 +1297,7 @@ function goPlay() {
 const simFast = () => simSpeed > 2;
 let follow = true; // live camera tracks the attackers until the player moves it
 controls.addEventListener('start', () => { if (scene === 'play') { follow = false; buildUI(); } });
-const camOff = new THREE.Vector3(0, 40, 13), camGoal = new THREE.Vector3();
+const camOff = new THREE.Vector3(0, 55, 18), camGoal = new THREE.Vector3();
 function followCam(dt) {
   if (!follow) return;
   const a = units.filter(u => u.alive && u.side === state.side); if (!a.length) return;
@@ -1303,10 +1311,10 @@ const scenes = {
     enter() {
       $('#ui').hidden = true; overlay.visible = false; clearUnits();
       [['ct', 'Атака: штурмовик'], ['t', 'Защита: штурмовик']].forEach(([side, name], k) => {
-        const u = { id: side, side, name, color: side === 'ct' ? '#4c8fe0' : '#ff7a1a', hp: 100, alive: true, blind: 0, x: MAPC.x - 1.2 + k * 2.4, y: 0, z: 58 };
+        const u = { id: side, side, name, color: side === 'ct' ? '#4c8fe0' : '#ff7a1a', hp: 100, alive: true, blind: 0, x: MAPC.x - 1.2 + k * 2.4, y: 0, z: 87 };
         makeUnitView(u); u.view.wrap.position.set(u.x, groundY(u.x, u.z, 0), u.z); play(u.view, 'idle'); units.push(u);
       });
-      controls.target.set(MAPC.x, 1, 58); cam.position.set(MAPC.x, 3, 64);
+      controls.target.set(MAPC.x, 1, 87); cam.position.set(MAPC.x, 3, 93);
     },
     update(dt) { for (const u of units) u.view.mixer.update(dt); },
     draw() {},
@@ -1364,7 +1372,7 @@ function keyCamera(dt) {
   cam.getWorldDirection(fwdV); fwdV.y = 0; fwdV.normalize(); rightV.crossVectors(fwdV, cam.up).normalize();
   const k = Math.min(30, cam.position.distanceTo(controls.target) * 0.4) * dt;
   panV.copy(fwdV).multiplyScalar(f * k).addScaledVector(rightV, r * k);
-  const t = controls.target.clone().add(panV); t.x = Math.max(-5, Math.min(45, t.x)); t.z = Math.max(0, Math.min(68, t.z));
+  const t = controls.target.clone().add(panV); t.x = Math.max(-5, Math.min(60, t.x)); t.z = Math.max(0, Math.min(100, t.z));
   panV.subVectors(t, controls.target); cam.position.add(panV); controls.target.copy(t);
   if (turn) { const off = cam.position.clone().sub(controls.target); off.applyAxisAngle(cam.up, -turn * 1.6 * dt); cam.position.copy(controls.target).add(off); }
 }
@@ -1403,7 +1411,7 @@ window.game = {
   /** Point the camera: target (x, z), camera offset (dx, h, dz) from it. For checks and screenshots. */
   look(x, z, dx = 0, h = 12, dz = 8) { follow = false; controls.target.set(x, 0, z); cam.position.set(x + dx, h, z + dz); drawFrame(); },
   /** A point on the person's grid, snapped to the floor nearest the level (-1, 0, +1). */
-  at(cell, level = 0) { const c = cellPos(cell); return nodePos(snap(c.x, c.z, level * 1.8)); },
+  at(cell, level = 0) { const c = cellPos(cell); return nodePos(snap(c.x, c.z, LVLY(level))); },
 };
 
 // ---- Boot ----
@@ -1419,7 +1427,7 @@ async function boot() {
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot);
   models.attack = prepModel(g.attack); models.defense = prepModel(g.defense);
-  slots = NAV.slots.map(([name, x, y, z]) => ({ name, x, y, z }));
+  slots = NAV.slots.map(([name, x, y, z, label, code, def]) => ({ name, x, y, z, label: label || name, code: code || '', def: !!def }));
   bomb = { x: 0, y: 0, z: 0 }; buildZones(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); reset();
   $('#load').remove();

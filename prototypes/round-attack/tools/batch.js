@@ -21,16 +21,16 @@ const tacticsCT = {
   'Закуп: ничего (эко, $800 копим)': f => f.map(x => ({ ...x, buy: 'none' })),
   'Сплит + бег + проверка + P250 и флешка': f => f.map(x => ({ ...x, check: true, buy: 'p250flash' })),
 };
-// Defence plans. Spots are the green dots (Slot_NN); the bomb lies 2–6 m from 01, 03, 05, 06, 07.
-const baseT = () => [0, 1, 2, 3, 4].map(i => ({ slot: ['Slot_05', 'Slot_02', 'Slot_07', 'Slot_10', 'Slot_03'][i], style: ['kill', 'stay', 'change', 'rat', 'stay'][i], buy: 'kevlar' }));
-const SETS = { tight: ['Slot_01', 'Slot_03', 'Slot_05', 'Slot_06', 'Slot_07'], forward: ['Slot_08', 'Slot_12', 'Slot_14', 'Slot_15', 'Slot_10'], long: ['Slot_07', 'Slot_10', 'Slot_14', 'Slot_16', 'Slot_03'] };
+// Defence plans. Spots are the green dots (Slot_NN, names in tools/slots.json); the bomb lies 2–12 m from 05, 06, 27, 01, 04.
+const baseT = () => [0, 1, 2, 3, 4].map(i => ({ slot: ['Slot_05', 'Slot_02', 'Slot_06', 'Slot_10', 'Slot_27'][i], style: ['kill', 'stay', 'change', 'rat', 'stay'][i], buy: 'kevlar' }));
+const SETS = { tight: ['Slot_05', 'Slot_06', 'Slot_27', 'Slot_04', 'Slot_01'], forward: ['Slot_24', 'Slot_13', 'Slot_14', 'Slot_26', 'Slot_22'], long: ['Slot_10', 'Slot_14', 'Slot_16', 'Slot_26', 'Slot_06'] };
 const tacticsT = {
   'База: вокруг плента, стили вперемешку, бронежилеты': f => f,
   'Все Стей': f => f.map(x => ({ ...x, style: 'stay' })),
   'Все Убийство (пик первым)': f => f.map(x => ({ ...x, style: 'kill' })),
   'Все Чейндж': f => f.map(x => ({ ...x, style: 'change' })),
   'Все Крыса': f => f.map(x => ({ ...x, style: 'rat' })),
-  'Все на самом пленте (2–6 м от бомбы)': f => f.map((x, i) => ({ ...x, slot: SETS.tight[i] })),
+  'Все у плента (2–12 м от бомбы)': f => f.map((x, i) => ({ ...x, slot: SETS.tight[i] })),
   'Встречать на подходах (туннель, шорт, лонг)': f => f.map((x, i) => ({ ...x, slot: SETS.forward[i] })),
   'Стек на лонг': f => f.map((x, i) => ({ ...x, slot: SETS.long[i] })),
   'Закуп: Tec-9 + флешка': f => f.map(x => ({ ...x, buy: 'tec9flash' })),
@@ -58,8 +58,8 @@ const tactics = SIDE === 't' ? tacticsT : tacticsCT, base0 = SIDE === 't' ? base
           const s = window.NAV.slots.find(s => s[0] === q.slot), near = (cells, rng) => cells.map(c => game.at(c[0], c[1])).filter(p => Math.hypot(p.x - s[1], p.z - s[3]) <= rng).sort((a, b) => Math.hypot(a.x - s[1], a.z - s[3]) - Math.hypot(b.x - s[1], b.z - s[3]))[0];
           const entries = [['H3', 1], ['D4', 1], ['G4', -1], ['H4', 0], ['E4', -1]];
           if (q.buy === 'kevlar') f.armor = 100;
-          if (q.buy === 'tec9flash') { f.pistol = 'tec9'; const t = near(entries, 24); if (t) f.nades.push({ type: 'flash', target: t }); }
-          if (q.buy === 'nades') { const a = near(entries, 40), b = near(entries, 24); if (a) f.nades.push({ type: 'smoke', target: a }); if (b) f.nades.push({ type: 'flash', target: b }); }
+          if (q.buy === 'tec9flash') { f.pistol = 'tec9'; const t = near(entries, 36); if (t) f.nades.push({ type: 'flash', target: t }); }
+          if (q.buy === 'nades') { const a = near(entries, 60), b = near(entries, 36); if (a) f.nades.push({ type: 'smoke', target: a }); if (b) f.nades.push({ type: 'flash', target: b }); }
         });
         else st.fighters.forEach((f, i) => {
           const q = plan[i]; Object.assign(f, { zone: q.zone, move: q.move, check: q.check, task: q.task, pistol: 'usp', primary: null, armor: 0, helmet: false, kit: false, nades: [] });

@@ -14,19 +14,19 @@ window.CONFIG = {
   defenders: { value: 5, min: 1, max: 5, step: 1 },            // defence bots on the map
   defuse_time: { value: 4, min: 1, max: 15, step: 0.5 },       // s, always (the person's rule: no defuse kit)
   defuse_margin: { value: 1.5, min: 0, max: 10, step: 0.5 },   // s: a kill-task fighter goes to defuse when the timer is below defuse_time + this
-  bomb_kill_radius: { value: 18, min: 5, max: 40, step: 1 },   // m: everyone this close dies when it goes off
-  // ---- Movement (1 cell of the map grid = 4 m) ----
-  // Knife run speed (250 units/s in CS). 3.5 m/s on this map gives the person's CS2 timings from
-  // spawn to the bomb with a knife: Short ~17.6 s (16–18), Long ~18.4 s (18–20), Mid ~23.1 s (22–24).
-  // Each weapon scales it by its own speed / 250, walking by walk_ratio.
-  knife_speed: { value: 3.5, min: 1.5, max: 8, step: 0.05 },   // m/s
+  bomb_kill_radius: { value: 27, min: 5, max: 40, step: 1 },   // m: everyone this close dies when it goes off
+  // ---- Movement (1 cell of the map grid = 6 m on the map of 2026-12-16; it was 4 m) ----
+  // Knife run speed (250 units/s in CS). On the map of 2026-12-16 (cells of 6 m) routes from spawn to the bomb are
+  // Short ~95 m, Long ~94 m, Mid ~119 m, so 5.2 m/s gives the person's CS2 timings with a knife:
+  // Short ~18.3 s (16–18), Long ~18.1 s (18–20), Mid ~22.9 s (22–24). Weapons scale it by speed / 250.
+  knife_speed: { value: 5.2, min: 1.5, max: 10, step: 0.05 },   // m/s
   walk_ratio: { value: 0.52, min: 0.3, max: 0.9, step: 0.02 }, // walking speed / running speed
   check_ratio: { value: 0.85, min: 0.5, max: 1, step: 0.05 },  // extra slow-down while checking spots
-  check_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a spot this close and in sight gets checked
+  check_range: { value: 27, min: 5, max: 40, step: 1 },        // m: a spot this close and in sight gets checked
   check_time: { value: 0.45, min: 0.1, max: 2, step: 0.05 },   // s spent aiming into each spot
   // ---- Fighting ----
-  sight_range: { value: 45, min: 15, max: 80, step: 1 },       // m
-  hear_run_range: { value: 22, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
+  sight_range: { value: 65, min: 15, max: 80, step: 1 },       // m
+  hear_run_range: { value: 33, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
   react_base: { value: 0.35, min: 0.05, max: 1.5, step: 0.05 },      // s before the first shot at a new target
   react_holder: { value: 0.22, min: 0.05, max: 1.5, step: 0.01 },    // s: a defender holding an angle
   react_heard: { value: 0.14, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner coming
@@ -35,6 +35,7 @@ window.CONFIG = {
   react_surprised: { value: 0.62, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
   react_jitter: { value: 0.08, min: 0, max: 0.5, step: 0.01 },       // s: random spread on every reaction
   headshot_chance: { value: 0.2, min: 0, max: 0.8, step: 0.01 },     // share of hits that land on the head (x4 damage)
+  range_scale: { value: 1.5, min: 0.5, max: 3, step: 0.1 },       // weapon ranges (ARMORY) x this: the map grew 1.5x on 2026-12-16
   spray_penalty: { value: 0.75, min: 0.3, max: 1, step: 0.05 },      // hit chance after the 4th bullet of a burst
   // ---- Stance (the person's rule: crouching > standing > walking > running for the shooter;
   // a running target is the hardest to hit, then a walking one). Ratios follow CS2 weapon
@@ -63,10 +64,10 @@ window.CONFIG = {
   // ---- Defence styles ----
   react_peek: { value: 0.1, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
   peek_advantage: { value: 0.12, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks
-  rat_spot_range: { value: 8, min: 2, max: 30, step: 1 },      // m: a hiding "Крыса" is only spotted this close (x1.5 by a spot-checker)
+  rat_spot_range: { value: 12, min: 2, max: 30, step: 1 },      // m: a hiding "Крыса" is only spotted this close (x1.5 by a spot-checker)
   change_wait: { value: 0.6, min: 0, max: 3, step: 0.1 },      // s with no enemy in sight before "Чейндж" moves after a kill
-  change_range: { value: 20, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
-  t_nade_trigger: { value: 8, min: 2, max: 20, step: 1 },      // m: a defender throws when an attacker is this close to the target
+  change_range: { value: 30, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
+  t_nade_trigger: { value: 12, min: 2, max: 20, step: 1 },      // m: a defender throws when an attacker is this close to the target
   // ---- Grenades (ranges in map cells, as the person set them) ----
   smoke_range_cells: { value: 10, min: 2, max: 20, step: 1 },
   he_range_cells: { value: 6, min: 2, max: 20, step: 1 },
@@ -74,7 +75,7 @@ window.CONFIG = {
   grenade_fuse: { value: 1.6, min: 0.5, max: 3, step: 0.1 },     // s from the throw to a flash or HE going off
   throw_time: { value: 0.5, min: 0.1, max: 2, step: 0.1 },       // s the thrower stands still
   smoke_duration: { value: 18, min: 5, max: 30, step: 1 },       // s
-  smoke_radius: { value: 3.4, min: 1, max: 6, step: 0.1 },       // m
+  smoke_radius: { value: 5, min: 1, max: 9, step: 0.1 },       // m
   flash_radius: { value: 16, min: 4, max: 30, step: 1 },         // m
   flash_max: { value: 3.2, min: 0.5, max: 6, step: 0.1 },        // s blind right next to it
   he_damage: { value: 98, min: 20, max: 150, step: 1 },          // hp at the centre
@@ -136,7 +137,7 @@ window.ARMORY = {
 };
 
 // The map: grid, spawn, bomb, drop zones and their routes. Cells are the person's A–I × 1–17
-// grid ("Готовая карта с точками.jpg"); 1 cell = 4 m. Route waypoints are cells the fighter
+// grid ("Готовая карта с точками.jpg"); 1 cell = 6 m (map of 2026-12-16). Route waypoints are cells the fighter
 // passes in order, with the floor level to snap to (-1, 0, +1) where two floors overlap.
 window.MAPDATA = {
   grid: { colPx: 156.8, rowPx: 154, row0Px: 109 }, // px of the original map image
