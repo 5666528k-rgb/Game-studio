@@ -688,6 +688,40 @@ function buildSand() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0 })); m.receiveShadow = true; scene3.add(m);
   scene3.background = new THREE.Color(0xc9a56f);
+  buildRoofs();
+}
+/** Roofs over the closed blocks inside the map (the person's rule, 2026-12-17): a flat clay roof a little below
+ *  the wall tops, so the walls' rims still show when the map is seen from above. */
+function buildRoofs() {
+  const N = NX * NZ, D = new Int16Array(N).fill(999), q = [];
+  for (let i = 0; i < N; i++) if (NAV.sight[i] === '1') { D[i] = 0; q.push(i); }
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % NX; for (const j of [x > 0 ? i - 1 : -1, x < NX - 1 ? i + 1 : -1, i - NX, i + NX]) if (j >= 0 && j < N && D[j] > D[i] + 1) { D[j] = D[i] + 1; q.push(j); } }
+  const T = 3, comp = new Int32Array(N).fill(-1), comps = [];
+  for (let s0 = 0; s0 < N; s0++) { if (D[s0] < T || comp[s0] >= 0) continue;
+    const cells = [s0], id = comps.length; comp[s0] = id; let border = false;
+    for (let h = 0; h < cells.length; h++) { const i = cells[h], x = i % NX, z = (i - x) / NX; if (x === 0 || z === 0 || x === NX - 1 || z === NZ - 1) border = true;
+      for (const j of [x > 0 ? i - 1 : -1, x < NX - 1 ? i + 1 : -1, i - NX, i + NX]) if (j >= 0 && j < N && D[j] >= T && comp[j] < 0) { comp[j] = id; cells.push(j); } }
+    comps.push({ cells, border }); }
+  const ray = new THREE.Raycaster(), down = new THREE.Vector3(0, -1, 0), pos = [], idx = [];
+  for (const c of comps) {
+    if (c.border || c.cells.length < 12) continue;
+    // grow back toward the walls (under their tops), stopping at the floor
+    const set = new Set(c.cells); let front = c.cells.slice();
+    for (let k = 0; k < T - 1; k++) { const nf = []; for (const i of front) { const x = i % NX; for (const j of [x > 0 ? i - 1 : -1, x < NX - 1 ? i + 1 : -1, i - NX, i + NX]) if (j >= 0 && j < N && D[j] > 0 && !set.has(j)) { set.add(j); nf.push(j); } } front = nf; }
+    // wall top: rays straight down onto the cells next to this block's edge
+    const tops = []; for (const i of front.filter((_, k) => k % 3 === 0).slice(0, 40)) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; ray.set(new THREE.Vector3(x, 40, z), down); const hit = mapRoot && ray.intersectObject(mapRoot, true)[0]; if (hit) tops.push(hit.point.y); }
+    if (!tops.length) continue; tops.sort((a, b) => a - b); const y = tops[Math.floor(tops.length * 0.8)] - 0.3;
+    for (const i of set) { const x0 = (i % NX) * R, z0 = Math.floor(i / NX) * R, k = pos.length / 3; pos.push(x0, y, z0, x0 + R, y, z0, x0 + R, y, z0 + R, x0, y, z0 + R); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); }
+  }
+  if (!pos.length) return;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const uv = new Float32Array(pos.length / 3 * 2); for (let k = 0; k < pos.length / 3; k++) { uv[k * 2] = pos[k * 3] / 6; uv[k * 2 + 1] = pos[k * 3 + 2] / 6; } g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#b07a52'; x.fillRect(0, 0, 256, 256);
+  let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 6000; k++) { x.fillStyle = `hsla(22,${35 + r() * 20}%,${38 + r() * 18}%,${0.2 + r() * 0.3})`; x.fillRect(r() * 256, r() * 256, 1 + r() * 3, 1 + r() * 3); }
+  x.strokeStyle = 'rgba(70,40,20,.25)'; x.lineWidth = 2; for (let k = 0; k <= 256; k += 64) { x.beginPath(); x.moveTo(0, k); x.lineTo(256, k); x.moveTo(k, 0); x.lineTo(k, 256); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 0.95, metalness: 0 })); m.receiveShadow = true; m.castShadow = false; m.name = 'Roofs'; scene3.add(m);
 }
 function textSprite(txt, color = '#fff', size = 40, stroke = '#1a130c') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
@@ -1881,7 +1915,7 @@ function goPlan() {
   scene = 'plan'; state.phase = 'plan'; planStep = 'squad'; aimNade = null; shopTab = null; panelOpen = false; $('#overlay').hidden = true; $('#feed').innerHTML = '';
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   overlay.visible = true; slotGfx.visible = state.side === 't';
-  for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = true; zoneMeshes[z.id].label.visible = true; } // zones and their names stay on through the buy, both sides; the live round hides the whole overlay
+  for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): drop zones and their names are no longer drawn; the zone is picked in the fighter panel
   planUnits(); squadLook(true); drawPlan(); buildUI(); frameSquad(); $('#timer').textContent = '';
 }
 function goPlay() {
