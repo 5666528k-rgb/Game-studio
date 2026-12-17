@@ -914,7 +914,7 @@ function botLoadout(b, money) {
 }
 function startRound() {
   seed = state.seedUsed + state.round;
-  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set();
+  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set(); state.plantAlarm = false;
   bomb.progress = 0; bomb.defuser = null; bomb.exploded = false; bomb.heardDefuse = false;
   smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan();
@@ -1206,7 +1206,9 @@ function thinkT(u, dt) {
     for (const s of slots) { if (s.name === u.slot || units.some(t => t.alive && t.side === 't' && t.slot === s.name)) continue; const d = Math.hypot(s.x - u.x, s.z - u.z); if (d < bd && Math.abs(s.y - u.y) < 2) { bd = d; best = s; } }
     if (best) { u.slot = best.name; u.mode = 'relocate'; setPath(u, { x: best.x, z: best.z }, best.y); events.push({ t: state.t, type: 'change', by: u.name, slot: best.name }); }
   }
-  if (bomb.defuser && u.style !== 'stay' && !u.retook) { u.retook = true; u.mode = 'retake'; u.hidden = false; u.knife = false; setPath(u, bomb.node); }
+  // the attack got to the plant (or started the defuse): every defender, any style, goes to the bomb (user rule 2026-12-17)
+  if (!state.plantAlarm && (bomb.defuser || units.some(c => c.side === 'ct' && c.alive && Math.hypot(c.x - bomb.x, c.z - bomb.z) < tune.plant_alert_radius && Math.abs(c.y - bomb.y) < 1.5))) { state.plantAlarm = true; events.push({ t: state.t, type: 'plant_alarm' }); }
+  if (state.plantAlarm && !u.retook) { u.retook = true; u.mode = 'retake'; u.hidden = false; u.knife = false; setPath(u, bomb.node); }
   if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, 'run'); return; }
   if (u.mode === 'move' || u.mode === 'relocate') { u.mode = 'hold'; u.knife = false; if (u.style === 'rat' && !u.spotted) u.hidden = true; }
   u.crouch = true; // defenders sit in their spots (the person's rule); "Убийство" stands only to shoot
@@ -1412,7 +1414,6 @@ function frameSquad() {
 function squadLook(on) {
   if (spawnLab) spawnLab.visible = !on;
   for (const u of units) u.view.label.sp.visible = !on;
-  for (const z of MAPDATA.zones) zoneMeshes[z.id].label.visible = !on && state.side === 'ct';
 }
 // selected fighter: blue flame licking up the body and a glowing silhouette
 const flameTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
@@ -1726,7 +1727,7 @@ function goPlan() {
   scene = 'plan'; state.phase = 'plan'; planStep = 'squad'; aimNade = null; shopTab = null; panelOpen = false; $('#overlay').hidden = true; $('#feed').innerHTML = '';
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   overlay.visible = true; slotGfx.visible = state.side === 't';
-  for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = state.side === 'ct'; zoneMeshes[z.id].label.visible = state.side === 'ct'; }
+  for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = true; zoneMeshes[z.id].label.visible = true; } // zones and their names stay on through the buy, both sides; the live round hides the whole overlay
   planUnits(); squadLook(true); drawPlan(); buildUI(); frameSquad(); $('#timer').textContent = '';
 }
 function goPlay() {
