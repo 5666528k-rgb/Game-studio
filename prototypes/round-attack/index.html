@@ -219,6 +219,8 @@ body.m .foe .nm{font-size:11px;text-align:center}
 #mid{grid-column:1/3}
 body.m #radar{width:96px;height:170px}
 @media (orientation:landscape){body.m #radar{width:70px;height:124px}}
+.verdict{font:900 54px/1.05 "Arial Black",Arial,sans-serif;letter-spacing:.04em;margin:0 0 6px;text-align:center}
+body.m .verdict{font-size:34px}
 </style>
 </head>
 <body>
@@ -1626,7 +1628,7 @@ function drawRadar() {
   const cross = (px, pz, col) => { const [a, b] = P(px, pz), s = 4 * dpr; x.strokeStyle = col; x.lineWidth = 2.2 * dpr; x.beginPath(); x.moveTo(a - s, b - s); x.lineTo(a + s, b + s); x.moveTo(a + s, b - s); x.lineTo(a - s, b + s); x.stroke(); };
   for (const u of units) {
     const mine = u.side === state.side, col = u.side === 'ct' ? '#5aa0ff' : '#ff8a2a';
-    if (!u.alive) { if (mine || u.seenAt || state.phase === 'over') cross(u.x, u.z, '#ff3030'); continue; }
+    if (!u.alive) { if (mine || u.seenAt || state.phase === 'over') cross(u.x, u.z, mine ? '#2f8cff' : '#ff3030'); continue; }
     if (mine || !live || u.seen || state.phase === 'over') dot(u, col, mine ? 3.6 : 3.2);
     else if (u.seenAt) { const [a, b] = P(u.seenAt.x, u.seenAt.z); x.font = `800 ${11 * dpr}px Arial`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,80,64,.55)'; x.beginPath(); x.arc(a, b, 2.5 * dpr, 0, 7); x.fill(); }
   }
@@ -1645,13 +1647,14 @@ function ghostFor(k, side) {
 /** On a body: a big red cross on the ground and a pulsing red ring. */
 function markBody(u) {
   if (u.view.body_x) return;
-  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xff2a20, transparent: true, opacity: 0.95, depthTest: false });
-  for (const a of [Math.PI / 4, -Math.PI / 4]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.42), mat); b.rotation.set(-Math.PI / 2, 0, a); b.renderOrder = 8; g.add(b); }
-  const ring = ringMesh(1.6, 0xff2a20, 0.16, 0.8); g.add(ring); g.position.y = 0.12; g.userData.ring = ring;
+  // the person's rule: enemies get a red cross, own fighters a blue one; no ring; 10% bolder and half as long as before
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: u.side === state.side ? 0x2f8cff : 0xff2a20, transparent: true, opacity: 0.95, depthTest: false });
+  for (const a of [Math.PI / 4, -Math.PI / 4]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.46), mat); b.rotation.set(-Math.PI / 2, 0, a); b.renderOrder = 8; g.add(b); }
+  g.position.y = 0.12;
   u.view.wrap.add(g); u.view.body_x = g;
 }
 function drawBodies(t) {
-  for (const u of units) if (!u.alive && u.view.body_x) { const r = u.view.body_x.userData.ring; r.scale.setScalar(1 + 0.18 * Math.sin(t * 5)); r.material.opacity = 0.5 + 0.35 * Math.sin(t * 5); u.view.body_x.rotation.y = -u.view.wrap.rotation.y; }
+  for (const u of units) if (!u.alive && u.view.body_x) u.view.body_x.rotation.y = -u.view.wrap.rotation.y;
 }
 
 // ---- Sound: steps, deaths, explosions and a round theme, all made in the browser (our own) ----
@@ -1770,7 +1773,8 @@ function renderFeed() {
 }
 function showResults() {
   const r = state.result, win = r.winner === state.side;
-  $('#obox').innerHTML = `<h1 style="color:${r.winner === 'ct' ? 'var(--blue)' : 'var(--orange)'}">${win ? 'Победа' : 'Поражение'}: ${r.winner === 'ct' ? 'выиграла атака' : 'выиграла защита'}</h1>
+  $('#obox').innerHTML = `<h1 class="verdict" style="color:${win ? '#5fd36a' : '#ff5a4a'}">${win ? 'ВЫ ВЫИГРАЛИ' : 'ВЫ ПРОИГРАЛИ'}</h1>
+    <h2 style="margin:0 0 8px;text-align:center;color:${r.winner === 'ct' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'ct' ? 'Победа атаки' : 'Победа защиты'}</h2>
     <p><b>${esc(r.title)}.</b> ${esc(r.why)}. Время раунда: ${state.t.toFixed(1)} с.</p>
     <div class="kv">${units.filter(u => u.side === state.side).map(u => `<span class="${u.side === 'ct' ? 'ct' : 'tt'}">${esc(u.name)}</span><span>${u.alive ? 'жив, ' + u.hp + ' hp' : 'погиб'} · ${u.kills} уб. · ${u.dmg} урона</span>`).join('')}</div>
     <div class="row" style="margin-top:14px"><button class="go" id="again">Сыграть этот план ещё раз (Enter)</button><button id="replan">Изменить план</button><button id="newplan">Новый план</button><button data-side="${state.side === 'ct' ? 't' : 'ct'}">Играть за ${state.side === 'ct' ? 'защиту' : 'атаку'}</button></div>
