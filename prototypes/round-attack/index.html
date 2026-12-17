@@ -733,7 +733,7 @@ function newFighter(i, side = state ? state.side : 'ct') {
       pistol: 'usp', primary: null, armor: 0, helmet: false, kit: false, nades: [], // nades: {type, target:{x,y,z}|null}
       zone: null, move: 'run', check: false, task: 'kill' }
     : { id: 't' + i, side: 't', name: NAMES_T[i], color: T_COL[i], money: tune.start_money,
-      pistol: 'glock', primary: null, armor: 0, helmet: false, kit: false, nades: [], slot: null, style: 'stay' };
+      pistol: 'glock', primary: null, armor: 0, helmet: false, kit: false, nades: [], slot: null, style: 'stay', hear: 'peek' }; // hear: 'peek' — stands up and peeks a runner he heard; 'sit' — stays crouched
 }
 const mineColour = (f, i) => Object.assign(f, { color: FIGHTER_COL[i] });
 function reset(side) {
@@ -823,7 +823,7 @@ function botPlanT(fs) {
     const tot = free.reduce((a, s) => a + s.w, 0); let r = rng() * tot, k = 0;
     while (k < free.length - 1 && (r -= free[k].w) > 0) k++;
     f.slot = free.splice(k, 1)[0].name;
-    const q = rng(); f.style = q < 0.15 ? 'rat' : q < 0.4 ? 'kill' : q < 0.65 ? 'change' : 'stay';
+    const q = rng(); f.style = q < 0.15 ? 'rat' : q < 0.4 ? 'kill' : q < 0.65 ? 'change' : 'stay'; f.hear = rng() < 0.5 ? 'peek' : 'sit';
     botLoadout(f, tune.start_money);
   }
 }
@@ -988,7 +988,7 @@ function visibleEnemies(u) {
     if (e.hidden && d > tune.rat_spot_range * (u.check ? 1.5 : 1) && u.checking !== e.slot) return false; // a hiding rat
     return d < tune.sight_range && los(e0, eye(e)); });
 }
-const heardBy = (t, c) => (t.heard.get(c.id) || -9) > state.t - 2;
+const heardBy = (t, c) => t.hear !== 'sit' && (t.heard.get(c.id) || -9) > state.t - 2; // only a defender set to peek uses what he heard
 function reactionFor(u, e) {
   let r;
   if (u.side === 't') r = u.mode !== 'hold' ? tune.react_base : u.style === 'kill' ? tune.react_peek : u.style !== 'rat' && heardBy(u, e) ? tune.react_heard : tune.react_holder;
@@ -1520,6 +1520,7 @@ function fighterPanel() {
   ] : [
     ['Позиция', `<div class="pos">${f.slot ? esc(slotCell(f.slot)) : 'не выбрана'}</div><button data-mapmode="1" aria-pressed="${inMap}">${inMap ? 'Нажмите круг' : 'На карте'}</button>`],
     ['Стиль', T_STYLES.map(([id, n, d]) => `<button data-set="${i}:style:${id}" aria-pressed="${f.style === id}" title="${esc(d)}">${n}</button>`).join('')],
+    ['На слух', `<button data-set="${i}:hear:peek" aria-pressed="${f.hear !== 'sit'}" title="Услышал бегущего: встаёт и выглядывает первым (реакция на 0.05 с быстрее, но стоя точность ниже)">Пикать</button><button data-set="${i}:hear:sit" aria-pressed="${f.hear === 'sit'}" title="Услышал бегущего: остаётся сидеть (точность сидя выше, но атака с чеком реагирует на 0.05 с быстрее)">Сидеть</button>`],
   ];
   return `<div id="fpanel" style="--c:${f.color}">
     <div class="col me"><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span><b>${esc(f.name)}</b><span class="money">$${cash(f)}</span></div>
@@ -1786,7 +1787,7 @@ document.addEventListener('click', e => {
   else if ('closepanel' in d) { panelOpen = false; shopTab = null; aimNade = null; }
   else if ('mapmode' in d) { const toMap = d.mapmode === '1' || planStep !== 'map'; planStep = toMap ? 'map' : 'squad'; aimNade = null; shopTab = null; slotGfx.visible = state.side === 't'; toMap ? frameMap() : frameSquad(); squadLook(!toMap); }
   else if (d.step) { planStep = d.step; aimNade = null; }
-  else if (d.money) { CONFIG.start_money.value = +d.money; state.fighters = state.fighters.map((f, i) => Object.assign(mineColour(newFighter(i), i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); }
+  else if (d.money) { CONFIG.start_money.value = +d.money; state.fighters = state.fighters.map((f, i) => Object.assign(mineColour(newFighter(i), i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style, hear: f.hear })); }
   else if (d.tab) buyTab = d.tab;
   else if (d.buy) { const [k, id] = d.buy.split(':'), f = state.fighters[sel];
     const own = k === 'weapon' ? (f.pistol === id || f.primary === id) : k === 'gear' ? (id === 'kevlar' ? f.armor > 0 : id === 'helmet' ? f.helmet : f.kit) : false;
@@ -1810,7 +1811,7 @@ document.addEventListener('click', e => {
   if (state.phase === 'plan') { drawPlan(); buildUI(); } else if (scene === 'play') buildUI();
 });
 document.addEventListener('change', e => { if (e.target.id !== 'money') return; CONFIG.start_money.value = +e.target.value;
-  state.fighters = state.fighters.map((f, i) => Object.assign(mineColour(newFighter(i), i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); drawPlan(); buildUI(); });
+  state.fighters = state.fighters.map((f, i) => Object.assign(mineColour(newFighter(i), i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style, hear: f.hear })); drawPlan(); buildUI(); });
 
 // drag a fighter onto a zone, click the map to aim a grenade
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();

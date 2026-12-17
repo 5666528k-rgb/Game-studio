@@ -27,6 +27,8 @@ const SETS = { tight: ['Slot_05', 'Slot_06', 'Slot_27', 'Slot_04', 'Slot_01'], f
 const tacticsT = {
   'База: вокруг плента, стили вперемешку, бронежилеты': f => f,
   'Все Стей': f => f.map(x => ({ ...x, style: 'stay' })),
+  'База, на слух все сидят': f => f.map(x => ({ ...x, hear: 'sit' })),
+  'Все Стей, на слух сидят': f => f.map(x => ({ ...x, style: 'stay', hear: 'sit' })),
   'Все Убийство (пик первым)': f => f.map(x => ({ ...x, style: 'kill' })),
   'Все Чейндж': f => f.map(x => ({ ...x, style: 'change' })),
   'Все Крыса': f => f.map(x => ({ ...x, style: 'rat' })),
@@ -47,14 +49,15 @@ const tactics = SIDE === 't' ? tacticsT : tacticsCT, base0 = SIDE === 't' ? base
   await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 120000 });
   const out = [];
   let round = 0;
-  for (const [name, mk] of Object.entries(tactics)) {
+  const ONLY = process.argv[4] ? new RegExp(process.argv[4]) : null; // optional: only tactics whose name matches
+  for (const [name, mk] of Object.entries(tactics)) { if (ONLY && !ONLY.test(name)) continue;
     const plan = mk(base0());
     const res = { name, win: 0, n: 0, defused: 0, exploded: 0, wiped: 0, ctAlive: 0, tKilled: 0, time: 0 };
     for (let k = 0; k < N; k++, round++) {
       const r = await p.evaluate(({ plan, round, T, S }) => {
         const st = game.state; st.round = round;
         if (st.side === 't') st.fighters.forEach((f, i) => {
-          const q = plan[i]; Object.assign(f, { slot: q.slot, style: q.style, pistol: 'glock', primary: null, armor: 0, helmet: false, nades: [] });
+          const q = plan[i]; Object.assign(f, { slot: q.slot, style: q.style, hear: q.hear || 'peek', pistol: 'glock', primary: null, armor: 0, helmet: false, nades: [] });
           const s = window.NAV.slots.find(s => s[0] === q.slot), near = (cells, rng) => cells.map(c => game.at(c[0], c[1])).filter(p => Math.hypot(p.x - s[1], p.z - s[3]) <= rng).sort((a, b) => Math.hypot(a.x - s[1], a.z - s[3]) - Math.hypot(b.x - s[1], b.z - s[3]))[0];
           const entries = [['H3', 1], ['D4', 1], ['G4', -1], ['H4', 0], ['E4', -1]];
           if (q.buy === 'kevlar') f.armor = 100;
