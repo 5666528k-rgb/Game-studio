@@ -496,10 +496,22 @@ function cellName(x, z) {
 const gridPos = (c, r) => ({ x: c * MAPDATA.grid.colPx * MPX, z: (MAPDATA.grid.row0Px + (r - 1) * MAPDATA.grid.rowPx) * MPX });
 function inArea(x, z, [c0, r0, c1, r1]) { const p = gridPos(c0, r0), q = gridPos(c1, r1); return x >= p.x && x <= q.x && z >= p.z && z <= q.z; }
 const areaCentre = ([c0, r0, c1, r1]) => gridPos((c0 + c1) / 2, (r0 + r1) / 2);
+let ZONE_OF = null; // zone index + 1 per nav cell, 0 = none
+/** Each drop zone grows by MAPDATA.zone_join cells; where two would overlap the nearer one wins, so Mid, Short and Long meet edge to edge. */
+function computeZoneCells() {
+  ZONE_OF = new Uint8Array(NX * NZ); const g = MAPDATA.grid, J = MAPDATA.zone_join || 0;
+  for (let i = 0; i < NX * NZ; i++) {
+    if (!walkable(i) || bridgeCell[i]) continue;
+    const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R, c = x / MPX / g.colPx, r = (z / MPX - g.row0Px) / g.rowPx + 1;
+    let best = 0, bd = J + 1e-6;
+    MAPDATA.zones.forEach((zn, k) => { for (const [c0, r0, c1, r1] of zn.areas) { const d = Math.hypot(Math.max(c0 - c, 0, c - c1), Math.max(r0 - r, 0, r - r1)); if (d < bd) { bd = d; best = k + 1; } } });
+    ZONE_OF[i] = best;
+  }
+}
 function zoneAt(x, z, y) {
   const i = cellIdx(x, z); if (i < 0 || !walkable(i)) return null;
-  for (const zn of MAPDATA.zones) if (zn.areas.some(a => inArea(x, z, a))) return zn;
-  return null;
+  if (!ZONE_OF) computeZoneCells();
+  return MAPDATA.zones[ZONE_OF[i] - 1] || null;
 }
 /** Path from a point through a zone's route to the bomb. */
 function routePath(from, zone) {
@@ -609,6 +621,7 @@ const zoneMeshes = {}, slotGfx = new THREE.Group(); overlay.add(slotGfx);
 let plantCells = [], spawnLab = null, plantLab = null;
 function buildZones() {
   const geo = new THREE.PlaneGeometry(R * 0.96, R * 0.96); geo.rotateX(-Math.PI / 2);
+  computeZoneCells();
   for (const zn of MAPDATA.zones) {
     const cells = [];
     for (let i = 0; i < NX * NZ; i++) {
@@ -616,9 +629,12 @@ function buildZones() {
       const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R;
       if (zoneAt(x, z) === zn) cells.push([x, NAV.h[i] / 10 + 0.06, z]);
     }
-    const mat = new THREE.MeshBasicMaterial({ color: zn.color, transparent: true, opacity: 0.5, depthWrite: false });
-    const im = new THREE.InstancedMesh(geo, mat, cells.length), m4 = new THREE.Matrix4();
-    cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); });
+    // one solid sheet: full-size cells, no seams between them
+    const pos = new Float32Array(cells.length * 12), idx = [], h = R / 2;
+    cells.forEach((c, k) => { pos.set([c[0] - h, c[1], c[2] - h, c[0] + h, c[1], c[2] - h, c[0] + h, c[1], c[2] + h, c[0] - h, c[1], c[2] + h], k * 12); const o = k * 4; idx.push(o, o + 2, o + 1, o, o + 3, o + 2); });
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sg.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ color: zn.color, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
+    const im = new THREE.Mesh(sg, mat);
     im.renderOrder = 2; overlay.add(im); zoneMeshes[zn.id] = im;
     const lc = cells.reduce((a, c) => (a[0] += c[0], a[1] = Math.max(a[1], c[1]), a[2] += c[2], a), [0, -9, 0]);
     const lab = textSprite(zn.name.toUpperCase(), zn.color, 96); lab.position.set(lc[0] / cells.length, lc[1] + 2.5, lc[2] / cells.length); lab.scale.set(8, 2, 1);
@@ -697,6 +713,8 @@ const NAMES_CT = ['Сокол', 'Гром', 'Вега', 'Шторм', 'Рысь'
 const NAMES_T = ['Скорпион', 'Кобра', 'Шакал', 'Варан', 'Гюрза'];
 const TEAM_COL = ['#4c8fe0', '#58b0ff', '#3d6fd0', '#7aa8f0', '#2f8fd8'];
 const T_COL = ['#ff7a1a', '#ffa040', '#e06010', '#ffb870', '#d84a00'];
+/** The player's five fighters each have a colour of their own (the person's rule): orange, blue, green, yellow, purple. */
+const FIGHTER_COL = ['#ff8a1f', '#2f8cff', '#35c85a', '#f2cf1f', '#a259f0'];
 const STARTER = { ct: 'usp', t: 'glock' };
 const SIDE_NAME = { ct: 'Атака', t: 'Защита' };
 const T_STYLES = [['rat', 'Крыса', 'Сидит тихо и не стреляет первым. Его видно только вблизи. Оживает, когда начат дефьюз или его заметили.'],
@@ -717,10 +735,11 @@ function newFighter(i, side = state ? state.side : 'ct') {
     : { id: 't' + i, side: 't', name: NAMES_T[i], color: T_COL[i], money: tune.start_money,
       pistol: 'glock', primary: null, armor: 0, helmet: false, kit: false, nades: [], slot: null, style: 'stay' };
 }
+const mineColour = (f, i) => Object.assign(f, { color: FIGHTER_COL[i] });
 function reset(side) {
   seed = Number(params.get('seed')) || CONFIG.seed;
   side = side || (state && state.side) || (params.get('side') === 't' ? 't' : 'ct');
-  state = { t: 0, phase: 'plan', side, fighters: [0, 1, 2, 3, 4].map(i => newFighter(i, side)), result: null, round: 0, kills: [], seedUsed: seed };
+  state = { t: 0, phase: 'plan', side, fighters: [0, 1, 2, 3, 4].map(i => mineColour(newFighter(i, side), i)), result: null, round: 0, kills: [], seedUsed: seed };
 }
 const spent = f => (f.pistol !== STARTER[f.side] ? W(f.pistol).price : 0) + (f.primary ? W(f.primary).price : 0) + (f.helmet ? 1000 : f.armor ? 650 : 0) + (f.kit ? 400 : 0) + f.nades.reduce((s, n) => s + NADE(n.type).price, 0);
 const cash = f => tune.start_money - spent(f);
@@ -739,6 +758,7 @@ function canBuy(f, kind, id) {
   }
   if (kind === 'nade') {
     const g = NADE(id), have = f.nades.filter(n => n.type === id).length;
+    if (g.side && g.side !== f.side) return false; // molotov for the defence, incendiary for the attack
     return have < g.max && f.nades.length < ARMORY.max_grenades && cash(f) >= g.price;
   }
   return false;
@@ -899,7 +919,7 @@ function drawPlan() {
 }
 
 // ---- The round --------------------------------------------------------------------------------
-const smokes = [], flying = [], tracers = [], booms = [];
+const smokes = [], flying = [], tracers = [], booms = [], fires = [];
 let slots = [];
 function botLoadout(b, money) {
   const r = rng();
@@ -915,6 +935,7 @@ function botLoadout(b, money) {
 function startRound() {
   seed = state.seedUsed + state.round;
   state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set(); state.plantAlarm = false;
+  for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
   bomb.progress = 0; bomb.defuser = null; bomb.exploded = false; bomb.heardDefuse = false;
   smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan();
@@ -967,9 +988,11 @@ function visibleEnemies(u) {
     if (e.hidden && d > tune.rat_spot_range * (u.check ? 1.5 : 1) && u.checking !== e.slot) return false; // a hiding rat
     return d < tune.sight_range && los(e0, eye(e)); });
 }
+const heardBy = (t, c) => (t.heard.get(c.id) || -9) > state.t - 2;
 function reactionFor(u, e) {
   let r;
-  if (u.side === 't') r = u.mode !== 'hold' ? tune.react_base : u.style === 'kill' ? tune.react_peek : (u.heard.get(e.id) || -9) > state.t - 2 ? tune.react_heard : tune.react_holder;
+  if (u.side === 't') r = u.mode !== 'hold' ? tune.react_base : u.style === 'kill' ? tune.react_peek : u.style !== 'rat' && heardBy(u, e) ? tune.react_heard : tune.react_holder;
+  else if (e.side === 't' && e.style !== 'rat' && heardBy(e, u)) r = tune.react_base; // he heard the runner and peeks him first: no check bonus
   else if (u.check) r = u.checking && e.slot === u.checking ? tune.react_prefire : tune.react_checking;
   else r = e.mode === 'hold' ? tune.react_surprised : tune.react_base;
   if (e.side === 't' && e.style === 'kill' && e.mode === 'hold') r += tune.peek_advantage; // he peeks first
@@ -1024,7 +1047,7 @@ function hurt(e, dmg, by, what, head) {
 function throwNade(u, n) {
   const from = { x: u.x, y: u.y + 1.6, z: u.z }, to = n.target, d = Math.hypot(to.x - from.x, to.z - from.z);
   const flight = Math.max(0.5, d / 15);
-  const geo = new THREE.SphereGeometry(0.14, 10, 8), col = n.type === 'smoke' ? 0xbfc4c8 : n.type === 'flash' ? 0xfff6c0 : 0x556b2f;
+  const geo = new THREE.SphereGeometry(0.14, 10, 8), col = n.type === 'smoke' ? 0xbfc4c8 : n.type === 'flash' ? 0xfff6c0 : NADE(n.type).fire ? 0xb5651d : 0x556b2f;
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col })); scene3.add(m);
   flying.push({ type: n.type, from, to, t: 0, flight, pop: n.type === 'smoke' ? flight : Math.max(flight, tune.grenade_fuse), m, by: u, arc: Math.min(8, 1.5 + d * 0.22) });
   n.thrown = true; u.busy = tune.throw_time; tone(300, 0.08, 'triangle', 0.15);
@@ -1042,6 +1065,8 @@ function popNade(g) {
     }
     grp.scale.setScalar(0.1); scene3.add(grp);
     smokes.push({ x: p.x, z: p.z, y: g.to.y, r: 0, t: 0, m: grp }); bang(0.15, 0.5, 500);
+  } else if (NADE(g.type).fire) {
+    startFire(g.to, g.by);
   } else if (g.type === 'flash') {
     for (const u of units) {
       if (!u.alive) continue; const d = Math.hypot(u.x - p.x, u.z - p.z);
@@ -1060,6 +1085,73 @@ function popNade(g) {
     addBoom(p, 0xff7a2a, 3.2, 0.5); bang(0.6, 0.6, 700); boomSound(false);
   }
   events.push({ t: state.t, type: 'pop', nade: g.type });
+}
+/** Molotov / incendiary: a burning patch on the ground; a smoke puts it out. */
+function startFire(at, by) {
+  if (smokes.some(k => Math.hypot(k.x - at.x, k.z - at.z) < tune.smoke_radius + tune.fire_radius * 0.5)) { addBoom({ x: at.x, y: at.y, z: at.z }, 0x9a9a9a, 1.2, 0.4); return; }
+  const grp = new THREE.Group(); grp.position.set(at.x, at.y, at.z);
+  const r = tune.fire_radius, tongues = [];
+  for (let k = 0; k < 40; k++) { const a = k * 2.399, rr = Math.sqrt((k + 0.5) / 40) * r * 0.92;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xff7a1a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    sp.position.set(Math.cos(a) * rr, 0.5, Math.sin(a) * rr); sp.userData.ph = (k * 0.618) % 1; sp.renderOrder = 6; grp.add(sp); tongues.push(sp); }
+  const scorch = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.35, depthWrite: false }));
+  scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.07; grp.add(scorch);
+  scene3.add(grp); fires.push({ x: at.x, y: at.y, z: at.z, t: 0, by, m: grp, tongues }); bang(0.3, 0.5, 600);
+  events.push({ t: state.t, type: 'fire', by: by && by.name });
+}
+const inFire = u => fires.find(f => Math.hypot(u.x - f.x, u.z - f.z) < tune.fire_radius && Math.abs(u.y - f.y) < 1.5);
+function updateFires(dt) {
+  for (let k = fires.length - 1; k >= 0; k--) {
+    const f = fires[k]; f.t += dt;
+    const out = f.t > tune.fire_duration || smokes.some(s => s.r > 1 && Math.hypot(s.x - f.x, s.z - f.z) < s.r + tune.fire_radius * 0.5);
+    if (out) { scene3.remove(f.m); fires.splice(k, 1); continue; }
+    for (const u of units) {
+      if (!u.alive || Math.hypot(u.x - f.x, u.z - f.z) > tune.fire_radius || Math.abs(u.y - f.y) > 1.5) continue;
+      u.burn = (u.burn || 0) + tune.fire_dps * dt; if (u.burn >= 1) { const d = Math.floor(u.burn); u.burn -= d; hurt(u, d, f.by, 'Огонь', false); }
+      // a fighter standing still in the fire (holding, guarding, waiting) steps out of it
+      if (u.alive && !u.defusing && (!u.path || u.pi >= u.path.length)) {
+        const a = Math.atan2(u.x - f.x, u.z - f.z) || rng() * 6.28, d = tune.fire_radius + 1.5;
+        setPath(u, { x: f.x + Math.sin(a) * d, z: f.z + Math.cos(a) * d }, u.y); if (u.side === 't') u.mode = 'relocate';
+      }
+    }
+  }
+}
+function drawFires(t) {
+  for (const f of fires) { const fade = Math.min(1, (tune.fire_duration - f.t) / 1.5, f.t / 0.3);
+    for (const sp of f.tongues) { const p = (sp.userData.ph + t * 1.6) % 1, sc = (0.6 + Math.sin(p * Math.PI) * 0.9) * fade;
+      sp.position.y = 0.1 + p * 0.9; sp.scale.set(sc * 0.42, sc * 0.85, 1); sp.material.opacity = Math.sin(p * Math.PI) * 0.6 * fade; sp.material.color.setHSL(0.07 - p * 0.05, 1, 0.55); } }
+}
+// ---- Fog of war (the person's rule): in the fight the map is dark except where the player's fighters see now; ----
+// places seen earlier stay half-lit. The map's own materials read a small texture, one texel per nav cell.
+const FOG = { tex: null, data: null, seen: null, last: -9, u: { fogTex: { value: null }, fogOn: { value: 0 }, fogSize: { value: new THREE.Vector2(1, 1) } } };
+function fogInit(root) {
+  FOG.data = new Uint8Array(NX * NZ * 4).fill(255); FOG.seen = new Uint8Array(NX * NZ);
+  FOG.tex = new THREE.DataTexture(FOG.data, NX, NZ, THREE.RGBAFormat); FOG.tex.magFilter = FOG.tex.minFilter = THREE.LinearFilter; FOG.tex.needsUpdate = true;
+  FOG.u.fogTex.value = FOG.tex; FOG.u.fogSize.value.set(NX * R, NZ * R);
+  root.traverse(m => { if (!m.isMesh) return; for (const mat of [].concat(m.material)) { if (mat.userData.fog) continue; mat.userData.fog = true;
+    mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, FOG.u);
+      sh.vertexShader = 'varying vec3 vFogW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vFogW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'uniform sampler2D fogTex; uniform float fogOn; uniform vec2 fogSize; varying vec3 vFogW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n float fw = texture2D(fogTex, vFogW.xz / fogSize).r; vec3 fc = gl_FragColor.rgb * (0.22 + 0.78 * fw); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(dot(fc, vec3(0.3, 0.59, 0.11))), fc, 0.35 + 0.65 * fw), fogOn);'); };
+    mat.customProgramCacheKey = () => 'fog'; mat.needsUpdate = true; } });
+}
+/** Cast rays from every living fighter of the player's side over the sight grid; smoke stops them. */
+function updateFog() {
+  if (!FOG.tex) return;
+  const on = scene === 'play' && state.phase !== 'plan'; FOG.u.fogOn.value = on ? 1 : 0;
+  if (!on || state.t - FOG.last < 0.15 && FOG.last >= 0) return; FOG.last = state.t;
+  const vis = new Uint8Array(NX * NZ), step = R * 0.5, maxD = tune.sight_range;
+  for (const u of units) {
+    if (!u.alive || u.side !== state.side) continue;
+    for (let k = 0; k < 360; k++) { const a = k / 360 * Math.PI * 2, dx = Math.sin(a), dz = Math.cos(a);
+      for (let d = 0; d < maxD; d += step) { const x = u.x + dx * d, z = u.z + dz * d, i = cellIdx(x, z); if (i < 0) break;
+        vis[i] = 1; if (!SIGHT[i] && d > R) break;
+        if (smokes.some(s => s.r > 0.5 && Math.hypot(s.x - x, s.z - z) < s.r)) break; } }
+  }
+  for (let pass = 0; pass < 3; pass++) { const v0 = vis.slice(); for (let i = 0; i < NX * NZ; i++) { // light walls next to a lit floor (their tops and faces)
+    if (v0[i] || SIGHT[i]) continue; const ix = i % NX;
+    if ((ix > 0 && v0[i - 1]) || (ix < NX - 1 && v0[i + 1]) || v0[i - NX] || v0[i + NX]) vis[i] = 2; } }
+  for (let i = 0; i < NX * NZ; i++) { if (vis[i]) FOG.seen[i] = 1; const v = vis[i] ? 255 : FOG.seen[i] ? 110 : 0; FOG.data[i * 4] = FOG.data[i * 4 + 1] = FOG.data[i * 4 + 2] = v; }
+  FOG.tex.needsUpdate = true;
 }
 function addBoom(p, col, r, t) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false }));
@@ -1092,6 +1184,7 @@ function simStep(dt) {
     s.m.children.forEach(c => c.material.opacity = 0.85 * fade);
     if (s.t > tune.smoke_duration) { scene3.remove(s.m); smokes.splice(k, 1); }
   }
+  updateFires(dt);
   // who sees whom; slots seen by attackers are cleared
   for (const u of units) {
     if (!u.alive) continue;
@@ -1141,7 +1234,7 @@ function think(u, dt) {
       if (u.target.hidden) u.target.spotted = true;
     }
     const e = u.target; u.face = Math.atan2(e.x - u.x, e.z - u.z); u.quietT = 0;
-    if (u.side === 't' && u.style === 'kill') u.crouch = false; // he peeks: up and shooting
+    if (u.side === 't' && (u.style === 'kill' || (u.style !== 'rat' && heardBy(u, e)))) u.crouch = false; // he peeks: up and shooting
     u.react -= dt;
     if (u.react <= 0) {
       u.fireCd -= dt;
@@ -1185,6 +1278,7 @@ function think(u, dt) {
     if (needDefuse) {
       if (atBomb && !bomb.defuser) { bomb.defuser = u; u.defusing = true; bomb.progress = 0; events.push({ t: state.t, type: 'defuse_start', by: u.name }); tone(660, 0.1, 'square', 0.1); anim(u, 'crouch_idle'); return; }
       if (atBomb) { anim(u, 'idle'); return; } // a teammate is on it: cover
+      if (fires.some(f => Math.hypot(f.x - bomb.x, f.z - bomb.z) < tune.fire_radius + 0.5) && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.fire_radius + 4 && !inFire(u)) { u.path = null; anim(u, 'idle'); return; } // wait for the fire on the bomb to burn out
       if (u.mode !== 'tobomb') { u.mode = 'tobomb'; setPath(u, bomb.node); }
     } else if (u.mode !== 'hunt' || !u.path || u.pi >= u.path.length) {
       const s = nearestUncleared(u);
@@ -1260,6 +1354,7 @@ function syncUnits(dt) {
 // "?" marks on every spot a defender may hold, until the attack has looked there
 const qGfx = new THREE.Group(); scene3.add(qGfx);
 function buildQMarks() {
+  return; // the person's rule (2026-12-17): no red dots and no "?" on the map
   for (const s of slots) {
     const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.userData.slot = s.name;
     const dot = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), new THREE.MeshBasicMaterial({ color: 0xe5302a, transparent: true, opacity: 0.85, depthTest: false }));
@@ -1271,8 +1366,6 @@ function buildQMarks() {
 const lastGfx = new THREE.Group(); scene3.add(lastGfx);
 function drawLastSeen() {
   const foes = state.phase === 'live' ? units.filter(e => e.side !== state.side && e.alive && !e.seen && e.seenAt) : [];
-  while (lastGfx.children.length < foes.length) { const sp = textSprite('?', '#111', 120, '#f2e6d0'); sp.material.color.set(0xffffff); sp.scale.set(7, 1.75, 1); lastGfx.add(sp); }
-  lastGfx.children.forEach((sp, k) => { const e = foes[k]; sp.visible = !!e; if (e) sp.position.set(e.seenAt.x, e.seenAt.y + 2.4, e.seenAt.z); });
   ghosts.forEach(g => g.m.wrap.visible = false);
   foes.forEach((e, k) => { const g = ghostFor(k, e.side); g.m.wrap.visible = true; g.m.wrap.position.set(e.seenAt.x, e.seenAt.y, e.seenAt.z); g.m.wrap.rotation.y = e.face || 0; });
 }
@@ -1282,7 +1375,7 @@ function drawQMarks() {
   for (const g of qGfx.children) g.visible = scene === 'plan'; // in the fight the map is clean: only ghosts where an enemy was seen (the person's rule)
 }
 function drawFx(dt) {
-  drawQMarks(); drawBodies(state.t); if (scene === 'play') stepSounds(dt);
+  drawQMarks(); drawBodies(state.t); drawFires(state.t); updateFog(); if (scene === 'play') stepSounds(dt);
   for (let k = tracers.length - 1; k >= 0; k--) { const t = tracers[k]; t.t -= dt; t.m.material.opacity = Math.max(0, t.t / 0.08); if (t.t <= 0) { scene3.remove(t.m); t.m.geometry.dispose(); tracers.splice(k, 1); } }
   for (let k = booms.length - 1; k >= 0; k--) { const b = booms[k]; b.t -= dt; const s = 1 - b.t / b.t0; b.m.scale.setScalar(0.2 + s * b.r); b.m.material.opacity = 0.9 * (1 - s); if (b.t <= 0) { scene3.remove(b.m); booms.splice(k, 1); } }
   if (bombMesh) { bombMesh.visible = !bomb.exploded; bombLight.material.color.set(Math.floor(state.t * (bomb.defuser ? 6 : 2)) % 2 ? 0x400000 : 0xff2020); }
@@ -1320,8 +1413,63 @@ const ICON = {
   kit: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 4h6v3H9z"/><path d="M11 10h2v3h3v2h-3v3h-2v-3H8v-2h3z" fill="#1a130c"/></svg>',
   knife: '<svg viewBox="0 0 64 28"><path d="M4 14l30-8h8v6l-8 2z"/><path d="M42 9h18v5H42z"/></svg>',
 };
-const wIcon = w => ICON[w.cls === 'heavy' ? (w.pellets ? 'shotgun' : 'mg') : w.cls] || ICON.rifle;
-const armorIcon = f => f.helmet ? ICON.helmet : f.armor ? ICON.vest : ICON.vest;
+ICON.molotov = '<svg viewBox="0 0 24 24"><path d="M10 2h4v5l3 4v10a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V11l3-4z"/><path d="M12 0c2 1 2 2 1 3-1-1-2-1-1-3z" fill="#ff7a1a"/><rect x="9" y="13" width="6" height="5" fill="#1a130c"/></svg>';
+ICON.incgrenade = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="15" rx="2"/><path d="M9 3h6v4H9z"/><path d="M15 4l5 2-1 2-5-1z"/><path d="M12 10c3 3 2 6 0 8-2-2-3-5 0-8z" fill="#ff7a1a"/></svg>';
+ICON.novest = '<svg viewBox="0 0 24 24"><path d="M7 2l3 3h4l3-3 4 3v15l-3 2H6l-3-2V5z" opacity=".35"/><path d="M3 21L21 3" stroke="#e5483a" stroke-width="2.8" stroke-linecap="round" fill="none"/></svg>';
+/** Weapon silhouettes drawn from a few parts (our own drawings, 64x28): barrel, suppressor, scope, magazine, stock. */
+function gunSVG(o) {
+  const P = []; const rect = (x, y, w, h) => P.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`), path = d => P.push(`<path d="${d}"/>`);
+  if (o.pistol) { // slide, frame, grip; tec9: magazine in front of the trigger; revolver: cylinder
+    const x0 = 8, L = o.slide || 26, k = o.big ? 1.25 : 1;
+    if (o.rev) { rect(x0 + 12, 9, L, 3.2); rect(x0 + 3, 7, 11, 8); path(`M${x0 + 3} 13h7l-1 3-5 9H0z`); }
+    else { rect(x0, 7, L, 6 * k); if (o.vent) for (let i = 0; i < 4; i++) P.push(`<rect x="${x0 + 4 + i * 4}" y="7.5" width="1.5" height="2" fill="#1a130c"/>`); path(`M${x0 + 2} ${7 + 6 * k}h${L * 0.6}l-1 3h-6l-2 2-1 0z`); path(`M${x0 + 1} ${7 + 6 * k}h9l-3 12h-9z`); }
+    if (o.sup) rect(x0 + L + (o.rev ? 12 : 0), 7.6, o.sup, 4.6);
+    if (o.fmag) rect(x0 + 13, 15, 4, 10);
+    let svg = P.join(''); if (o.dual) svg = `<g transform="translate(-4 -3) scale(.75)">${svg}</g><g transform="translate(18 6) scale(.75)">${svg}</g>`;
+    return `<svg viewBox="0 0 64 28">${svg}</svg>`;
+  }
+  const b0 = o.b0 || 14, b1 = o.b1 || 42, gx = o.grip || b0 + 8;
+  rect(b0, 9, b1 - b0, 6); rect(b1, 10.5, o.barrel || 12, 2.2);
+  if (o.sup) rect(b1 + (o.barrel || 12) - 1, 9.5, o.sup, 4.2);
+  if (o.hand) rect(b1, 9.5, o.hand, 5); // handguard
+  if (o.stock === 'solid') path(`M${b0} 9l-12 2v7l12-2z`);
+  if (o.stock === 'skel') { path(`M${b0} 9l-12 2v1.8l12-2z`); path(`M${b0} 14l-12 2v2l12-2z`); rect(2, 11, 2, 7); }
+  if (o.stock === 'fold') rect(2, 10, b0 - 2, 2);
+  path(`M${gx} 15h5l-2 9h-5z`); // pistol grip
+  const mx = o.mag ? o.mx || gx + 7 : 0;
+  if (o.mag === 'curved') path(`M${mx} 15h5c1 4 3 7 6 9l-3 2c-4-3-7-6-8-11z`);
+  if (o.mag === 'straight') rect(mx, 15, 4, 9);
+  if (o.mag === 'box') rect(mx, 15, 9, 7);
+  if (o.mag === 'drum') P.push(`<circle cx="${mx + 5}" cy="19" r="5"/>`);
+  if (o.mag === 'tube') rect(b0 + 6, 15, b1 - b0 + 4, 3.5);
+  if (o.mag === 'top') rect(b0 + 2, 5, b1 - b0 - 2, 3.5);
+  if (o.scope) { rect(o.sx || b0 + 8, o.scope === 'big' ? 3 : 4.5, o.scope === 'big' ? 18 : 12, o.scope === 'big' ? 4.5 : 3.5); rect((o.sx || b0 + 8) + 4, 7, 2, 2); }
+  if (o.handle) path(`M${b0 + 4} 9v-4h${b1 - b0 - 8}v4h-2v-2h${-(b1 - b0 - 12)}v2z`);
+  if (o.pump) { rect(b1 - 2, 13, (o.barrel || 12) + 2, 2); rect(b1 + 2, 12.5, 7, 3.5); }
+  if (o.bipod) path(`M${b1 + 4} 13l-3 10h1.5l3-10zM${b1 + 6} 13l3 10h-1.5l-3-10z`);
+  return `<svg viewBox="0 0 64 28">${P.join('')}</svg>`;
+}
+const GUN = {
+  usp: { pistol: 1, slide: 22, sup: 14 }, p2000: { pistol: 1, slide: 24 }, glock: { pistol: 1, slide: 24, vent: 1 }, duals: { pistol: 1, slide: 26, dual: 1 },
+  p250: { pistol: 1, slide: 22 }, fiveseven: { pistol: 1, slide: 27 }, tec9: { pistol: 1, slide: 30, fmag: 1 }, cz75: { pistol: 1, slide: 25, vent: 1 },
+  deagle: { pistol: 1, slide: 34, big: 1 }, r8: { pistol: 1, slide: 24, rev: 1 },
+  mac10: { b0: 16, b1: 30, barrel: 5, grip: 20, mag: 'straight', mx: 20.5, stock: 'fold' }, mp9: { b0: 16, b1: 36, barrel: 6, grip: 20, mag: 'straight', mx: 21, stock: 'fold' },
+  mp7: { b0: 16, b1: 38, barrel: 6, mag: 'straight', mx: 21, stock: 'fold', scope: 1 }, mp5: { b0: 14, b1: 38, barrel: 4, sup: 14, mag: 'curved', stock: 'solid' },
+  ump: { b0: 14, b1: 40, barrel: 8, mag: 'straight', stock: 'solid' }, p90: { b0: 6, b1: 44, barrel: 6, grip: 26, stock: 'none', mag: 'top' },
+  bizon: { b0: 14, b1: 40, barrel: 8, mag: 'tube', stock: 'fold' },
+  galil: { b0: 14, b1: 40, barrel: 12, mag: 'curved', stock: 'skel', hand: 8 }, famas: { b0: 8, b1: 44, barrel: 8, grip: 26, mag: 'straight', mx: 15, stock: 'none', handle: 1 },
+  ak47: { b0: 14, b1: 38, barrel: 16, mag: 'curved', stock: 'solid', hand: 10 }, m4a4: { b0: 14, b1: 40, barrel: 13, mag: 'straight', stock: 'skel', hand: 9, scope: 1 },
+  m4a1s: { b0: 14, b1: 40, barrel: 7, sup: 13, mag: 'straight', stock: 'skel', hand: 9, scope: 1 }, sg553: { b0: 14, b1: 40, barrel: 12, mag: 'curved', stock: 'skel', scope: 1 },
+  aug: { b0: 8, b1: 44, barrel: 9, grip: 24, mag: 'straight', mx: 14, stock: 'none', scope: 1, sx: 18 },
+  ssg08: { b0: 14, b1: 36, barrel: 26, mag: 'straight', mx: 24, stock: 'skel', scope: 1, sx: 22 }, awp: { b0: 14, b1: 36, barrel: 26, mag: 'box', mx: 24, stock: 'solid', scope: 'big', sx: 18 },
+  scar20: { b0: 14, b1: 40, barrel: 16, mag: 'straight', stock: 'solid', scope: 'big', sx: 18, hand: 10 }, g3sg1: { b0: 14, b1: 40, barrel: 16, mag: 'curved', stock: 'solid', scope: 'big', sx: 18, hand: 10 },
+  nova: { b0: 14, b1: 32, barrel: 26, stock: 'solid', pump: 1 }, xm1014: { b0: 14, b1: 34, barrel: 22, stock: 'skel', mag: 'tube' }, mag7: { b0: 14, b1: 34, barrel: 12, mag: 'straight', mx: 34, stock: 'fold', pump: 1 },
+  sawedoff: { b0: 14, b1: 30, barrel: 12, stock: 'none', pump: 1, grip: 12 },
+  m249: { b0: 14, b1: 40, barrel: 16, mag: 'box', mx: 26, stock: 'solid', bipod: 1, hand: 6 }, negev: { b0: 14, b1: 42, barrel: 14, mag: 'drum', mx: 26, stock: 'solid', bipod: 1 },
+};
+const gunCache = {};
+const wIcon = w => GUN[w.id] ? (gunCache[w.id] ||= gunSVG(GUN[w.id])) : ICON[w.cls === 'heavy' ? (w.pellets ? 'shotgun' : 'mg') : w.cls] || ICON.rifle;
+const armorIcon = f => f.helmet ? ICON.helmet : f.armor ? ICON.vest : ICON.novest;
 let portraits = {};
 /** A head-and-shoulders picture of each side's 3D fighter, drawn once on a small canvas of its own. */
 function makePortraits() {
@@ -1390,7 +1538,7 @@ function shopHTML() {
   let h = `<div class="shead"><b>${{ primary: 'Основное оружие', pistol: 'Пистолеты', nades: 'Гранаты', gear: 'Снаряжение' }[shopTab]} · ${esc(f.name)} · <span class="money">$${cash(f)}</span></b><button class="x" data-shop="${shopTab}" aria-label="Закрыть">✕</button></div>${tabs ? `<div class="tabs">${tabs}</div>` : ''}<div class="sgrid">`;
   if (shopTab === 'gear') h += ARMORY.gear.filter(g => g.id !== 'kit' || f.side === 'ct').map(g => { const own = g.id === 'kevlar' ? f.armor > 0 : g.id === 'helmet' ? f.helmet : f.kit; const pr = g.id === 'helmet' && f.armor && !f.helmet ? g.upgrade : g.price;
     return `<button class="item ${own ? 'owned' : ''}" data-buy="gear:${g.id}" ${own || canBuy(f, 'gear', g.id) ? '' : 'disabled'}><span class="ic a">${g.id === 'helmet' ? ICON.helmet : g.id === 'kit' ? ICON.kit : ICON.vest}</span><span>${g.name}${own ? ' ✓' : ''}</span><span class="pr">${own ? 'продать' : '$' + pr}</span></button>`; }).join('');
-  else if (shopTab === 'nades') h += ARMORY.grenades.map(g => { const have = f.nades.filter(n => n.type === g.id).length;
+  else if (shopTab === 'nades') h += ARMORY.grenades.filter(g => !g.side || g.side === f.side).map(g => { const have = f.nades.filter(n => n.type === g.id).length;
     return `<button class="item ${have ? 'owned' : ''}" data-buy="nade:${g.id}" ${canBuy(f, 'nade', g.id) ? '' : 'disabled'}><span class="ic">${ICON[g.id]}</span><span>${g.name}${have ? ' ×' + have : ''}</span><span class="pr">$${g.price}</span><small>бросок до ${tune[g.rangeKey] * CELL_M} м · можно ${g.max}</small></button>` + (have ? `<button class="item sell" data-sell="nade:${g.id}"><span></span><span>Продать: ${g.name}</span><span class="pr">+$${g.price}</span></button>` : ''); }).join('');
   else h += ARMORY.weapons.filter(w => w.cls === cls && (w.side === 'both' || w.side === f.side)).map(w => { const own = f.pistol === w.id || f.primary === w.id;
     return `<button class="item ${own ? 'owned' : ''}" data-buy="weapon:${w.id}" ${own || canBuy(f, 'weapon', w.id) ? '' : 'disabled'}><span class="ic w">${wIcon(w)}</span><span>${w.name}${own ? ' ✓' : ''}</span><span class="pr">${w.starter ? (own ? 'есть' : 'бесплатно') : own ? 'продать' : '$' + w.price}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · броня ${Math.round(w.pen * 100)}% · ${w.rpm}/мин</small></button>`; }).join('');
@@ -1417,7 +1565,7 @@ function squadLook(on) {
 }
 // selected fighter: blue flame licking up the body and a glowing silhouette
 const flameTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
-  const g = x.createRadialGradient(32, 92, 2, 32, 80, 46); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(150,225,255,.9)'); g.addColorStop(0.6, 'rgba(40,120,255,.45)'); g.addColorStop(1, 'rgba(0,40,255,0)');
+  const g = x.createRadialGradient(32, 92, 2, 32, 80, 46); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.9)'); g.addColorStop(0.6, 'rgba(210,210,210,.45)'); g.addColorStop(1, 'rgba(160,160,160,0)');
   x.fillStyle = g; x.beginPath(); x.moveTo(32, 2); x.bezierCurveTo(58, 50, 62, 100, 32, 126); x.bezierCurveTo(2, 100, 6, 50, 32, 2); x.fill();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
 const flame = new THREE.Group(); flame.visible = false;
@@ -1441,12 +1589,13 @@ function updateFire(dt) {
   for (const v of units) if (v.view.glow) v.view.glow.forEach(g => g.visible = v === u);
   if (!u) { flame.visible = false; fireLight.intensity = 0; return; }
   addGlow(u).forEach(g => g.visible = true);
+  const hsl = new THREE.Color(u.color).getHSL({}); glowMat.color.set(u.color); fireLight.color.set(u.color);
   if (glowMat.userData.sh) glowMat.userData.sh.uniforms.glowW.value = glowMat.userData.w * (1 + 0.25 * Math.sin(fireT * 7));
   if (flame.parent !== u.view.wrap) u.view.wrap.add(flame);
   flame.visible = true; fireT += dt;
   for (const s of FLAMES) { const d = s.userData, p = (d.ph + fireT * d.sp) % 1, r = 0.42 * (1 - p * 0.55), a = d.a + fireT * 1.3;
     s.position.set(Math.cos(a) * r, 0.1 + p * 2.1, Math.sin(a) * r); const sc = (1 - p) * 0.75 + 0.15; s.scale.set(sc * 0.55, sc, 1);
-    s.material.opacity = Math.sin(p * Math.PI) * 0.75; s.material.color.setHSL(0.55 + p * 0.07, 1, 0.75 - p * 0.3); }
+    s.material.opacity = Math.sin(p * Math.PI) * 0.75; s.material.color.setHSL(hsl.h + p * 0.03, 1, 0.68 - p * 0.28); }
   fireLight.intensity = 5 + Math.sin(fireT * 11) * 1.5; fireLight.position.set(u.view.wrap.position.x, u.view.wrap.position.y + 1, u.view.wrap.position.z);
 }
 // ---- Round look: radar, clean map in the fight, ghosts where an enemy was seen, crosses on bodies ----
@@ -1478,7 +1627,7 @@ function drawRadar() {
     const mine = u.side === state.side, col = u.side === 'ct' ? '#5aa0ff' : '#ff8a2a';
     if (!u.alive) { if (mine || u.seenAt || state.phase === 'over') cross(u.x, u.z, '#ff3030'); continue; }
     if (mine || !live || u.seen || state.phase === 'over') dot(u, col, mine ? 3.6 : 3.2);
-    else if (u.seenAt) { const [a, b] = P(u.seenAt.x, u.seenAt.z); x.font = `800 ${11 * dpr}px Arial`; x.textAlign = 'center'; x.fillStyle = '#ff5040'; x.fillText('?', a, b + 4 * dpr); }
+    else if (u.seenAt) { const [a, b] = P(u.seenAt.x, u.seenAt.z); x.font = `800 ${11 * dpr}px Arial`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,80,64,.55)'; x.beginPath(); x.arc(a, b, 2.5 * dpr, 0, 7); x.fill(); }
   }
 }
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.45, depthWrite: false });
@@ -1637,7 +1786,7 @@ document.addEventListener('click', e => {
   else if ('closepanel' in d) { panelOpen = false; shopTab = null; aimNade = null; }
   else if ('mapmode' in d) { const toMap = d.mapmode === '1' || planStep !== 'map'; planStep = toMap ? 'map' : 'squad'; aimNade = null; shopTab = null; slotGfx.visible = state.side === 't'; toMap ? frameMap() : frameSquad(); squadLook(!toMap); }
   else if (d.step) { planStep = d.step; aimNade = null; }
-  else if (d.money) { CONFIG.start_money.value = +d.money; state.fighters = state.fighters.map((f, i) => Object.assign(newFighter(i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); }
+  else if (d.money) { CONFIG.start_money.value = +d.money; state.fighters = state.fighters.map((f, i) => Object.assign(mineColour(newFighter(i), i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); }
   else if (d.tab) buyTab = d.tab;
   else if (d.buy) { const [k, id] = d.buy.split(':'), f = state.fighters[sel];
     const own = k === 'weapon' ? (f.pistol === id || f.primary === id) : k === 'gear' ? (id === 'kevlar' ? f.armor > 0 : id === 'helmet' ? f.helmet : f.kit) : false;
@@ -1650,7 +1799,7 @@ document.addEventListener('click', e => {
   else if (d.speed) simSpeed = +d.speed;
   else if ('cam' in d) follow = !follow;
   else if ('overview' in d) { follow = false; frameMap(); }
-  else if (b.id === 'auto') { state.fighters = state.fighters.map((f, i) => newFighter(i)); autoPlan(); for (const k in routeCache) delete routeCache[k]; }
+  else if (b.id === 'auto') { state.fighters = state.fighters.map((f, i) => mineColour(newFighter(i), i)); autoPlan(); for (const k in routeCache) delete routeCache[k]; }
   else if (b.id === 'start') goPlay();
   else if (b.id === 'again') { $('#overlay').hidden = true; state.round++; goPlay(); }
   else if (b.id === 'replan') { $('#overlay').hidden = true; state.round++; goPlan(); }
@@ -1661,7 +1810,7 @@ document.addEventListener('click', e => {
   if (state.phase === 'plan') { drawPlan(); buildUI(); } else if (scene === 'play') buildUI();
 });
 document.addEventListener('change', e => { if (e.target.id !== 'money') return; CONFIG.start_money.value = +e.target.value;
-  state.fighters = state.fighters.map((f, i) => Object.assign(newFighter(i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); drawPlan(); buildUI(); });
+  state.fighters = state.fighters.map((f, i) => Object.assign(mineColour(newFighter(i), i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); drawPlan(); buildUI(); });
 
 // drag a fighter onto a zone, click the map to aim a grenade
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -1676,7 +1825,7 @@ function moveGhost(ev) {
   const h = ev.target === canvas ? pick(ev, floorMeshes) : null;
   if (state.side === 't') { drag.slot = h ? slotAt(h.point) : null; slotGfx.children.forEach((r, k) => r.scale.setScalar(slots[k] === drag.slot ? 1.6 : 1)); g.style.background = drag.slot ? '#3f9a4a' : 'var(--orange)'; return; }
   const zn = h ? zoneAt(h.point.x, h.point.z) : null;
-  for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = zn === z ? 0.85 : 0.5;
+  for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = zn === z ? 0.75 : 0.45;
   g.style.background = zn ? zn.color : 'var(--blue)';
   drag.zone = zn;
 }
@@ -1705,7 +1854,7 @@ addEventListener('pointerup', e => {
     $('#ghost').style.display = 'none'; controls.enabled = true;
     if (drag.zone) { state.fighters[drag.i].zone = drag.zone.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: drag.i, zone: drag.zone.id }); }
     if (drag.slot) putOnSlot(drag.i, drag.slot);
-    for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = 0.5; slotGfx.children.forEach(r => r.scale.setScalar(1));
+    for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = 0.45; slotGfx.children.forEach(r => r.scale.setScalar(1));
     drag = null; drawPlan(); buildUI(); return;
   }
   if (downAt && e.target === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) {
@@ -1725,7 +1874,7 @@ addEventListener('pointerup', e => {
 // ---- Scenes ----------------------------------------------------------------------------------
 function goPlan() {
   scene = 'plan'; state.phase = 'plan'; planStep = 'squad'; aimNade = null; shopTab = null; panelOpen = false; $('#overlay').hidden = true; $('#feed').innerHTML = '';
-  for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
+  for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   overlay.visible = true; slotGfx.visible = state.side === 't';
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = true; zoneMeshes[z.id].label.visible = true; } // zones and their names stay on through the buy, both sides; the live round hides the whole overlay
   planUnits(); squadLook(true); drawPlan(); buildUI(); frameSquad(); $('#timer').textContent = '';
@@ -1866,7 +2015,7 @@ async function boot() {
   mapRoot = g.map.scene; scene3.add(mapRoot);
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
-  setDoors(mapRoot); buildEdges(); setCover(mapRoot);
+  setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
   models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); if (!CHEAP) makePortraits();
   slots = NAV.slots.map(([name, x, y, z, label, code, def]) => ({ name, x, y, z, label: label || name, code: code || '', def: !!def }));
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();

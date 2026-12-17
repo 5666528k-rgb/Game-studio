@@ -34,7 +34,7 @@ window.CONFIG = {
   hear_run_range: { value: 33, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
   react_base: { value: 0.25, min: 0.05, max: 1.5, step: 0.05 },      // s: reaction to an enemy (user rule 2026-12-17: 0.25 s for everyone)
   react_holder: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },    // s: a defender holding an angle
-  react_heard: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner coming
+  react_heard: { value: 0.2, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner peeks him himself (user rule 2026-12-17): 0.05 s ahead, and the runner loses his check bonus
   react_prefire: { value: 0.2, min: 0.05, max: 1.5, step: 0.01 },   // s: whoever comes out on a hidden enemy and checks his spot sees him 0.05 s earlier
   react_checking: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },  // s: an attacker who checks spots, enemy elsewhere
   react_surprised: { value: 0.25, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
@@ -86,6 +86,11 @@ window.CONFIG = {
   he_damage: { value: 98, min: 20, max: 150, step: 1 },          // hp at the centre
   he_radius: { value: 8.9, min: 2, max: 15, step: 0.1 },         // m
   he_armor_pen: { value: 0.575, min: 0, max: 1, step: 0.025 },
+  // molotov (defence) and incendiary (attack): CS2-like fire on the ground
+  fire_range_cells: { value: 6, min: 2, max: 20, step: 1 },
+  fire_duration: { value: 7, min: 2, max: 15, step: 0.5 },       // s
+  fire_radius: { value: 3, min: 1, max: 6, step: 0.1 },          // m
+  fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
 };
 
 // Weapons. side: ct, t or both. dmg: per bullet (per pellet for shotguns). pen: share of damage
@@ -133,10 +138,12 @@ window.ARMORY = {
     { id: 'kevlar', name: 'Бронежилет', price: 650 },
     { id: 'helmet', name: 'Бронежилет + шлем', price: 1000, upgrade: 350 }, // 350 when the vest is already on
   ],
-  grenades: [ // at most 4 per fighter: two flashes, one smoke, one HE
+  grenades: [ // at most 4 per fighter: two flashes, one smoke, one HE, one fire grenade (CS2 prices)
     { id: 'flash', name: 'Флешка', price: 200, max: 2, rangeKey: 'flash_range_cells' },
     { id: 'smoke', name: 'Дым', price: 300, max: 1, rangeKey: 'smoke_range_cells' },
     { id: 'he', name: 'Осколочная (HE)', price: 300, max: 1, rangeKey: 'he_range_cells' },
+    { id: 'molotov', name: 'Молотов', price: 400, max: 1, side: 't', fire: true, rangeKey: 'fire_range_cells' },
+    { id: 'incgrenade', name: 'Зажигательная', price: 500, max: 1, side: 'ct', fire: true, rangeKey: 'fire_range_cells' },
   ],
   max_grenades: 4,
 };
@@ -152,6 +159,7 @@ window.MAPDATA = {
   // The plant: the red patch the person marked on the reference (orange box around M2.7–N3.6
   // there, our F/G 2.9–3.9 on the upper floor). The bomb lies in it; defenders start on it.
   plant: { name: 'Плент', color: '#ff3b2f', area: [5.73, 2.88, 6.92, 3.88] },
+  zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
   zones: [
     { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.12, 8.6, 0.88, 10.3]],
       route: [['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
