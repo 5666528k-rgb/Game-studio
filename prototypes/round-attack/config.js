@@ -13,6 +13,10 @@ window.CONFIG = {
   start_money: { value: 800, min: 800, max: 16000, step: 50 }, // $ per fighter, both sides
   defenders: { value: 5, min: 1, max: 5, step: 1 },            // defence bots on the map
   defuse_time: { value: 4, min: 1, max: 15, step: 0.5 },       // s, always (the person's rule: no defuse kit)
+  full_cover_h: { value: 1.75, min: 1, max: 3, step: 0.05 },  // m: a prop at least this tall (the blue container) blocks sight fully; lower ones (car, barrels) are low cover
+  head_only_hit: { value: 0.4, min: 0.1, max: 1, step: 0.05 },  // x hit chance when low cover hides the body and only the head shows; such hits are headshots
+  music_volume: { value: 0.5, min: 0, max: 1, step: 0.05 },  // the round theme, under the effects
+  guard_radius: { value: 4, min: 1, max: 12, step: 0.5 },     // m: fighters who reach the plant while a teammate defuses stop this close to the bomb and cover him
   defuse_margin: { value: 1.5, min: 0, max: 10, step: 0.5 },   // s: a kill-task fighter goes to defuse when the timer is below defuse_time + this
   bomb_kill_radius: { value: 27, min: 5, max: 40, step: 1 },   // m: everyone this close dies when it goes off
   // ---- Movement (1 cell of the map grid = 6 m on the map of 2026-12-16; it was 4 m) ----

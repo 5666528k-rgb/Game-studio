@@ -135,7 +135,7 @@ button.big.map{background:#22354a;border-color:#5fa0e0}
 button.big.map[aria-pressed=true]{background:#5fa0e0;color:#0d1622}
 body.planning #left,body.planning #right{display:none}
 body.planning #mid{grid-column:1/-1}
-#shop{pointer-events:auto;margin-top:auto;width:min(780px,100%);max-height:min(46vh,430px);overflow:auto;background:var(--panel);border:1px solid #5fa0e0;border-radius:10px;padding:8px 10px}
+#shop{pointer-events:auto;width:min(780px,100%);max-height:min(46vh,430px);overflow:auto;background:var(--panel);border:1px solid #5fa0e0;border-radius:10px;padding:8px 10px}
 #shop[hidden]{display:none}
 .shead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .shead .x{min-height:30px;width:30px;padding:0}
@@ -178,6 +178,47 @@ body.m #fpanel .col{width:94px;height:126px;padding:4px}
 body.m #fpanel .opts button{font-size:11.5px}
 body.m #shop{max-height:42dvh}
 @media (orientation:landscape){body.m #steps .meta{display:none}body.m .ava{max-width:64px}body.m.planning header{flex-wrap:nowrap}body.m #avatars{flex:1 1 auto}body.m #topbtns{flex:none}body.m #fpanel .col{height:104px}body.m.planning #hint{display:none}}
+
+/* The bar with portraits and buttons sits at the bottom (the person's call), under the fighter panel */
+#ui{grid-template-rows:1fr auto auto}
+header{grid-row:3}
+#left,#right,#mid{grid-row:1}
+footer{grid-row:2}
+#mid{justify-content:flex-end}
+#feed{top:12px}
+body.m #ui{grid-template-rows:1fr auto auto auto}
+body.m #mid{grid-row:1}
+body.m #left,body.m #right{grid-row:2}
+body.m footer{grid-row:3}
+body.m header{grid-row:4}
+body.m #feed{top:max(8px,env(safe-area-inset-top))}
+@media (orientation:landscape){body.m #ui{grid-template-rows:1fr auto auto}body.m #mid{grid-row:1}body.m #left,body.m #right{grid-row:1}body.m footer{grid-row:2}body.m header{grid-row:3}}
+
+#avatars{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}
+.arow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.cnt{font:900 40px/1 "Arial Narrow","Roboto Condensed",sans-serif;min-width:34px;text-align:center}
+.cnt.ct{color:#7fb6ff}.cnt.t{color:#ffa45a}
+.foes .foe{flex:none;width:156px;display:grid;grid-template-columns:24px 1fr;gap:0 6px;align-items:center;background:#1d150e;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:7px;padding:3px 6px 3px 3px;position:relative;font-size:11.5px;min-height:34px}
+.foe .pic{grid-row:1/3;width:24px;height:24px;filter:grayscale(.3)}
+.foe .nm{font-weight:800;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.foe .fs{color:var(--dim);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foe .hpb{position:absolute;left:34px;right:6px;bottom:2px;width:auto;height:3px}
+.foe.seen{box-shadow:0 0 0 1px var(--c) inset}
+.ava,.foe{position:relative}
+.ava.dead::after,.foe.dead::after{content:"";position:absolute;inset:2px;background:linear-gradient(to top right,transparent calc(50% - 2px),#e5534b calc(50% - 2px),#e5534b calc(50% + 2px),transparent calc(50% + 2px)),linear-gradient(to bottom right,transparent calc(50% - 2px),#e5534b calc(50% - 2px),#e5534b calc(50% + 2px),transparent calc(50% + 2px));pointer-events:none}
+.foe.dead{opacity:.6}
+body.m .cnt{font-size:28px;min-width:22px}
+body.m #avatars{gap:3px 4px}
+body.m .foes .foe{width:auto;flex:1 1 0;grid-template-columns:1fr;padding:2px 3px;min-height:26px}
+body.m .foe .pic,body.m .foe .fs{display:none}
+body.m .foe .nm{font-size:11px;text-align:center}
+
+#radar{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));width:170px;height:300px;z-index:3;background:#120c07cc;border:1px solid var(--line);border-radius:10px;pointer-events:none}
+#radar[hidden]{display:none}
+#left{display:none!important}
+#mid{grid-column:1/3}
+body.m #radar{width:96px;height:170px}
+@media (orientation:landscape){body.m #radar{width:70px;height:124px}}
 </style>
 </head>
 <body>
@@ -190,6 +231,7 @@ body.m #shop{max-height:42dvh}
   <footer id="foot"></footer>
 </div>
 <div id="feed"></div>
+<canvas id="radar" hidden aria-label="Радар"></canvas>
 <div id="ghost"></div>
 <div id="overlay" hidden><div class="box" id="obox"></div></div>
 <div id="load"><div id="lt">Загружаю карту и бойцов…</div><div id="bar"><i></i></div></div>
@@ -333,6 +375,12 @@ function setCover(root) {
   const im = new THREE.InstancedMesh(geo, mat, segs.length), m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), ps = new THREE.Vector3();
   segs.forEach((g, k) => { sc.set(g.along === 'x' ? R + 0.02 : 0.16, tune.rim_h, g.along === 'z' ? R + 0.02 : 0.16); ps.set(g.x, g.y + tune.rim_h / 2, g.z); m4.compose(ps, q, sc); im.setMatrixAt(k, m4); });
   im.castShadow = im.receiveShadow = true; scene3.add(im);
+  // big props: taller than a standing fighter blocks sight outright (the blue container); lower ones are low cover (car, barrels)
+  root.traverse(o => {
+    const big = n => /^(Container|Car|Barrel)/.test(n || ''); if (!big(o.name) || big(o.parent && o.parent.name)) return; // a whole prop once, even when it is a group of meshes
+    box.setFromObject(o); const c = box.getCenter(new THREE.Vector3()), ground = groundY(c.x, c.z, box.min.y), tall = box.max.y - ground >= tune.full_cover_h;
+    for (let z = box.min.z; z <= box.max.z; z += R / 2) for (let x = box.min.x; x <= box.max.x; x += R / 2) { const i = cellIdx(x, z); if (i < 0) continue; if (tall) SIGHT[i] = 0; else COVER[i] = Math.max(COVER[i], box.max.y); }
+  });
 }
 /** Doors at the end of mid and in the long passage: seen from the attack's side the left leaf is open inward
  *  (away from the attack) by door_left_deg, the right one outward by door_right_deg; the spot behind it becomes a hide. They block sight and movement. */
@@ -349,7 +397,7 @@ function setDoors(root) {
       const x0 = Math.min(a.x, e.x) - 1, x1 = Math.max(a.x, e.x) + 1, z0 = Math.min(a.z, e.z) - 1, z1 = Math.max(a.z, e.z) + 1;
       for (let z = z0; z <= z1; z += R / 2) for (let x = x0; x <= x1; x += R / 2) {
         const i = cellIdx(x, z); if (i < 0) continue; const cx = ((i % NX) + .5) * R, cz = (Math.floor(i / NX) + .5) * R, d = segPointDist(a, e, { x: cx, z: cz });
-        if (d < 0.3) SIGHT[i] = 0; if (d < 0.3) WALK[i] = 0;
+        if (d < 0.38) { SIGHT[i] = 0; WALK[i] = 0; } // thick enough that no diagonal line slips between two cells
       }
     });
   }
@@ -502,7 +550,6 @@ function openRect() { const r = document.body.classList.contains('m') && !$('#ui
 function fitDist(W, D) { const r = openRect(), t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); return Math.min(250, Math.max(D / (t * r.height / innerHeight), W / (t * cam.aspect * r.width / innerWidth))); }
 /** On a phone the lens centre moves to the middle of the open part, so the map is never under a panel. */
 function applyView() {
-  if (!$('#ui').hidden) $('#feed').style.top = document.body.classList.contains('m') ? $('header').getBoundingClientRect().bottom + 6 + 'px' : ''; // the kill feed sits under the header
   const r = openRect(), w = innerWidth, h = innerHeight;
   if (r.width < w || r.height < h) cam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h); else cam.clearViewOffset();
 }
@@ -559,7 +606,7 @@ function play(m, name, fade = 0.2, speed = 1) {
 // Map overlays: zones, routes, markers.
 const overlay = new THREE.Group(); scene3.add(overlay);
 const zoneMeshes = {}, slotGfx = new THREE.Group(); overlay.add(slotGfx);
-let plantCells = [], spawnLab = null;
+let plantCells = [], spawnLab = null, plantLab = null;
 function buildZones() {
   const geo = new THREE.PlaneGeometry(R * 0.96, R * 0.96); geo.rotateX(-Math.PI / 2);
   for (const zn of MAPDATA.zones) {
@@ -583,7 +630,7 @@ function buildZones() {
     plantCells = cells.map(c => ({ x: c[0], y: c[1] - 0.05, z: c[2] }));
     const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: pl.color, transparent: true, opacity: 0.55, depthWrite: false }), cells.length), m4 = new THREE.Matrix4();
     cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); im.renderOrder = 2; scene3.add(im);
-    const g = areaCentre(pl.area), lab = textSprite(pl.name.toUpperCase(), '#ff6b5e', 80); lab.position.set(g.x, 4.6, g.z - 3); lab.scale.set(8, 2, 1); scene3.add(lab); }
+    const g = areaCentre(pl.area), lab = textSprite(pl.name.toUpperCase(), '#ff6b5e', 80); lab.position.set(g.x, 4.6, g.z - 3); lab.scale.set(8, 2, 1); scene3.add(lab); plantLab = lab; }
   // defenders' spots: green rings, shown when the player plans the defence
   for (const s of slots) { const r = ringMesh(1.15, 0x5ee06a, 0.3, 0.95); r.position.set(s.x, s.y + 0.08, s.z); slotGfx.add(r); }
   // the attackers' spawn
@@ -592,6 +639,37 @@ function buildZones() {
   const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.35, depthWrite: false }), cells.length), m4 = new THREE.Matrix4();
   cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); overlay.add(im);
   const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.scale.set(10, 2.5, 1); overlay.add(lab); spawnLab = lab;
+}
+/** Sand fills every void of the map (solid blocks between corridors and the land around it), level with the
+ *  highest floor it touches, so no black gaps show from above. */
+function buildSand() {
+  const N = NX * NZ, lvl = new Float32Array(N).fill(NaN), q = [];
+  for (let i = 0; i < N; i++) if (NAV.sight[i] === '1') { lvl[i] = NAV.h[i] / 10; q.push(i); }
+  let maxLvl = -9; for (const i of q) maxLvl = Math.max(maxLvl, lvl[i]);
+  while (q.length) { // layer by layer; a void cell takes the highest floor among the first it meets
+    const next = [], seen = new Map();
+    for (const i of q) { const x = i % NX, z = (i - x) / NX;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, nz = z + dz; if (nx < 0 || nz < 0 || nx >= NX || nz >= NZ) continue;
+        const j = nz * NX + nx; if (!Number.isNaN(lvl[j])) continue; const v = seen.get(j); if (v === undefined) { seen.set(j, lvl[i]); next.push(j); } else seen.set(j, Math.max(v, lvl[i])); } }
+    for (const j of next) lvl[j] = seen.get(j); q.length = 0; q.push(...next);
+  }
+  const pos = [], uv = [], idx = [];
+  const quad = (x0, z0, x1, z1, y) => { const k = pos.length / 3; pos.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1); uv.push(x0 / 8, z0 / 8, x1 / 8, z0 / 8, x1 / 8, z1 / 8, x0 / 8, z1 / 8); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); };
+  for (let z = 0; z < NZ; z++) for (let x = 0; x < NX;) { // runs of void cells at one height become one strip
+    const i = z * NX + x; if (NAV.sight[i] === '1') { x++; continue; }
+    let e = x + 1; while (e < NX && NAV.sight[z * NX + e] === '0' && lvl[z * NX + e] === lvl[i]) e++;
+    quad(x * R, z * R, e * R, (z + 1) * R, lvl[i] - 0.02); x = e;
+  }
+  const W = NX * R, D = NZ * R, F = 400, y = maxLvl - 0.02; // the land around the map
+  quad(-F, -F, W + F, 0, y); quad(-F, D, W + F, D + F, y); quad(-F, 0, 0, D, y); quad(W, 0, W + F, D, y);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#d2ad78'; x.fillRect(0, 0, 256, 256);
+  let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; // a fixed pattern, not the game's dice
+  for (let k = 0; k < 9000; k++) { const l = 62 + r() * 22; x.fillStyle = `hsla(34,${40 + r() * 20}%,${l}%,${0.25 + r() * 0.35})`; x.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
+  for (let k = 0; k < 40; k++) { x.strokeStyle = `rgba(160,120,70,${0.08 + r() * 0.08})`; x.lineWidth = 2 + r() * 3; x.beginPath(); const y0 = r() * 256; x.moveTo(0, y0); x.bezierCurveTo(85, y0 + (r() - .5) * 40, 170, y0 + (r() - .5) * 40, 256, y0); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0 })); m.receiveShadow = true; scene3.add(m);
+  scene3.background = new THREE.Color(0xc9a56f);
 }
 function textSprite(txt, color = '#fff', size = 40, stroke = '#1a130c') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
@@ -913,13 +991,15 @@ function fire(u, e) {
   const ss = stance(u), ts = stance(e);
   let p = w.acc * Math.max(0.03, 1 - d / (w.range * tune.range_scale)) * tune['hit_' + ss] * (ts === 'run' ? tune.target_run : ts === 'walk' ? tune.target_walk : 1);
   if (u.burst >= 4 && w.cls !== 'sniper') p *= tune.spray_penalty;
+  // behind low cover only the head shows: fewer hits, but every hit is in the head
+  const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
   u.burst++; u.lastShot = state.t;
   bang(w.cls === 'sniper' ? 0.5 : 0.22, w.cls === 'sniper' ? 0.35 : 0.12, w.cls === 'pistol' ? 2600 : 1600);
   let hitAny = false;
   for (let k = 0; k < (w.pellets || 1); k++) {
     if (rng() >= Math.min(0.95, p)) continue;
     hitAny = true;
-    const head = rng() < tune.headshot_chance * tune['head_' + ss];
+    const head = headOnly || rng() < tune.headshot_chance * tune['head_' + ss];
     let dmg = w.dmg * Math.pow(w.rm, d * 39.37 / 500) * (head ? 4 : 1);
     if (head ? e.helmet : e.armor > 0) { e.armor = Math.max(0, e.armor - dmg * (1 - w.pen) / 2); dmg *= w.pen; }
     hurt(e, Math.max(1, Math.round(dmg)), u, w.name, head);
@@ -938,7 +1018,7 @@ function hurt(e, dmg, by, what, head) {
     if (by && by !== e) by.kills++;
     state.kills.push({ t: state.t, by: by ? by.name : '', byCt: by ? by.side === 'ct' : false, who: e.name, whoCt: e.side === 'ct', what, head });
     events.push({ t: state.t, type: 'kill', by: by && by.name, who: e.name });
-    e.deathT = 0; play(e.view, 'idle', 0.1, 0); tone(e.side === 'ct' ? 160 : 520, 0.25, 'sawtooth', 0.12); renderFeed();
+    e.deathT = 0; play(e.view, 'idle', 0.1, 0); deathSound(e.side === 'ct'); markBody(e); renderFeed();
   }
 }
 function throwNade(u, n) {
@@ -977,7 +1057,7 @@ function popNade(g) {
       let dmg = tune.he_damage * (1 - d / tune.he_radius); if (u.armor > 0) dmg *= tune.he_armor_pen;
       hurt(u, Math.round(dmg), g.by, 'HE', false);
     }
-    addBoom(p, 0xff7a2a, 3.2, 0.5); bang(0.6, 0.6, 700);
+    addBoom(p, 0xff7a2a, 3.2, 0.5); bang(0.6, 0.6, 700); boomSound(false);
   }
   events.push({ t: state.t, type: 'pop', nade: g.type });
 }
@@ -1039,7 +1119,7 @@ function simStep(dt) {
     else { bomb.progress += dt; if (bomb.progress >= tune.defuse_time) return endRound('ct', 'Бомба обезврежена', d.name + ' разминировал'); }
   }
   if (left <= 0) {
-    bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); bang(0.9, 1.4, 400);
+    bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); bang(0.9, 1.4, 400); boomSound(true);
     for (const u of units) if (u.alive && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.bomb_kill_radius) hurt(u, 500, null, 'Бомба', false);
     return endRound('t', 'Бомба взорвалась', 'Не успели разминировать за ' + tune.round_time + ' с');
   }
@@ -1091,9 +1171,17 @@ function think(u, dt) {
   }
   const atBomb = Math.hypot(bomb.x - u.x, bomb.z - u.z) < 1.2;
   const tAlive = units.some(t => t.side === 't' && t.alive);
-  const needDefuse = u.task === 'defuse' || !tAlive || tune.round_time - state.t < tune.defuse_time + tune.defuse_margin;
+  const dBomb = Math.hypot(bomb.x - u.x, bomb.z - u.z), guardOther = bomb.defuser && bomb.defuser !== u;
+  // a kill-task fighter whose route ends on the plant: once there he defuses even with defenders alive; who arrives later guards him
+  if (u.mode === 'route' && u.task === 'kill' && guardOther && dBomb < tune.guard_radius) { u.mode = 'arrived'; u.path = null; }
   if (u.mode === 'route' && (!u.path || u.pi >= u.path.length)) u.mode = 'arrived';
+  if (u.mode === 'arrived') u.reached = true;
+  const needDefuse = u.task === 'defuse' || u.reached || !tAlive || tune.round_time - state.t < tune.defuse_time + tune.defuse_margin;
   if (u.mode !== 'route') {
+    if (needDefuse && guardOther && dBomb < tune.guard_radius) { // cover the defuser: crouch near the bomb, facing away from it
+      u.mode = 'guard'; u.path = null; u.crouch = true; u.face = Math.atan2(u.x - bomb.x, u.z - bomb.z) + Math.sin(state.t * 0.7 + u.x) * 0.6; anim(u, 'crouch_idle'); return;
+    }
+    if (u.mode === 'guard') u.crouch = false;
     if (needDefuse) {
       if (atBomb && !bomb.defuser) { bomb.defuser = u; u.defusing = true; bomb.progress = 0; events.push({ t: state.t, type: 'defuse_start', by: u.name }); tone(660, 0.1, 'square', 0.1); anim(u, 'crouch_idle'); return; }
       if (atBomb) { anim(u, 'idle'); return; } // a teammate is on it: cover
@@ -1143,7 +1231,7 @@ function endRound(winner, title, why) {
   state.phase = 'over'; events.push({ t: state.t, type: 'round_end', winner, title });
   for (const u of units) u.view.wrap.visible = true; // the round is over: show everyone
   tone(winner === 'ct' ? 784 : 196, 0.5, 'triangle', 0.2);
-  scene = 'results'; showResults();
+  scene = 'results'; musicStop(); showResults();
 }
 
 // ---- Drawing the round -----------------------------------------------------------------------------
@@ -1182,14 +1270,17 @@ const lastGfx = new THREE.Group(); scene3.add(lastGfx);
 function drawLastSeen() {
   const foes = state.phase === 'live' ? units.filter(e => e.side !== state.side && e.alive && !e.seen && e.seenAt) : [];
   while (lastGfx.children.length < foes.length) { const sp = textSprite('?', '#111', 120, '#f2e6d0'); sp.material.color.set(0xffffff); sp.scale.set(7, 1.75, 1); lastGfx.add(sp); }
-  lastGfx.children.forEach((sp, k) => { const e = foes[k]; sp.visible = !!e; if (e) sp.position.set(e.seenAt.x, e.seenAt.y + 1.8, e.seenAt.z); });
+  lastGfx.children.forEach((sp, k) => { const e = foes[k]; sp.visible = !!e; if (e) sp.position.set(e.seenAt.x, e.seenAt.y + 2.4, e.seenAt.z); });
+  ghosts.forEach(g => g.m.wrap.visible = false);
+  foes.forEach((e, k) => { const g = ghostFor(k, e.side); g.m.wrap.visible = true; g.m.wrap.position.set(e.seenAt.x, e.seenAt.y, e.seenAt.z); g.m.wrap.rotation.y = e.face || 0; });
 }
 function drawQMarks() {
   drawLastSeen();
-  for (const g of qGfx.children) g.visible = scene !== 'title' && scene !== 'figures'; // always on the map (the person's rule)
+  if (plantLab) plantLab.visible = scene === 'plan';
+  for (const g of qGfx.children) g.visible = scene === 'plan'; // in the fight the map is clean: only ghosts where an enemy was seen (the person's rule)
 }
 function drawFx(dt) {
-  drawQMarks();
+  drawQMarks(); drawBodies(state.t); if (scene === 'play') stepSounds(dt);
   for (let k = tracers.length - 1; k >= 0; k--) { const t = tracers[k]; t.t -= dt; t.m.material.opacity = Math.max(0, t.t / 0.08); if (t.t <= 0) { scene3.remove(t.m); t.m.geometry.dispose(); tracers.splice(k, 1); } }
   for (let k = booms.length - 1; k >= 0; k--) { const b = booms[k]; b.t -= dt; const s = 1 - b.t / b.t0; b.m.scale.setScalar(0.2 + s * b.r); b.m.material.opacity = 0.9 * (1 - s); if (b.t <= 0) { scene3.remove(b.m); booms.splice(k, 1); } }
   if (bombMesh) { bombMesh.visible = !bomb.exploded; bombLight.material.color.set(Math.floor(state.t * (bomb.defuser ? 6 : 2)) % 2 ? 0x400000 : 0xff2020); }
@@ -1254,6 +1345,12 @@ function avatar(f, i, live) {
     <span class="st">${live ? `<i class="hpb"><i style="width:${u.hp}%"></i></i>` : `<b class="money">$${cash(f)}</b>`}</span>
     <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${f.armor ? '' : 'off'}" title="${f.helmet ? 'броня и шлем' : f.armor ? 'броня' : 'без брони'}">${armorIcon(f)}</span></span>
     <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span></button>`;
+}
+/** An enemy card under the portraits: name, what is known of him, crossed out once dead. */
+function foeCard(t, live) {
+  const st = !live ? 'план неизвестен' : !t.alive ? 'погиб' : t.seen ? 'виден: ' + cellName(t.x, t.z) : t.seenAt ? 'был в ' + cellName(t.seenAt.x, t.seenAt.z) : 'не замечен';
+  const known = live && (t.seenAt || !t.alive);
+  return `<div class="foe ${live && !t.alive ? 'dead' : ''} ${live && t.seen ? 'seen' : ''}" style="--c:${t.side === 't' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:${portrait(t) ? `url(${portrait(t)})` : 'none'}"></span><span class="nm">${esc(t.name)}</span><span class="fs">${esc(st)}${known ? ' · ' + esc(weaponOf(t).name) : ''}</span>${known && t.alive ? `<i class="hpb"><i style="width:${t.hp}%"></i></i>` : ''}</div>`;
 }
 /** The fighter panel along the bottom: portrait, weapon, grenade and armour slots, then one equal column per order. */
 function fighterPanel() {
@@ -1351,6 +1448,119 @@ function updateFire(dt) {
     s.material.opacity = Math.sin(p * Math.PI) * 0.75; s.material.color.setHSL(0.55 + p * 0.07, 1, 0.75 - p * 0.3); }
   fireLight.intensity = 5 + Math.sin(fireT * 11) * 1.5; fireLight.position.set(u.view.wrap.position.x, u.view.wrap.position.y + 1, u.view.wrap.position.z);
 }
+// ---- Round look: radar, clean map in the fight, ghosts where an enemy was seen, crosses on bodies ----
+const radar = { base: null, k: 1, w: 0, h: 0 };
+/** Paint the radar's map once from the nav grid: floors shaded by level, walls dark, sand around. */
+function buildRadarBase() {
+  const W = NX * R, D = NZ * R, c = document.createElement('canvas'); c.width = NX; c.height = NZ; const x = c.getContext('2d'), im = x.createImageData(NX, NZ);
+  for (let i = 0; i < NX * NZ; i++) { const h = NAV.h[i] / 10, see = NAV.sight[i] === '1';
+    const col = !see ? [52, 40, 28] : h > 1.5 ? [214, 190, 150] : h < -1 ? [120, 104, 84] : [176, 152, 116];
+    im.data.set([...col, see ? 235 : 210], i * 4); }
+  x.putImageData(im, 0, 0); radar.base = c; radar.W = W; radar.D = D;
+}
+function drawRadar() {
+  const cv = $('#radar'); if (!cv || !radar.base || !state) return;
+  const show = !$('#ui').hidden && (scene === 'plan' || scene === 'play' || scene === 'results'); cv.hidden = !show; if (!show) return;
+  const css = cv.clientWidth, dpr = Math.min(devicePixelRatio, 2), pw = Math.round(css * dpr), ph = Math.round(cv.clientHeight * dpr);
+  if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
+  const x = cv.getContext('2d'), k = Math.min(pw / radar.W, ph / radar.D), ox = (pw - radar.W * k) / 2, oz = (ph - radar.D * k) / 2, P = (px, pz) => [ox + px * k, oz + pz * k];
+  x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = false; x.drawImage(radar.base, ox, oz, radar.W * k, radar.D * k);
+  // plant
+  x.fillStyle = 'rgba(229,48,42,.45)'; for (const p of plantCells) { const [a, b] = P(p.x - R / 2, p.z - R / 2); x.fillRect(a, b, R * k + 0.5, R * k + 0.5); }
+  const [bx, bz] = P(bomb.x, bomb.z); x.fillStyle = bomb.exploded ? '#555' : '#ff3030'; x.fillRect(bx - 3 * dpr, bz - 3 * dpr, 6 * dpr, 6 * dpr);
+  // camera view centre
+  const [cx, cz] = P(controls.target.x, controls.target.z); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = dpr; x.strokeRect(cx - 8 * dpr, cz - 8 * dpr, 16 * dpr, 16 * dpr);
+  const live = state.phase !== 'plan', dot = (u, col, r) => { const [a, b] = P(u.x, u.z); x.beginPath(); x.arc(a, b, r * dpr, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#120c07'; x.stroke();
+    if (u.face !== undefined && u.alive) { x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.sin(u.face) * r * 2.2 * dpr, b + Math.cos(u.face) * r * 2.2 * dpr); x.strokeStyle = col; x.stroke(); } };
+  const cross = (px, pz, col) => { const [a, b] = P(px, pz), s = 4 * dpr; x.strokeStyle = col; x.lineWidth = 2.2 * dpr; x.beginPath(); x.moveTo(a - s, b - s); x.lineTo(a + s, b + s); x.moveTo(a + s, b - s); x.lineTo(a - s, b + s); x.stroke(); };
+  for (const u of units) {
+    const mine = u.side === state.side, col = u.side === 'ct' ? '#5aa0ff' : '#ff8a2a';
+    if (!u.alive) { if (mine || u.seenAt || state.phase === 'over') cross(u.x, u.z, '#ff3030'); continue; }
+    if (mine || !live || u.seen || state.phase === 'over') dot(u, col, mine ? 3.6 : 3.2);
+    else if (u.seenAt) { const [a, b] = P(u.seenAt.x, u.seenAt.z); x.font = `800 ${11 * dpr}px Arial`; x.textAlign = 'center'; x.fillStyle = '#ff5040'; x.fillText('?', a, b + 4 * dpr); }
+  }
+}
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.45, depthWrite: false });
+const ghosts = [];
+/** A dark see-through figure (with a black "?") where an enemy was last seen. */
+function ghostFor(k, side) {
+  if (!ghosts[k] || ghosts[k].side !== side) {
+    if (ghosts[k]) scene3.remove(ghosts[k].m.wrap);
+    const m = makeModel(side === 'ct' ? 'attack' : 'defense'); m.wrap.traverse(o => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } });
+    play(m, 'crouch_idle', 0); m.mixer.update(0.3); scene3.add(m.wrap); ghosts[k] = { m, side };
+  }
+  return ghosts[k];
+}
+/** On a body: a big red cross on the ground and a pulsing red ring. */
+function markBody(u) {
+  if (u.view.body_x) return;
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: 0xff2a20, transparent: true, opacity: 0.95, depthTest: false });
+  for (const a of [Math.PI / 4, -Math.PI / 4]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.42), mat); b.rotation.set(-Math.PI / 2, 0, a); b.renderOrder = 8; g.add(b); }
+  const ring = ringMesh(1.6, 0xff2a20, 0.16, 0.8); g.add(ring); g.position.y = 0.12; g.userData.ring = ring;
+  u.view.wrap.add(g); u.view.body_x = g;
+}
+function drawBodies(t) {
+  for (const u of units) if (!u.alive && u.view.body_x) { const r = u.view.body_x.userData.ring; r.scale.setScalar(1 + 0.18 * Math.sin(t * 5)); r.material.opacity = 0.5 + 0.35 * Math.sin(t * 5); u.view.body_x.rotation.y = -u.view.wrap.rotation.y; }
+}
+
+// ---- Sound: steps, deaths, explosions and a round theme, all made in the browser (our own) ----
+let stepAcc = new Map();
+/** A footstep: a short low thump of noise; quieter the farther it is from the middle of the view. */
+function stepSound(u) {
+  if (!audio || muted || simFast()) return;
+  const d = Math.hypot(u.x - controls.target.x, u.z - controls.target.z), vol = (u.gait === 'run' ? 0.11 : 0.05) * Math.max(0, 1 - d / 45); if (vol < 0.01) return;
+  const ac = audio.ac, t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = audio.noise; s.playbackRate.value = 0.7 + fxr() * 0.3; f.type = 'bandpass'; f.frequency.value = 380 + fxr() * 260; f.Q.value = 1.2;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+  s.connect(f).connect(g).connect(audio.out); s.start(t, fxr() * 0.2); s.stop(t + 0.1);
+}
+function stepSounds(dt) {
+  for (const u of units) { if (!u.alive || !u.moving || !(u.side === state.side || u.seen)) continue;
+    const a = (stepAcc.get(u) || 0) + dt * moveSpeed(u); if (a >= (u.gait === 'run' ? 1.6 : 1.1)) { stepAcc.set(u, 0); stepSound(u); } else stepAcc.set(u, a); }
+}
+/** A body falling: a dull thud and a short falling groan. */
+function deathSound(ct) {
+  if (!audio || muted) return; const ac = audio.ac, t = ac.currentTime;
+  bang(0.35, 0.35, 220);
+  const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 900;
+  o.frequency.setValueAtTime(ct ? 230 : 190, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.45);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+  o.connect(f).connect(g).connect(audio.out); o.start(t); o.stop(t + 0.55);
+}
+/** An explosion: noise plus a deep falling boom. */
+function boomSound(big) {
+  if (!audio || muted) return; const ac = audio.ac, t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(big ? 90 : 120, t); o.frequency.exponentialRampToValueAtTime(28, t + (big ? 1.4 : 0.6));
+  g.gain.setValueAtTime(big ? 0.7 : 0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + (big ? 1.6 : 0.7));
+  o.connect(g).connect(audio.out); o.start(t); o.stop(t + (big ? 1.7 : 0.8));
+}
+/** The round theme: a tense loop in D minor at 96 bpm (pads, a plucked arpeggio, a soft pulse), louder in the last 10 s. */
+const music = { on: false, next: 0, step: 0, bus: null, timer: 0 };
+const CHORDS = [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]]; // Dm, Bb, C, A (MIDI)
+const mhz = n => 440 * Math.pow(2, (n - 69) / 12);
+function musicNote(t, n, dur, type, vol, cut) {
+  const ac = audio.ac, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
+  o.type = type; o.frequency.value = mhz(n); o.detune.value = (fxr() - 0.5) * 10; f.type = 'lowpass'; f.frequency.value = cut;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(f).connect(g).connect(music.bus); o.start(t); o.stop(t + dur + 0.05);
+}
+function musicTick() {
+  if (!music.on || !audio) return; const ac = audio.ac, spb = 60 / 96 / 4; // sixteenth notes
+  music.bus.gain.value = muted ? 0 : tune.music_volume * (state && state.phase === 'live' && tune.round_time - state.t < 10 ? 1.5 : 1);
+  while (music.next < ac.currentTime + 0.25) {
+    const s = music.step, bar = Math.floor(s / 16) % 4, ch = CHORDS[bar], t = music.next;
+    if (s % 16 === 0) for (const n of ch) { musicNote(t, n - 12, spb * 16, 'sawtooth', 0.035, 700); musicNote(t, n, spb * 16, 'triangle', 0.03, 1400); }
+    if (s % 2 === 0) { const arp = [0, 1, 2, 1, 2, 0, 1, 2][(s / 2) % 8]; musicNote(t, ch[arp] + 12 + (s % 32 >= 16 && arp === 2 ? 12 : 0), spb * 1.6, 'square', 0.018, 2200); }
+    if (s % 4 === 0) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16); o.connect(g).connect(music.bus); o.start(t); o.stop(t + 0.2); }
+    if (s % 4 === 2) { const b = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); b.buffer = audio.noise; f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(0.03, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); b.connect(f).connect(g).connect(music.bus); b.start(t); b.stop(t + 0.06); }
+    music.next += spb; music.step++;
+  }
+}
+function musicStart() {
+  if (!audio) return; if (!music.bus) { music.bus = audio.ac.createGain(); music.bus.connect(audio.out); }
+  music.on = true; music.next = audio.ac.currentTime + 0.1; music.step = 0; if (!music.timer) music.timer = setInterval(musicTick, 100);
+}
+function musicStop() { music.on = false; if (music.bus && audio) { const t = audio.ac.currentTime; music.bus.gain.setTargetAtTime(0, t, 0.3); } }
 // ---- Phone layout: body.m on a narrow or short screen; the side panels become one sheet at a time ----
 const PHONE = matchMedia('(max-width:760px), (max-height:520px)');
 let sheet = 'none', sheetFor = '';
@@ -1362,16 +1572,18 @@ function buildUI() {
   $('#ui').hidden = false;
   const live = state.phase !== 'plan';
   document.body.classList.toggle('planning', !live);
+  const me = state.side, foe = me === 'ct' ? 't' : 'ct';
   const key = live ? 'live' : 'plan'; if (key !== sheetFor) { sheetFor = key; sheet = 'none'; }
   applySheet();
   $('#mtabs').innerHTML = live ? [['right', 'Раунд'], ['none', 'Карта']].map(([k, n]) => `<button data-sheet="${k}" aria-pressed="${sheet === k}">${esc(n)}</button>`).join('') : '';
   $('#steps').innerHTML = live ? `<span class="meta">Раунд ${state.round + 1} · зерно ${state.seedUsed + state.round}</span>` : '';
-  $('#avatars').innerHTML = state.fighters.map((f, i) => avatar(f, i, live)).join('');
+  const foes = live ? units.filter(u => u.side === foe) : [0, 1, 2, 3, 4].map(i => newFighter(i, foe)), mineAlive = live ? units.filter(u => u.side === me && u.alive).length : 5, foeAlive = live ? foes.filter(u => u.alive).length : 5;
+  $('#avatars').innerHTML = `<div class="cnt ${me}" title="ваших в живых">${mineAlive}</div><div class="arow">${state.fighters.map((f, i) => avatar(f, i, live)).join('')}</div>
+    <div class="cnt ${foe}" title="врагов в живых">${foeAlive}</div><div class="arow foes">${foes.map(t => foeCard(t, live)).join('')}</div>`;
   const opts = [800, 1500, 2500, 4750, 16000];
   $('#topbtns').innerHTML = live ? '' : `<select id="money" aria-label="Деньги на старте">${opts.map(m => `<option value="${m}" ${tune.start_money === m ? 'selected' : ''}>$${m}</option>`).join('')}</select><button id="auto" title="Заполнить план автоматически">Авто</button><button class="big map" data-mapmode aria-pressed="${planStep === 'map'}">${planStep === 'map' ? 'Отряд' : 'Карта'}</button><button class="big go" id="start">Старт</button>`;
-  const me = state.side, foe = me === 'ct' ? 't' : 'ct';
   $('#left').innerHTML = '';
-  $('#right').innerHTML = live ? liveRight() + `<h2>${SIDE_NAME[foe]} (бот)</h2>` + units.filter(u => u.side === foe).map(t => `<div class="card ${t.alive ? '' : 'dead'}" style="border-left:4px solid var(--${foe === 't' ? 'orange' : 'blue'})"><div class="top"><b>${esc(t.name)}</b><span class="meta">${!t.alive ? 'погиб' : t.seen ? 'виден: ' + cellName(t.x, t.z) : t.seenAt ? 'был в ' + cellName(t.seenAt.x, t.seenAt.z) : 'не замечен'}</span></div>${t.seenAt || !t.alive ? `<div class="meta">${esc(weaponOf(t).name)}</div><div class="hp"><i style="width:${t.hp}%"></i></div>` : ''}</div>`).join('') : '';
+  $('#right').innerHTML = live ? liveRight() : '';
   $('#foot').innerHTML = live ? `<button data-cam aria-pressed="${follow}">Камера за бойцами</button><button data-overview>Вся карта</button><button data-speed="0" aria-pressed="${simSpeed === 0}">Пауза</button><button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button><button data-speed="4" aria-pressed="${simSpeed === 4}">×4</button>`
     : panelOpen ? fighterPanel() : '';
   const sh = $('#shop'); sh.hidden = live || !panelOpen || !shopTab; sh.innerHTML = sh.hidden ? '' : shopHTML();
@@ -1381,7 +1593,7 @@ const placed = f => f.side === 't' ? !!f.slot : !!f.zone;
 function setHint() {
   const h = $('#hint'); if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: палец — сдвиг, щипок — приближение, «Камера за бойцами» внизу вернёт слежение' : 'Камера свободна: правая кнопка или WASD — сдвиг, колесо — приближение, Пробел — вся карта'; return; }
   const f = state.fighters[sel], ct = state.side === 'ct', tap = TOUCH ? 'Нажмите' : 'Кликните';
-  h.textContent = !panelOpen ? `${tap} по бойцу или его аватарке вверху, чтобы открыть панель бойца. «Карта» — гранаты${ct ? ' и зоны' : ' и позиции'} на карте, «Старт» — бой.`
+  h.textContent = !panelOpen ? `${tap} по бойцу или его аватарке внизу, чтобы открыть панель бойца. «Карта» — гранаты${ct ? ' и зоны' : ' и позиции'} на карте, «Старт» — бой.`
     : aimNade ? `${tap} по карте, куда ${f.name} бросит: ${NADE(aimNade.type).name}. ${ct ? 'Бросок, как только боец войдёт в круг доброса.' : 'Бросок, когда враг подойдёт к цели ближе ' + tune.t_nade_trigger + ' м.'}`
     : planStep === 'map' ? (ct ? `Карта: ${tap.toLowerCase()} гранату в панели снизу, затем точку на карте. Бойца можно перетащить на цветную зону.` : `Карта: ${tap.toLowerCase()} зелёный круг, туда встанет ${f.name}. Гранату — в панели снизу, затем точку на карте.`)
     : `${f.name}: ячейки оружия, гранат и брони открывают магазин, справа приказы. Гранаты нацеливаются на «Карте».`;
@@ -1519,7 +1731,7 @@ function goPlan() {
 }
 function goPlay() {
   fillMissing(); panelOpen = false; shopTab = null; aimNade = null; updateFire(0); squadLook(false);
-  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; startRound(); $('#feed').innerHTML = '';
+  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; startRound(); $('#feed').innerHTML = ''; musicStart();
 }
 const simFast = () => simSpeed > 2;
 let follow = true; // live camera tracks the attackers until the player moves it
@@ -1615,7 +1827,8 @@ function tick() {
   while (acc >= STEP) { step(); acc -= STEP; }
   drawFrame();
 }
-function drawFrame() { controls.update(); scenes[scene].draw(); renderer.render(scene3, cam); }
+let radarT = 0;
+function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); scenes[scene].draw(); renderer.render(scene3, cam); }
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -1655,7 +1868,7 @@ async function boot() {
   setDoors(mapRoot); buildEdges(); setCover(mapRoot);
   models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); if (!CHEAP) makePortraits();
   slots = NAV.slots.map(([name, x, y, z, label, code, def]) => ({ name, x, y, z, label: label || name, code: code || '', def: !!def }));
-  bomb = { x: 0, y: 0, z: 0 }; buildZones(); setupSpawn(); buildBomb(); buildQMarks();
+  bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); reset();
   $('#load').remove();
   const want = params.get('scene') || 'title';
