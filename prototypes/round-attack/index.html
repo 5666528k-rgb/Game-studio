@@ -112,14 +112,80 @@ body.m #ghost{transform:translate(-50%,-260%)}
 }
 @media (orientation:portrait){body.m #feed{top:calc(max(6px,env(safe-area-inset-top)) + 96px)}body.m header{flex-wrap:wrap}body.m #steps{flex-basis:100%}body.m #mtabs{flex:1 1 auto}body.m #mtabs button{flex:1 1 0}}
 body.m:not(.sheet-left):not(.sheet-right) #mid{grid-column:1/-1}
+
+/* Plan screen: portraits on top, fighter panel below, shop pop-up */
+#avatars{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#avatars:empty,#steps:empty{display:none}
+.ava{display:grid;grid-template-columns:46px 1fr;gap:1px 6px;width:156px;min-height:0;padding:4px 6px 4px 4px;text-align:start;border-left:4px solid var(--c);align-items:center;font-size:12px;flex:none}
+.pic{display:block;background:var(--img) center 20%/cover no-repeat,radial-gradient(circle at 50% 30%,#ffffff40,transparent 60%),linear-gradient(160deg,var(--c),#101822);border-radius:6px}
+.ava .pic{grid-row:1/4;width:46px;height:46px}
+.ava .nm{font-weight:800;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ava .st{display:flex;gap:7px;align-items:center;font-size:12px}
+.ava .wp{grid-column:1/-1;display:flex;gap:4px;align-items:center;color:var(--dim);font-size:11.5px;white-space:nowrap;overflow:hidden}
+.ava.sel{border-color:#5fd0ff;box-shadow:0 0 0 1px #5fd0ff inset,0 0 14px #2fa8ff}
+.ava.dead{opacity:.45}
+.money{color:var(--good);font-weight:700}
+.ic{display:inline-flex;flex:none}.ic svg{fill:currentColor;width:18px;height:18px}.ic.w svg{width:36px;height:16px}.ic.off{opacity:.28}
+.hpb{display:block;width:62px;height:6px;background:#3a2a18;border-radius:3px;overflow:hidden}.hpb i{display:block;height:100%;background:var(--good)}
+#topbtns{display:flex;gap:6px;margin-inline-start:auto;align-items:center}
+#topbtns:empty{display:none}
+#money{height:38px;background:#33261a;color:var(--ink);border:1px solid var(--line);border-radius:8px;font:600 14px/1 inherit;font-family:inherit;padding:0 6px}
+button.big{min-height:46px;padding:0 22px;font:800 18px/1 "Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.08em;text-transform:uppercase}
+button.big.map{background:#22354a;border-color:#5fa0e0}
+button.big.map[aria-pressed=true]{background:#5fa0e0;color:#0d1622}
+body.planning #left,body.planning #right{display:none}
+body.planning #mid{grid-column:1/-1}
+#shop{pointer-events:auto;margin-top:auto;width:min(780px,100%);max-height:min(46vh,430px);overflow:auto;background:var(--panel);border:1px solid #5fa0e0;border-radius:10px;padding:8px 10px}
+#shop[hidden]{display:none}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.shead .x{min-height:30px;width:30px;padding:0}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px}
+#shop .item{grid-template-columns:auto 1fr auto;margin:0;gap:2px 8px}
+#shop .item small{grid-column:2/-1}
+#shop .item.sell{min-height:34px;opacity:.85}
+#fpanel{display:flex;gap:6px;padding:8px;background:linear-gradient(#2a1e13f4,#1a120bf4);border:1px solid var(--line);border-top:2px solid var(--c);border-radius:12px;max-width:100%;overflow-x:auto;pointer-events:auto}
+#fpanel .col{flex:none;width:118px;height:150px;display:flex;flex-direction:column;gap:4px;background:#00000038;border:1px solid #4a3722aa;border-radius:8px;padding:5px}
+#fpanel h4{margin:0;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;text-align:center}
+#fpanel .me{align-items:center;gap:2px}
+#fpanel .me .pic{width:100%;flex:1;box-shadow:0 0 0 2px var(--c)}
+#fpanel .slot{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:2px 4px;font-size:11.5px}
+#fpanel .slot small{font-size:11px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;font-weight:600}
+#fpanel .slot.empty{border-style:dashed;color:var(--dim)}
+#fpanel .slot[aria-pressed=true]{background:#24425e;color:#fff;border-color:#5fa0e0}
+#mid{min-height:0;overflow:hidden}
+#shop{flex:0 1 auto;min-height:0}
+#fpanel .ng{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:4px;min-height:0}
+#fpanel .ng .slot{padding:1px}
+#fpanel .slot.nade.empty{font-size:20px}
+#fpanel .slot.aimed{border-color:var(--good)}
+#fpanel .opts button{flex:1;min-height:0;font-size:12.5px;padding:0 4px}
+#fpanel .opts .zb[aria-pressed=true]{background:var(--zc);border-color:var(--zc);color:#111}
+#fpanel .pos{font-size:12px;text-align:center;flex:1;display:grid;place-items:center;color:var(--ink)}
+#fpanel .x{flex:none;width:30px;min-height:30px;padding:0;align-self:flex-start}
+body.m.planning header{flex-wrap:wrap}
+body.m #avatars{flex:1 1 100%;gap:4px}
+body.m .ava{width:auto;flex:1 1 0;grid-template-columns:1fr;justify-items:center;padding:3px 2px;font-size:11px;border-left-width:3px;gap:1px}
+body.m .ava .pic{grid-row:auto;width:40px;height:40px}
+body.m .ava .nm{font-size:11.5px;max-width:100%}
+body.m .ava .st{font-size:11px;gap:4px}
+body.m .ava .st .ic svg{width:14px;height:14px}
+body.m .ava .wp{font-size:0;justify-content:center}
+body.m .ava .wp .ic.w svg{width:30px;height:13px}
+body.m #topbtns{flex:1 1 100%;justify-content:flex-end}
+body.m button.big{min-height:38px;padding:0 16px;font-size:15px}
+body.m #fpanel{padding:5px;gap:4px}
+body.m #fpanel .col{width:94px;height:126px;padding:4px}
+body.m #fpanel .opts button{font-size:11.5px}
+body.m #shop{max-height:42dvh}
+@media (orientation:landscape){body.m #steps .meta{display:none}body.m .ava{max-width:64px}body.m.planning header{flex-wrap:nowrap}body.m #avatars{flex:1 1 auto}body.m #topbtns{flex:none}body.m #fpanel .col{height:104px}body.m.planning #hint{display:none}}
 </style>
 </head>
 <body>
 <div id="view"></div>
 <div id="ui" hidden>
-  <header><h1>Counter-Strategy 3</h1><div id="steps"></div><div id="mtabs"></div><div id="timer"></div></header>
+  <header><h1>Counter-Strategy 3</h1><div id="avatars"></div><div id="steps"></div><div id="mtabs"></div><div id="timer"></div><div id="topbtns"></div></header>
   <div id="left" class="panel"></div>
-  <div id="mid"><div id="hint"></div></div>
+  <div id="mid"><div id="hint"></div><div id="shop" hidden></div></div>
   <div id="right" class="panel"></div>
   <footer id="foot"></footer>
 </div>
@@ -436,6 +502,7 @@ function openRect() { const r = document.body.classList.contains('m') && !$('#ui
 function fitDist(W, D) { const r = openRect(), t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); return Math.min(250, Math.max(D / (t * r.height / innerHeight), W / (t * cam.aspect * r.width / innerWidth))); }
 /** On a phone the lens centre moves to the middle of the open part, so the map is never under a panel. */
 function applyView() {
+  if (!$('#ui').hidden) $('#feed').style.top = document.body.classList.contains('m') ? $('header').getBoundingClientRect().bottom + 6 + 'px' : ''; // the kill feed sits under the header
   const r = openRect(), w = innerWidth, h = innerHeight;
   if (r.width < w || r.height < h) cam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h); else cam.clearViewOffset();
 }
@@ -492,7 +559,7 @@ function play(m, name, fade = 0.2, speed = 1) {
 // Map overlays: zones, routes, markers.
 const overlay = new THREE.Group(); scene3.add(overlay);
 const zoneMeshes = {}, slotGfx = new THREE.Group(); overlay.add(slotGfx);
-let plantCells = [];
+let plantCells = [], spawnLab = null;
 function buildZones() {
   const geo = new THREE.PlaneGeometry(R * 0.96, R * 0.96); geo.rotateX(-Math.PI / 2);
   for (const zn of MAPDATA.zones) {
@@ -524,7 +591,7 @@ function buildZones() {
   for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
   const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.35, depthWrite: false }), cells.length), m4 = new THREE.Matrix4();
   cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); overlay.add(im);
-  const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.scale.set(10, 2.5, 1); overlay.add(lab);
+  const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.scale.set(10, 2.5, 1); overlay.add(lab); spawnLab = lab;
 }
 function textSprite(txt, color = '#fff', size = 40, stroke = '#1a130c') {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const x = c.getContext('2d');
@@ -562,10 +629,7 @@ const styleName = id => (T_STYLES.find(s => s[0] === id) || [, '—'])[1];
 const nadeRange = id => tune[NADE(id).rangeKey] * CELL_M; // cells to metres
 
 // ---- Game state -------------------------------------------------------------------------
-let scene, state, bomb = null, sel = 0, planStep = 'buy', buyTab = 'pistol', aimNade = null, simSpeed = 1;
-const PLAN_STEPS_CT = [['buy', '1 Закуп'], ['zones', '2 Зоны'], ['orders', '3 Стиль и задание'], ['nades', '4 Гранаты']];
-const PLAN_STEPS_T = [['buy', '1 Закуп'], ['zones', '2 Позиции'], ['orders', '3 Стиль'], ['nades', '4 Гранаты']];
-const planSteps = () => state.side === 't' ? PLAN_STEPS_T : PLAN_STEPS_CT;
+let scene, state, bomb = null, sel = 0, planStep = 'squad', buyTab = 'rifle', aimNade = null, simSpeed = 1;
 /** A fighter of either side. Attack: zone, move, check, task. Defence: slot (a green spot) and style. */
 function newFighter(i, side = state ? state.side : 'ct') {
   return side === 'ct'
@@ -708,7 +772,7 @@ function planUnits() {
   clearUnits();
   state.fighters.forEach((f, i) => {
     const p = startPts(f.side)[i], u = { ...f, ref: f, hp: 100, alive: true, x: p.x, y: p.y, z: p.z, blind: 0 };
-    makeUnitView(u); u.view.wrap.position.set(p.x, p.y, p.z); u.view.wrap.rotation.y = f.side === 'ct' ? Math.PI : 0; play(u.view, 'idle'); units.push(u);
+    makeUnitView(u); u.view.wrap.position.set(p.x, p.y, p.z); u.view.wrap.rotation.y = 1.25; play(u.view, 'idle'); units.push(u); // in planning both sides turn to the camera (the rifle stance stands side-on)
   });
 }
 
@@ -745,7 +809,7 @@ function drawPlan() {
     const off = (i - 2) * 0.12, shifted = path.map(p => ({ x: p.x + off, y: p.y, z: p.z + off }));
     if (f.side === 'ct') planGfx.add(lineMesh(shifted, f.color, false, 0.3 + i * 0.02));
     const end = path[path.length - 1], tip = ringMesh(0.5, f.color, 0.18); tip.position.set(end.x + off, end.y + 0.1, end.z + off); planGfx.add(tip);
-    if (planStep === 'nades' || planStep === 'orders') f.nades.forEach(n => {
+    if (planStep === 'map' || (panelOpen && i === sel)) f.nades.forEach(n => {
       if (!n.target) return;
       const col = n.type === 'smoke' ? 0xcfcfcf : n.type === 'flash' ? 0xfff3a0 : 0xff6040;
       const mk = ringMesh(0.9, col, 0.3); mk.position.set(n.target.x, n.target.y + 0.12, n.target.z); planGfx.add(mk);
@@ -1144,25 +1208,148 @@ function buildBomb() {
 
 // ---- UI ----------------------------------------------------------------------------------
 const slotCell = name => { const s = slots.find(s => s.name === name); return s ? `${s.label} (${cellName(s.x, s.z)})` : '—'; };
-function fighterCard(f, i, live) {
-  const u = live ? units.find(u => u.id === f.id) : null;
-  if (f.side === 't') {
-    const st = u ? (!u.alive ? 'погиб' : u.target ? 'в бою' : u.blind > 0 ? 'ослеплён' : u.hidden ? 'затаился' : { move: 'бежит на позицию', hold: 'держит позицию', relocate: 'меняет позицию', retake: 'отбивает бомбу' }[u.mode] || '') : '';
-    return `<div class="card ${i === sel && !live ? 'sel' : ''} ${u && !u.alive ? 'dead' : ''}" data-f="${i}" style="border-left:4px solid ${f.color}">
-    <div class="top"><b>${esc(f.name)}</b>${live ? `<span class="meta">${u.kills} уб. · ${u.dmg} ур.</span>` : `<span class="money">$${cash(f)}</span>`}</div>
-    <div class="meta">${esc([W(f.primary || f.pistol).name, f.primary ? W(f.pistol).name : '', f.helmet ? 'броня+шлем' : f.armor ? 'броня' : ''].filter(Boolean).join(' · '))}${f.nades.length ? ' · ' + esc(f.nades.map(n => NADE(n.type).name.split(' ')[0]).join(', ')) : ''}</div>
-    <div class="meta">${f.slot ? `<span class="chip" style="background:#3f9a4a">позиция ${slotCell(u ? u.slot : f.slot)}</span>` : '<span class="chip" style="background:#7a6a55">нет позиции</span>'}${esc(styleName(f.style))}</div>
-    ${u ? `<div class="meta">${esc(st)}</div><div class="hp"><i style="width:${u.hp}%"></i></div>` : ''}</div>`;
+// ---- Plan screen: squad view, portraits on top, a fighter panel below, shop pop-up, map mode ----
+let panelOpen = false, shopTab = null; // shopTab: 'primary' | 'pistol' | 'nades' | 'gear' | null
+const PRIMARY_TABS = ['smg', 'rifle', 'sniper', 'heavy'];
+/** Original flat icons (our own drawings), filled with the text colour. */
+const ICON = {
+  pistol: '<svg viewBox="0 0 64 28"><path d="M8 6h34l3 3v5H30l-2 2-3 10h-9l4-12H8z"/></svg>',
+  smg: '<svg viewBox="0 0 64 28"><path d="M2 8h8l4 3h30l4-3h8v6H46l-4 2v10h-6v-10H28l-3 8h-7l3-8H14l-4 3H2z"/></svg>',
+  rifle: '<svg viewBox="0 0 64 28"><path d="M1 9l9-3h30l2-3h3v3h18v4H48l-5 3-4 0 2 11h-6l-3-11h-6l-3 7h-6l2-7H12l-11 4z"/></svg>',
+  sniper: '<svg viewBox="0 0 64 28"><path d="M20 2h18v5H20z"/><path d="M1 10l9-2h55v3H44l-3 3h-5l-3 8h-6l2-8H12l-11 4z"/></svg>',
+  shotgun: '<svg viewBox="0 0 64 28"><path d="M1 10l10-2h52v3H44v3H30v3h-7l-2 6h-6l2-9h-6L1 16z"/></svg>',
+  mg: '<svg viewBox="0 0 64 28"><path d="M1 9l10-3h42v2h10v3H50v4H40v9h-9v-9h-6l-3 6h-6l2-7H12L1 16z"/></svg>',
+  flash: '<svg viewBox="0 0 24 24"><rect x="7" y="6" width="10" height="16" rx="2"/><path d="M9 2h6v3H9z"/><path d="M15 3l5 3-1 2-5-2z"/></svg>',
+  smoke: '<svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="17" rx="3"/><path d="M9 1h6v3H9z"/><circle cx="12" cy="11" r="1.6" fill="#1a130c"/><circle cx="12" cy="16" r="1.6" fill="#1a130c"/></svg>',
+  he: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="7" ry="8"/><path d="M10 3h4v4h-4z"/><path d="M14 4l5 2-1 2-5-1z"/></svg>',
+  vest: '<svg viewBox="0 0 24 24"><path d="M7 2l3 3h4l3-3 4 3v15l-3 2H6l-3-2V5z"/></svg>',
+  helmet: '<svg viewBox="0 0 24 24"><path d="M3 15a9 9 0 0 1 18 0v2H3z"/><path d="M2 17h20v3H2z"/></svg>',
+  kit: '<svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 4h6v3H9z"/><path d="M11 10h2v3h3v2h-3v3h-2v-3H8v-2h3z" fill="#1a130c"/></svg>',
+  knife: '<svg viewBox="0 0 64 28"><path d="M4 14l30-8h8v6l-8 2z"/><path d="M42 9h18v5H42z"/></svg>',
+};
+const wIcon = w => ICON[w.cls === 'heavy' ? (w.pellets ? 'shotgun' : 'mg') : w.cls] || ICON.rifle;
+const armorIcon = f => f.helmet ? ICON.helmet : f.armor ? ICON.vest : ICON.vest;
+let portraits = {};
+/** A head-and-shoulders picture of each side's 3D fighter, drawn once on a small canvas of its own. */
+function makePortraits() {
+  for (const side of ['attack', 'defense']) {
+    try {
+      const c = document.createElement('canvas'); c.width = c.height = 160;
+      const r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
+      const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff1d8, 0x6b4a2a, 2)); const l = new THREE.DirectionalLight(0xffffff, 2.4); l.position.set(1, 3, 3); sc.add(l);
+      const m = makeModel(side); sc.add(m.wrap); play(m, 'idle', 0); m.mixer.update(0.6); m.wrap.updateMatrixWorld(true);
+      const cm = new THREE.PerspectiveCamera(30, 1, 0.05, 20); cm.position.set(0.35, 1.58, 1.25); cm.lookAt(0.02, 1.48, 0);
+      r.render(sc, cm); portraits[side] = c.toDataURL('image/png'); r.dispose(); r.forceContextLoss();
+    } catch (e) { portraits[side] = ''; }
   }
-  const zone = f.zone ? MAPDATA.zones.find(z => z.id === f.zone) : null;
-  const gear = [W(f.primary || f.pistol).name, f.primary ? W(f.pistol).name : '', f.helmet ? 'броня+шлем' : f.armor ? 'броня' : '', f.kit ? 'набор' : ''].filter(Boolean).join(' · ');
-  const nades = f.nades.map(n => NADE(n.type).name.split(' ')[0]).join(', ');
-  const st = u ? (!u.alive ? 'погиб' : u.defusing ? 'разминирует' : u.target ? 'в бою' : u.blind > 0 ? 'ослеплён' : u.checking ? 'проверяет ' + cellName(...(s => [s.x, s.z])(slots.find(s => s.name === u.checking))) : u.mode === 'route' ? 'идёт: ' + (zone ? zone.name : '') : u.mode === 'hunt' ? 'зачищает' : u.mode === 'tobomb' ? 'к бомбе' : 'на месте') : '';
-  return `<div class="card ${i === sel && !live ? 'sel' : ''} ${u && !u.alive ? 'dead' : ''}" data-f="${i}" style="border-left:4px solid ${f.color}">
-    <div class="top"><b>${esc(f.name)}</b>${live ? `<span class="meta">${u.kills} уб. · ${u.dmg} ур.</span>` : `<span class="money">$${cash(f)}</span>`}</div>
-    <div class="meta">${esc(gear)}${nades ? ' · ' + esc(nades) : ''}</div>
-    <div class="meta">${zone ? `<span class="chip" style="background:${zone.color}">${esc(zone.name)}</span>` : '<span class="chip" style="background:#7a6a55">нет зоны</span>'}${f.move === 'run' ? 'бег' : 'шаг'} · ${f.check ? 'проверка нычек' : 'без проверки'} · ${f.task === 'kill' ? 'убийство' : 'дефьюз'}</div>
-    ${u ? `<div class="meta">${esc(st)}</div><div class="hp"><i style="width:${u.hp}%"></i></div>` : ''}</div>`;
+}
+const portrait = f => portraits[f.side === 'ct' ? 'attack' : 'defense'] || '';
+/** One portrait on the top row: money (plan) or health (round), frags, armour and the weapon in hand. */
+function avatar(f, i, live) {
+  const u = live ? units.find(u => u.id === f.id) : null, w = W(f.primary || f.pistol), dead = u && !u.alive;
+  return `<button class="ava ${i === sel && panelOpen && !live ? 'sel' : ''} ${dead ? 'dead' : ''}" data-pick="${i}" style="--c:${f.color}" aria-label="${esc(f.name)}">
+    <span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span>
+    <span class="nm">${esc(f.name)}</span>
+    <span class="st">${live ? `<i class="hpb"><i style="width:${u.hp}%"></i></i>` : `<b class="money">$${cash(f)}</b>`}</span>
+    <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${f.armor ? '' : 'off'}" title="${f.helmet ? 'броня и шлем' : f.armor ? 'броня' : 'без брони'}">${armorIcon(f)}</span></span>
+    <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span></button>`;
+}
+/** The fighter panel along the bottom: portrait, weapon, grenade and armour slots, then one equal column per order. */
+function fighterPanel() {
+  const f = state.fighters[sel], i = sel, ct = f.side === 'ct', inMap = planStep === 'map';
+  const pw = f.primary ? W(f.primary) : null, sw = W(f.pistol);
+  const slot = (tab, inner, cls = '') => `<button class="slot ${cls}" data-shop="${tab}" aria-pressed="${shopTab === tab}">${inner}</button>`;
+  const nadeSlots = [0, 1, 2, 3].map(k => { const n = f.nades[k];
+    if (!n) return `<button class="slot nade empty" data-shop="nades" aria-pressed="${shopTab === 'nades'}">+</button>`;
+    return inMap ? `<button class="slot nade ${n.target ? 'aimed' : ''}" data-aim="${i}:${k}" aria-pressed="${aimNade === n}" title="${esc(NADE(n.type).name)}"><span class="ic">${ICON[n.type]}</span><small>${n.target ? cellName(n.target.x, n.target.z) : 'цель?'}</small></button>`
+      : `<button class="slot nade" data-shop="nades" aria-pressed="${shopTab === 'nades'}" title="${esc(NADE(n.type).name)}"><span class="ic">${ICON[n.type]}</span><small>${n.target ? cellName(n.target.x, n.target.z) : esc(NADE(n.type).name.split(' ')[0])}</small></button>`; }).join('');
+  const opt = (k, v, n, on) => `<button data-set="${i}:${k}:${v}" aria-pressed="${on}">${n}</button>`;
+  const cols = ct ? [
+    ['Зона', MAPDATA.zones.map(z => `<button data-set="${i}:zone:${z.id}" aria-pressed="${f.zone === z.id}" style="--zc:${z.color}" class="zb">${z.name}</button>`).join('')],
+    ['Движение', opt('move', 'run', 'Бег', f.move === 'run') + opt('move', 'walk', 'Шаг', f.move === 'walk')],
+    ['Нычки', opt('check', '1', 'Проверять', f.check) + opt('check', '0', 'Не проверять', !f.check)],
+    ['Задание', opt('task', 'kill', 'Убийство', f.task === 'kill') + opt('task', 'defuse', 'Дефьюз', f.task === 'defuse')],
+  ] : [
+    ['Позиция', `<div class="pos">${f.slot ? esc(slotCell(f.slot)) : 'не выбрана'}</div><button data-mapmode="1" aria-pressed="${inMap}">${inMap ? 'Нажмите круг' : 'На карте'}</button>`],
+    ['Стиль', T_STYLES.map(([id, n, d]) => `<button data-set="${i}:style:${id}" aria-pressed="${f.style === id}" title="${esc(d)}">${n}</button>`).join('')],
+  ];
+  return `<div id="fpanel" style="--c:${f.color}">
+    <div class="col me"><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span><b>${esc(f.name)}</b><span class="money">$${cash(f)}</span></div>
+    <div class="col"><h4>Оружие</h4>${slot('primary', pw ? `<span class="ic w">${wIcon(pw)}</span><small>${esc(pw.name)}</small>` : `<span class="ic w off">${ICON.rifle}</span><small>Основное: купить</small>`, pw ? '' : 'empty')}${slot('pistol', `<span class="ic w">${wIcon(sw)}</span><small>${esc(sw.name)}</small>`)}</div>
+    <div class="col"><h4>Гранаты</h4><div class="ng">${nadeSlots}</div></div>
+    <div class="col"><h4>Броня</h4>${slot('gear', `<span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span><small>${f.helmet ? 'Броня + шлем' : f.armor ? 'Бронежилет' : 'Без брони'}</small>`, f.armor ? '' : 'empty')}${ct ? slot('gear', `<span class="ic a ${f.kit ? '' : 'off'}">${ICON.kit}</span><small>${f.kit ? 'Набор сапёра' : 'Без набора'}</small>`, f.kit ? '' : 'empty') : ''}</div>
+    ${cols.map(([h, body]) => `<div class="col opts"><h4>${h}</h4>${body}</div>`).join('')}
+    <button class="x" data-closepanel aria-label="Закрыть">✕</button></div>`;
+}
+/** The shop above the fighter panel, opened from a slot. */
+function shopHTML() {
+  const f = state.fighters[sel];
+  if (!PRIMARY_TABS.includes(buyTab) && shopTab === 'primary') buyTab = 'rifle';
+  const tabs = shopTab === 'primary' ? PRIMARY_TABS.map(k => `<button data-tab="${k}" aria-pressed="${buyTab === k}">${CLS_NAME[k]}</button>`).join('') : '';
+  const cls = shopTab === 'pistol' ? 'pistol' : buyTab;
+  let h = `<div class="shead"><b>${{ primary: 'Основное оружие', pistol: 'Пистолеты', nades: 'Гранаты', gear: 'Снаряжение' }[shopTab]} · ${esc(f.name)} · <span class="money">$${cash(f)}</span></b><button class="x" data-shop="${shopTab}" aria-label="Закрыть">✕</button></div>${tabs ? `<div class="tabs">${tabs}</div>` : ''}<div class="sgrid">`;
+  if (shopTab === 'gear') h += ARMORY.gear.filter(g => g.id !== 'kit' || f.side === 'ct').map(g => { const own = g.id === 'kevlar' ? f.armor > 0 : g.id === 'helmet' ? f.helmet : f.kit; const pr = g.id === 'helmet' && f.armor && !f.helmet ? g.upgrade : g.price;
+    return `<button class="item ${own ? 'owned' : ''}" data-buy="gear:${g.id}" ${own || canBuy(f, 'gear', g.id) ? '' : 'disabled'}><span class="ic a">${g.id === 'helmet' ? ICON.helmet : g.id === 'kit' ? ICON.kit : ICON.vest}</span><span>${g.name}${own ? ' ✓' : ''}</span><span class="pr">${own ? 'продать' : '$' + pr}</span></button>`; }).join('');
+  else if (shopTab === 'nades') h += ARMORY.grenades.map(g => { const have = f.nades.filter(n => n.type === g.id).length;
+    return `<button class="item ${have ? 'owned' : ''}" data-buy="nade:${g.id}" ${canBuy(f, 'nade', g.id) ? '' : 'disabled'}><span class="ic">${ICON[g.id]}</span><span>${g.name}${have ? ' ×' + have : ''}</span><span class="pr">$${g.price}</span><small>бросок до ${tune[g.rangeKey] * CELL_M} м · можно ${g.max}</small></button>` + (have ? `<button class="item sell" data-sell="nade:${g.id}"><span></span><span>Продать: ${g.name}</span><span class="pr">+$${g.price}</span></button>` : ''); }).join('');
+  else h += ARMORY.weapons.filter(w => w.cls === cls && (w.side === 'both' || w.side === f.side)).map(w => { const own = f.pistol === w.id || f.primary === w.id;
+    return `<button class="item ${own ? 'owned' : ''}" data-buy="weapon:${w.id}" ${own || canBuy(f, 'weapon', w.id) ? '' : 'disabled'}><span class="ic w">${wIcon(w)}</span><span>${w.name}${own ? ' ✓' : ''}</span><span class="pr">${w.starter ? (own ? 'есть' : 'бесплатно') : own ? 'продать' : '$' + w.price}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · броня ${Math.round(w.pen * 100)}% · ${w.rpm}/мин</small></button>`; }).join('');
+  return h + '</div>';
+}
+/** Fill in what the player left open before the start: a zone or a spot for each fighter. */
+function fillMissing() {
+  const zs = ['long', 'short', 'mid'], spots = ['Slot_05', 'Slot_02', 'Slot_06', 'Slot_10', 'Slot_27', 'Slot_04', 'Slot_01'];
+  state.fighters.forEach((f, i) => { if (placed(f)) return;
+    if (f.side === 'ct') f.zone = zs[i % 3]; else f.slot = spots.find(s => !state.fighters.some(g => g.slot === s)); });
+}
+/** The squad view: the camera close on the spawn (attack) or over the plant (defence), fighters in sight. */
+function frameSquad() {
+  const pts = startPts(state.side), m = document.body.classList.contains('m');
+  if (state.side === 't') { const H = m ? fitDist(40, 44) : 34; controls.target.set(bomb.x - 2, bomb.y, bomb.z + 4); cam.position.set(bomb.x - 2, bomb.y + H, bomb.z + 4 + H * 0.75); return; }
+  const c = pts.reduce((a, p) => ({ x: a.x + p.x / 5, y: a.y + p.y / 5, z: a.z + p.z / 5 }), { x: 0, y: 0, z: 0 });
+  const r = openRect(), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * r.width / innerWidth, d = Math.min(60, Math.max(9, 12 / t));
+  controls.target.set(c.x, c.y + 1, c.z); cam.position.set(c.x + d * 0.1, c.y + 1 + d * 0.62, c.z + d * 0.78);
+}
+/** Close up (squad view) the big name tags and the spawn label hide: the portraits carry the names. */
+function squadLook(on) {
+  if (spawnLab) spawnLab.visible = !on;
+  for (const u of units) u.view.label.sp.visible = !on;
+  for (const z of MAPDATA.zones) zoneMeshes[z.id].label.visible = !on && state.side === 'ct';
+}
+// selected fighter: blue flame licking up the body and a glowing silhouette
+const flameTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 92, 2, 32, 80, 46); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(150,225,255,.9)'); g.addColorStop(0.6, 'rgba(40,120,255,.45)'); g.addColorStop(1, 'rgba(0,40,255,0)');
+  x.fillStyle = g; x.beginPath(); x.moveTo(32, 2); x.bezierCurveTo(58, 50, 62, 100, 32, 126); x.bezierCurveTo(2, 100, 6, 50, 32, 2); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const flame = new THREE.Group(); flame.visible = false;
+const FLAMES = Array.from({ length: 42 }, (_, k) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0x6fd0ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+  s.userData = { a: k * 2.399, ph: (k * 0.618) % 1, sp: 0.7 + (k % 5) * 0.12 }; s.renderOrder = 7; flame.add(s); return s; });
+const fireLight = new THREE.PointLight(0x4fb8ff, 0, 6, 1.6); scene3.add(fireLight); // always in the scene: lights coming and going would recompile every material
+const glowMat = new THREE.MeshBasicMaterial({ color: 0x55d6ff, transparent: true, opacity: 0.7, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
+glowMat.onBeforeCompile = sh => { sh.uniforms.glowW = { value: 0 }; glowMat.userData.sh = sh; sh.vertexShader = 'uniform float glowW;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * glowW;'); };
+/** A back-face shell around a fighter's skinned meshes, bound to the same skeleton, so it moves with the body. */
+function addGlow(u) {
+  if (u.view.glow) return u.view.glow;
+  const k = models[u.side === 'ct' ? 'attack' : 'defense'].k, list = [];
+  u.view.body.traverse(n => { if (!n.isSkinnedMesh) return; const g = new THREE.SkinnedMesh(n.geometry, glowMat); g.bind(n.skeleton, n.bindMatrix); g.position.copy(n.position); g.quaternion.copy(n.quaternion); g.scale.copy(n.scale); g.frustumCulled = false; g.renderOrder = 4; list.push([n.parent, g]); });
+  for (const [p, g] of list) p.add(g);
+  glowMat.userData.w = 0.035 / k; u.view.glow = list.map(l => l[1]); return u.view.glow;
+}
+let fireT = 0;
+/** Put the flame on the selected fighter (planning only) and move its tongues. */
+function updateFire(dt) {
+  const u = state && state.phase === 'plan' && panelOpen ? units[sel] : null;
+  for (const v of units) if (v.view.glow) v.view.glow.forEach(g => g.visible = v === u);
+  if (!u) { flame.visible = false; fireLight.intensity = 0; return; }
+  addGlow(u).forEach(g => g.visible = true);
+  if (glowMat.userData.sh) glowMat.userData.sh.uniforms.glowW.value = glowMat.userData.w * (1 + 0.25 * Math.sin(fireT * 7));
+  if (flame.parent !== u.view.wrap) u.view.wrap.add(flame);
+  flame.visible = true; fireT += dt;
+  for (const s of FLAMES) { const d = s.userData, p = (d.ph + fireT * d.sp) % 1, r = 0.42 * (1 - p * 0.55), a = d.a + fireT * 1.3;
+    s.position.set(Math.cos(a) * r, 0.1 + p * 2.1, Math.sin(a) * r); const sc = (1 - p) * 0.75 + 0.15; s.scale.set(sc * 0.55, sc, 1);
+    s.material.opacity = Math.sin(p * Math.PI) * 0.75; s.material.color.setHSL(0.55 + p * 0.07, 1, 0.75 - p * 0.3); }
+  fireLight.intensity = 5 + Math.sin(fireT * 11) * 1.5; fireLight.position.set(u.view.wrap.position.x, u.view.wrap.position.y + 1, u.view.wrap.position.z);
 }
 // ---- Phone layout: body.m on a narrow or short screen; the side panels become one sheet at a time ----
 const PHONE = matchMedia('(max-width:760px), (max-height:520px)');
@@ -1171,75 +1358,33 @@ let sheet = 'none', sheetFor = '';
 function layoutMode() { document.body.classList.toggle('m', PHONE.matches); applySheet(); }
 function applySheet() { const b = document.body.classList; b.toggle('sheet-left', sheet === 'left'); b.toggle('sheet-right', sheet === 'right'); applyView(); }
 /** Which panel the phone opens by itself on a step: the shop and orders show, zones and the live round leave the map clear. */
-const SHEET_FOR = { buy: 'right', zones: 'none', orders: 'right', nades: 'right', live: 'none' };
 function buildUI() {
   $('#ui').hidden = false;
   const live = state.phase !== 'plan';
-  const key = live ? 'live' : planStep; if (key !== sheetFor) { sheetFor = key; sheet = SHEET_FOR[key]; }
+  document.body.classList.toggle('planning', !live);
+  const key = live ? 'live' : 'plan'; if (key !== sheetFor) { sheetFor = key; sheet = 'none'; }
   applySheet();
-  const stepName = live ? 'Раунд' : (planSteps().find(s => s[0] === planStep) || [, 'План'])[1].replace(/^\d+\s*/, '');
-  $('#mtabs').innerHTML = [['left', live ? 'Отряды' : 'Бойцы'], ['right', stepName], ['none', 'Карта']].map(([k, n]) => `<button data-sheet="${k}" aria-pressed="${sheet === k}">${esc(n)}</button>`).join('');
-  $('#steps').innerHTML = live ? `<span class="meta">Раунд ${state.round + 1} · зерно ${state.seedUsed + state.round}</span>` : planSteps().map(([k, n]) => `<button data-step="${k}" aria-pressed="${planStep === k}" class="${stepDone(k) ? 'done' : ''}">${n}</button>`).join('');
+  $('#mtabs').innerHTML = live ? [['right', 'Раунд'], ['none', 'Карта']].map(([k, n]) => `<button data-sheet="${k}" aria-pressed="${sheet === k}">${esc(n)}</button>`).join('') : '';
+  $('#steps').innerHTML = live ? `<span class="meta">Раунд ${state.round + 1} · зерно ${state.seedUsed + state.round}</span>` : '';
+  $('#avatars').innerHTML = state.fighters.map((f, i) => avatar(f, i, live)).join('');
+  const opts = [800, 1500, 2500, 4750, 16000];
+  $('#topbtns').innerHTML = live ? '' : `<select id="money" aria-label="Деньги на старте">${opts.map(m => `<option value="${m}" ${tune.start_money === m ? 'selected' : ''}>$${m}</option>`).join('')}</select><button id="auto" title="Заполнить план автоматически">Авто</button><button class="big map" data-mapmode aria-pressed="${planStep === 'map'}">${planStep === 'map' ? 'Отряд' : 'Карта'}</button><button class="big go" id="start">Старт</button>`;
   const me = state.side, foe = me === 'ct' ? 't' : 'ct';
-  $('#left').innerHTML = `<h2>${live ? SIDE_NAME[me] + ' (вы)' : 'Отряд ' + (me === 'ct' ? 'атаки' : 'защиты')}</h2>` + state.fighters.map((f, i) => fighterCard(f, i, live)).join('') +
-    (live ? `<h2>${SIDE_NAME[foe]} (бот)</h2>` + units.filter(u => u.side === foe).map(t => `<div class="card ${t.alive ? '' : 'dead'}" style="border-left:4px solid var(--${foe === 't' ? 'orange' : 'blue'})"><div class="top"><b>${esc(t.name)}</b><span class="meta">${!t.alive ? 'погиб' : t.seen ? 'виден: ' + cellName(t.x, t.z) : t.seenAt ? 'был в ' + cellName(t.seenAt.x, t.seenAt.z) : 'не замечен'}</span></div>${t.seenAt || !t.alive ? `<div class="meta">${esc(weaponOf(t).name)}</div><div class="hp"><i style="width:${t.hp}%"></i></div>` : ''}</div>`).join('') : '');
-  $('#right').innerHTML = live ? liveRight() : planRight();
+  $('#left').innerHTML = '';
+  $('#right').innerHTML = live ? liveRight() + `<h2>${SIDE_NAME[foe]} (бот)</h2>` + units.filter(u => u.side === foe).map(t => `<div class="card ${t.alive ? '' : 'dead'}" style="border-left:4px solid var(--${foe === 't' ? 'orange' : 'blue'})"><div class="top"><b>${esc(t.name)}</b><span class="meta">${!t.alive ? 'погиб' : t.seen ? 'виден: ' + cellName(t.x, t.z) : t.seenAt ? 'был в ' + cellName(t.seenAt.x, t.seenAt.z) : 'не замечен'}</span></div>${t.seenAt || !t.alive ? `<div class="meta">${esc(weaponOf(t).name)}</div><div class="hp"><i style="width:${t.hp}%"></i></div>` : ''}</div>`).join('') : '';
   $('#foot').innerHTML = live ? `<button data-cam aria-pressed="${follow}">Камера за бойцами</button><button data-overview>Вся карта</button><button data-speed="0" aria-pressed="${simSpeed === 0}">Пауза</button><button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button><button data-speed="4" aria-pressed="${simSpeed === 4}">×4</button>`
-    : `<button id="auto">Заполнить план автоматически</button><button class="go" id="start" ${readyToStart() ? '' : 'disabled'}>Начать раунд</button>`;
+    : panelOpen ? fighterPanel() : '';
+  const sh = $('#shop'); sh.hidden = live || !panelOpen || !shopTab; sh.innerHTML = sh.hidden ? '' : shopHTML();
   setHint(); applyView();
 }
 const placed = f => f.side === 't' ? !!f.slot : !!f.zone;
-const stepDone = k => k === 'buy' ? state.fighters.every(f => spent(f) > 0) : k === 'zones' ? state.fighters.every(placed) : k === 'orders' ? true : state.fighters.every(f => f.nades.every(n => n.target));
-const readyToStart = () => state.fighters.every(placed);
 function setHint() {
   const h = $('#hint'); if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: палец — сдвиг, щипок — приближение, «Камера за бойцами» внизу вернёт слежение' : 'Камера свободна: правая кнопка или WASD — сдвиг, колесо — приближение, Пробел — вся карта'; return; }
-  const f = state.fighters[sel];
-  h.textContent = planStep === 'buy' ? `Закуп: ${f.name}. Купите снаряжение справа, затем выберите следующего бойца слева.`
-    : planStep === 'zones' && state.side === 't' ? `Перетащите бойца (карточку или фигурку на пленте) на зелёный круг: это его позиция. Или кликните по кругу, чтобы поставить туда ${f.name}. Боец сразу встаёт на позицию.`
-    : planStep === 'orders' && state.side === 't' ? 'Для каждого бойца выберите стиль: Крыса, Убийство, Чейндж или Стей.'
-    : planStep === 'nades' && state.side === 't' && !aimNade ? 'Выберите гранату справа и кликните по карте. Защитник бросит её, когда враг подойдёт к цели ближе ' + tune.t_nade_trigger + ' м, если цель в пределах доброса от его позиции.'
-    : planStep === 'zones' ? 'Перетащите бойца (карточку слева или фигурку на спавне) на одну из цветных зон у спавна: Мид, Шорт или Лонг. Зона задаёт, куда он пойдёт.'
-    : planStep === 'orders' ? 'Для каждого бойца выберите стиль (бег или шаг, проверка нычек) и задание.'
-    : aimNade ? `Кликните по карте, куда ${f.name} бросит: ${NADE(aimNade.type).name}. Бросок, как только боец войдёт в круг доброса.` : 'Выберите гранату бойца справа, затем кликните по карте в точку броска.';
-  if (TOUCH && planStep === 'zones') h.textContent = state.side === 't' ? `Нажмите зелёный круг на карте: туда встанет ${f.name}, затем следующий боец. Выбрать другого — карточка во вкладке «Бойцы» или фигурка на пленте.`
-    : `Нажмите цветную зону у спавна (Мид, Шорт или Лонг): туда пойдёт ${f.name}, затем следующий боец. Фигурку можно и перетащить пальцем.`;
-  if (document.body.classList.contains('m')) h.textContent = h.textContent.replace(/кликните/g, 'нажмите').replace(/Кликните/g, 'Нажмите').replace(/справа/g, 'в панели').replace(/слева/g, 'во вкладке «Бойцы»');
-}
-function planRight() {
-  const f = state.fighters[sel];
-  if (planStep === 'buy') {
-    const opts = [800, 1500, 2500, 4750, 16000];
-    let h = `<h2>Закуп · ${esc(f.name)} · <span style="color:var(--good)">$${cash(f)}</span></h2>
-      <div class="row"><span class="meta">Деньги на старте</span>${opts.map(m => `<button data-money="${m}" aria-pressed="${tune.start_money === m}">$${m}</button>`).join('')}</div>
-      <div class="tabs">${Object.entries(CLS_NAME).map(([k, n]) => `<button data-tab="${k}" aria-pressed="${buyTab === k}">${n}</button>`).join('')}<button data-tab="gear" aria-pressed="${buyTab === 'gear'}">Снаряжение</button><button data-tab="nades" aria-pressed="${buyTab === 'nades'}">Гранаты</button></div>`;
-    if (buyTab === 'gear') h += ARMORY.gear.map(g => { const own = g.id === 'kevlar' ? f.armor > 0 : g.id === 'helmet' ? f.helmet : f.kit; const pr = g.id === 'helmet' && f.armor && !f.helmet ? g.upgrade : g.price;
-      return `<button class="item ${own ? 'owned' : ''}" data-buy="gear:${g.id}" ${own || canBuy(f, 'gear', g.id) ? '' : 'disabled'}><span>${g.name}${own ? ' ✓ (продать)' : ''}</span><span class="pr">$${pr}</span><small>Снижает урон по телу${g.id === 'helmet' ? ' и голове' : ''}</small></button>`; }).join('');
-    else if (buyTab === 'nades') h += `<p class="meta">Максимум ${ARMORY.max_grenades}: две флешки, один дым, одна HE. У бойца: ${f.nades.length}.</p>` + ARMORY.grenades.map(g => { const have = f.nades.filter(n => n.type === g.id).length;
-      return `<button class="item ${have ? 'owned' : ''}" data-buy="nade:${g.id}" ${canBuy(f, 'nade', g.id) ? '' : 'disabled'}><span>${g.name} ${have ? '×' + have : ''}</span><span class="pr">$${g.price}</span><small>Бросок с ${tune[g.rangeKey]} клеток (${tune[g.rangeKey] * CELL_M} м)</small></button>` +
-        (have ? `<button data-sell="nade:${g.id}" style="margin:0 0 6px">Продать одну</button>` : ''); }).join('');
-    else h += ARMORY.weapons.filter(w => w.cls === buyTab && (w.side === 'both' || w.side === f.side)).map(w => { const own = f.pistol === w.id || f.primary === w.id;
-      return `<button class="item ${own ? 'owned' : ''}" data-buy="weapon:${w.id}" ${own || canBuy(f, 'weapon', w.id) ? '' : 'disabled'}><span>${w.name}${own ? (w.starter ? ' ✓ (стартовый)' : ' ✓ (продать)') : ''}</span><span class="pr">${w.starter ? 'есть' : '$' + w.price}</span>
-        <small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · бронебойность ${Math.round(w.pen * 100)}% · ${w.rpm} выстр/мин · скорость ${w.speed}</small></button>`; }).join('');
-    return h + `<div class="row" style="margin-top:8px"><button data-next>Следующий боец →</button></div>`;
-  }
-  if (state.side === 't' && planStep === 'zones') return `<h2>Позиции</h2><p class="meta">Зелёные круги на карте: места, где можно сидеть. На одной позиции один боец. Бомба лежит на красном пленте. Раунд начинается с бойцами уже на позициях.</p>` + state.fighters.map((f, i) => `<div class="card ${i === sel ? 'sel' : ''}" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b><div class="meta">${f.slot ? 'позиция ' + slotCell(f.slot) + ' · ' + eta(f, i) : 'не поставлен'}</div></div>`).join('');
-  if (state.side === 't' && planStep === 'orders') return `<h2>Стиль</h2>` + state.fighters.map((f, i) => `<div class="card" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b> <span class="meta">${f.slot ? 'позиция ' + slotCell(f.slot) : ''}</span>
-      <div class="row">${T_STYLES.map(([id, n]) => `<button data-set="${i}:style:${id}" aria-pressed="${f.style === id}">${n}</button>`).join('')}</div></div>`).join('')
-    + T_STYLES.map(([, n, d]) => `<p class="meta"><b>${n}:</b> ${d}</p>`).join('')
-    + `<p class="meta">Сидящий стреляет точнее стоящего, стоящий точнее идущего, идущий точнее бегущего. По бегущему попасть труднее всего, потом по идущему.</p>`;
-  if (planStep === 'zones') return `<h2>Зоны</h2>` + MAPDATA.zones.map(z => `<div class="card" style="border-left:4px solid ${z.color}"><b>${z.name}</b><div class="meta">${z.note}</div><div class="meta">Бойцы: ${state.fighters.filter(f => f.zone === z.id).map(f => esc(f.name)).join(', ') || '—'}</div></div>`).join('')
-    + `<p class="meta">Длина маршрутов: ${state.fighters.map((f, i) => f.zone ? `${f.name} ${Math.round(pathLen(fighterRoute(i)))} м` : '').filter(Boolean).join(', ') || '—'}</p>`;
-  if (planStep === 'orders') return `<h2>Стиль и задание</h2>` + state.fighters.map((f, i) => `<div class="card" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b>
-      <div class="row"><button data-set="${i}:move:run" aria-pressed="${f.move === 'run'}">Бег</button><button data-set="${i}:move:walk" aria-pressed="${f.move === 'walk'}">Шаг</button></div>
-      <div class="row"><button data-set="${i}:check:1" aria-pressed="${f.check}">Проверять нычки</button><button data-set="${i}:check:0" aria-pressed="${!f.check}">Без проверки</button></div>
-      <div class="row"><button data-set="${i}:task:kill" aria-pressed="${f.task === 'kill'}">Убийство</button><button data-set="${i}:task:defuse" aria-pressed="${f.task === 'defuse'}">Дефьюз</button></div>
-      <div class="meta">${eta(f, i)}</div></div>`).join('')
-    + `<p class="meta">Бег быстрее, но защитники слышат бегущего ближе ${tune.hear_run_range} м и стреляют первыми. Проверка нычек медленнее, зато боец заранее целится в укрытия. Убийство: дойдя до точки, не садится на бомбу, а зачищает нычки и добивает защитников; разминирует, только если время на исходе. Если все защитники убиты, раунд выигран сразу. Дефьюз: идёт прямо к бомбе и сразу разминирует (${tune.defuse_time} с), во время дефьюза не стреляет.</p>`;
-  // grenades
-  return `<h2>Гранаты</h2>` + state.fighters.map((f, i) => `<div class="card ${i === sel ? 'sel' : ''}" style="border-left:4px solid ${f.color}" data-f="${i}"><b>${esc(f.name)}</b>
-      ${f.nades.length ? f.nades.map((n, k) => `<div class="row"><button data-aim="${i}:${k}" aria-pressed="${aimNade === n}">${NADE(n.type).name}</button><span class="meta">${n.target ? 'в ' + cellName(n.target.x, n.target.z) : 'цель не задана'}</span>${n.target ? `<button data-unaim="${i}:${k}">✕</button>` : ''}</div>`).join('') : '<div class="meta">Гранат нет</div>'}</div>`).join('')
-    + (state.side === 't' ? `<p class="meta">Дым летит на ${tune.smoke_range_cells} клеток, HE и флешка на ${tune.he_range_cells}, считая от позиции бойца. Защитник бросает, когда враг подходит к цели ближе ${tune.t_nade_trigger} м.</p>` : '')
-    + `<p class="meta" ${state.side === 't' ? 'hidden' : ''}>Дым летит на ${tune.smoke_range_cells} клеток, HE и флешка на ${tune.he_range_cells}. Боец бросает гранату в тот момент, когда входит в круг доброса вокруг цели. Если маршрут не заходит в круг, граната не будет брошена.</p>`;
+  const f = state.fighters[sel], ct = state.side === 'ct', tap = TOUCH ? 'Нажмите' : 'Кликните';
+  h.textContent = !panelOpen ? `${tap} по бойцу или его аватарке вверху, чтобы открыть панель бойца. «Карта» — гранаты${ct ? ' и зоны' : ' и позиции'} на карте, «Старт» — бой.`
+    : aimNade ? `${tap} по карте, куда ${f.name} бросит: ${NADE(aimNade.type).name}. ${ct ? 'Бросок, как только боец войдёт в круг доброса.' : 'Бросок, когда враг подойдёт к цели ближе ' + tune.t_nade_trigger + ' м.'}`
+    : planStep === 'map' ? (ct ? `Карта: ${tap.toLowerCase()} гранату в панели снизу, затем точку на карте. Бойца можно перетащить на цветную зону.` : `Карта: ${tap.toLowerCase()} зелёный круг, туда встанет ${f.name}. Гранату — в панели снизу, затем точку на карте.`)
+    : `${f.name}: ячейки оружия, гранат и брони открывают магазин, справа приказы. Гранаты нацеливаются на «Карте».`;
 }
 function eta(f, i) {
   const p = fighterRoute(i); if (!p) return f.side === 't' ? 'Сначала задайте позицию' : 'Сначала задайте зону';
@@ -1274,6 +1419,10 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button, .card'); if (!b) return;
   const d = b.dataset;
   if (d.sheet) { sheet = d.sheet === sheet && d.sheet !== 'none' ? 'none' : d.sheet; }
+  else if (d.pick !== undefined) { if (state.phase !== 'plan') return; const i = +d.pick; if (sel === i && panelOpen) { panelOpen = false; shopTab = null; } else { sel = i; panelOpen = true; } aimNade = null; }
+  else if (d.shop) { shopTab = shopTab === d.shop ? null : d.shop; if (d.shop === 'primary' && !PRIMARY_TABS.includes(buyTab)) buyTab = 'rifle'; }
+  else if ('closepanel' in d) { panelOpen = false; shopTab = null; aimNade = null; }
+  else if ('mapmode' in d) { const toMap = d.mapmode === '1' || planStep !== 'map'; planStep = toMap ? 'map' : 'squad'; aimNade = null; shopTab = null; slotGfx.visible = state.side === 't'; toMap ? frameMap() : frameSquad(); squadLook(!toMap); }
   else if (d.step) { planStep = d.step; aimNade = null; }
   else if (d.money) { CONFIG.start_money.value = +d.money; state.fighters = state.fighters.map((f, i) => Object.assign(newFighter(i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); }
   else if (d.tab) buyTab = d.tab;
@@ -1283,13 +1432,13 @@ document.addEventListener('click', e => {
   else if (d.sell) { const [k, id] = d.sell.split(':'); sell(state.fighters[sel], k, id); }
   else if ('next' in d) sel = (sel + 1) % 5;
   else if (d.set) { const [i, k, v] = d.set.split(':'), f = state.fighters[+i]; f[k] = k === 'check' ? v === '1' : v; if (k === 'style') sel = +i; }
-  else if (d.aim) { const [i, k] = d.aim.split(':').map(Number); sel = i; const n = state.fighters[i].nades[k]; aimNade = aimNade === n ? null : n; }
+  else if (d.aim) { const [i, k] = d.aim.split(':').map(Number); sel = i; shopTab = null; const n = state.fighters[i].nades[k]; aimNade = aimNade === n ? null : n; }
   else if (d.unaim) { const [i, k] = d.unaim.split(':').map(Number); state.fighters[i].nades[k].target = null; }
   else if (d.speed) simSpeed = +d.speed;
   else if ('cam' in d) follow = !follow;
   else if ('overview' in d) { follow = false; frameMap(); }
-  else if (b.id === 'auto') { state.fighters = state.fighters.map((f, i) => newFighter(i)); autoPlan(); }
-  else if (b.id === 'start') { if (readyToStart()) goPlay(); }
+  else if (b.id === 'auto') { state.fighters = state.fighters.map((f, i) => newFighter(i)); autoPlan(); for (const k in routeCache) delete routeCache[k]; }
+  else if (b.id === 'start') goPlay();
   else if (b.id === 'again') { $('#overlay').hidden = true; state.round++; goPlay(); }
   else if (b.id === 'replan') { $('#overlay').hidden = true; state.round++; goPlan(); }
   else if (b.id === 'newplan') { $('#overlay').hidden = true; const r = state.round + 1; reset(); state.round = r; goPlan(); }
@@ -1298,6 +1447,8 @@ document.addEventListener('click', e => {
   else return;
   if (state.phase === 'plan') { drawPlan(); buildUI(); } else if (scene === 'play') buildUI();
 });
+document.addEventListener('change', e => { if (e.target.id !== 'money') return; CONFIG.start_money.value = +e.target.value;
+  state.fighters = state.fighters.map((f, i) => Object.assign(newFighter(i), { zone: f.zone, move: f.move, check: f.check, task: f.task, slot: f.slot, style: f.style })); drawPlan(); buildUI(); });
 
 // drag a fighter onto a zone, click the map to aim a grenade
 const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
@@ -1330,11 +1481,8 @@ function putOnSlot(i, s) {
 }
 addEventListener('pointerdown', e => {
   if (state.phase !== 'plan' || scene !== 'plan') return;
-  const card = e.target.closest && e.target.closest('#left .card');
-  // a finger on a card only selects it (so the list scrolls); a tap on the map then places it
-  if (card && planStep === 'zones' && e.pointerType !== 'touch') { sel = +card.dataset.f; startDrag(sel, e); e.preventDefault(); return; }
   if (e.target === canvas && e.button === 0) {
-    if (planStep === 'zones') { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); startDrag(sel, e); return; } }
+    if (planStep === 'map' && !aimNade) { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); panelOpen = true; startDrag(sel, e); return; } }
     downAt = { x: e.clientX, y: e.clientY };
   }
 });
@@ -1348,27 +1496,29 @@ addEventListener('pointerup', e => {
     drag = null; drawPlan(); buildUI(); return;
   }
   if (downAt && e.target === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) {
-    if (planStep === 'nades' && aimNade) {
+    if (aimNade) {
       const h = pick(e, floorMeshes);
       if (h) { aimNade.target = { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z }; const f = state.fighters[sel]; aimNade = f.nades.find(n => !n.target) || null; tone(600, 0.06, 'triangle', 0.12); drawPlan(); buildUI(); }
-    } else { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); drawPlan(); buildUI(); }
-      else if (state.side === 't' && planStep === 'zones') { const f = pick(e, floorMeshes), s = f && slotAt(f.point); if (s) { putOnSlot(sel, s); sel = nextUnplaced(); drawPlan(); buildUI(); } }
-      else if (state.side === 'ct' && planStep === 'zones') { const f = pick(e, floorMeshes), z = f && zoneAt(f.point.x, f.point.z); // tap a zone: the selected fighter goes there
-        if (z) { state.fighters[sel].zone = z.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: sel, zone: z.id }); sel = nextUnplaced(); drawPlan(); buildUI(); } } }
+    } else { const h = pick(e, units.map(u => u.view.hitbox));
+      if (h) { const i = units.indexOf(h.object.userData.unit); if (i === sel && panelOpen && planStep !== 'map') { panelOpen = false; shopTab = null; } else { sel = i; panelOpen = true; } drawPlan(); buildUI(); }
+      else if (planStep === 'map' && state.side === 't') { const f = pick(e, floorMeshes), s = f && slotAt(f.point); if (s) { putOnSlot(sel, s); panelOpen = true; drawPlan(); buildUI(); } }
+      else if (planStep === 'map' && state.side === 'ct') { const f = pick(e, floorMeshes), z = f && zoneAt(f.point.x, f.point.z); // tap a zone: the selected fighter goes there
+        if (z) { state.fighters[sel].zone = z.id; panelOpen = true; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: sel, zone: z.id }); drawPlan(); buildUI(); } }
+      else if (planStep !== 'map' && panelOpen) { panelOpen = false; shopTab = null; buildUI(); } }
   }
   downAt = null;
 });
 
 // ---- Scenes ----------------------------------------------------------------------------------
 function goPlan() {
-  scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; aimNade = null; $('#overlay').hidden = true; $('#feed').innerHTML = '';
+  scene = 'plan'; state.phase = 'plan'; planStep = 'squad'; aimNade = null; shopTab = null; panelOpen = false; $('#overlay').hidden = true; $('#feed').innerHTML = '';
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   overlay.visible = true; slotGfx.visible = state.side === 't';
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = state.side === 'ct'; zoneMeshes[z.id].label.visible = state.side === 'ct'; }
-  planUnits(); drawPlan(); buildUI(); frameMap(); $('#timer').textContent = '';
+  planUnits(); squadLook(true); drawPlan(); buildUI(); frameSquad(); $('#timer').textContent = '';
 }
 function goPlay() {
-  if (!state.fighters.every(placed)) autoPlan();
+  fillMissing(); panelOpen = false; shopTab = null; aimNade = null; updateFire(0); squadLook(false);
   scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; startRound(); $('#feed').innerHTML = '';
 }
 const simFast = () => simSpeed > 2;
@@ -1409,9 +1559,9 @@ const scenes = {
   },
   plan: {
     update(dt) {
-      const PS = planSteps();
-      if (pressed('Enter')) { const k = PS.findIndex(s => s[0] === planStep); if (k < PS.length - 1) { planStep = PS[k + 1][0]; aimNade = null; drawPlan(); buildUI(); } else if (readyToStart()) goPlay(); }
-      if (pressed('Tab')) { sel = (sel + 1) % 5; buildUI(); }
+      if (pressed('Enter')) { goPlay(); return; }
+      if (pressed('Tab')) { sel = (sel + 1) % 5; panelOpen = true; aimNade = null; buildUI(); }
+      updateFire(dt);
       for (const u of units) u.view.mixer.update(dt);
     },
     draw() {},
@@ -1503,7 +1653,7 @@ async function boot() {
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot);
-  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense);
+  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); if (!CHEAP) makePortraits();
   slots = NAV.slots.map(([name, x, y, z, label, code, def]) => ({ name, x, y, z, label: label || name, code: code || '', def: !!def }));
   bomb = { x: 0, y: 0, z: 0 }; buildZones(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); reset();
