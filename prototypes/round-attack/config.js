@@ -31,13 +31,13 @@ window.CONFIG = {
   // ---- Fighting ----
   sight_range: { value: 65, min: 15, max: 80, step: 1 },       // m
   hear_run_range: { value: 33, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
-  react_base: { value: 0.35, min: 0.05, max: 1.5, step: 0.05 },      // s before the first shot at a new target
-  react_holder: { value: 0.22, min: 0.05, max: 1.5, step: 0.01 },    // s: a defender holding an angle
-  react_heard: { value: 0.14, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner coming
-  react_prefire: { value: 0.12, min: 0.05, max: 1.5, step: 0.01 },   // s: an attacker who was aiming at that very spot
-  react_checking: { value: 0.26, min: 0.05, max: 1.5, step: 0.01 },  // s: an attacker who checks spots, enemy elsewhere
-  react_surprised: { value: 0.62, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
-  react_jitter: { value: 0.08, min: 0, max: 0.5, step: 0.01 },       // s: random spread on every reaction
+  react_base: { value: 0.25, min: 0.05, max: 1.5, step: 0.05 },      // s: reaction to an enemy (user rule 2026-12-17: 0.25 s for everyone)
+  react_holder: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },    // s: a defender holding an angle
+  react_heard: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner coming
+  react_prefire: { value: 0.2, min: 0.05, max: 1.5, step: 0.01 },   // s: whoever comes out on a hidden enemy and checks his spot sees him 0.05 s earlier
+  react_checking: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },  // s: an attacker who checks spots, enemy elsewhere
+  react_surprised: { value: 0.25, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
+  react_jitter: { value: 0.03, min: 0, max: 0.5, step: 0.01 },       // s: random spread on every reaction
   headshot_chance: { value: 0.2, min: 0, max: 0.8, step: 0.01 },     // share of hits that land on the head (x4 damage)
   range_scale: { value: 1.5, min: 0.5, max: 3, step: 0.1 },       // weapon ranges (ARMORY) x this: the map grew 1.5x on 2026-12-16
   spray_penalty: { value: 0.75, min: 0.3, max: 1, step: 0.05 },      // hit chance after the 4th bullet of a burst
@@ -66,8 +66,8 @@ window.CONFIG = {
   door_left_deg: { value: 35, min: 0, max: 90, step: 5 },      // degrees, away from the attack
   door_right_deg: { value: 20, min: 0, max: 90, step: 5 },     // degrees, toward the attack
   // ---- Defence styles ----
-  react_peek: { value: 0.1, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
-  peek_advantage: { value: 0.12, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks
+  react_peek: { value: 0.2, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
+  peek_advantage: { value: 0, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks
   rat_spot_range: { value: 12, min: 2, max: 30, step: 1 },      // m: a hiding "Крыса" is only spotted this close (x1.5 by a spot-checker)
   change_wait: { value: 0.6, min: 0, max: 3, step: 0.1 },      // s with no enemy in sight before "Чейндж" moves after a kill
   change_range: { value: 30, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
