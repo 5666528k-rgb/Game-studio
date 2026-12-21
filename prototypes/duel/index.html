@@ -257,6 +257,10 @@ body.m .verdict{font-size:34px}
 .fcard .seg{display:flex}.fcard .seg button{flex:1;padding:0 2px;font-size:11.5px;min-height:28px}
 .fcard .pos button[aria-pressed=true]{background:var(--zc,var(--sand));border-color:var(--zc,var(--sand));color:#111}
 #dock>.go{min-height:auto;align-self:stretch;font-size:22px;padding:0 26px}
+#dock .gocol{display:flex;flex-direction:column;gap:4px}#dock .gocol .go{flex:1;font-size:22px;padding:0 26px}#dock .gocol>button:first-child{min-height:30px;font-size:13px}
+.fcard.buy .fh{cursor:pointer}.fcard.buy .gear button{min-height:48px}
+.stepname{font:900 18px/1 "Arial Narrow",sans-serif;letter-spacing:.06em;color:var(--sand)}
+body.m #dock .gocol .go{font-size:16px;padding:0 12px}
 #wpop{position:fixed;left:50%;bottom:190px;transform:translateX(-50%);z-index:5;width:min(860px,96vw);max-height:46vh;overflow:auto;background:var(--panel);border:1px solid #5fa0e0;border-radius:10px;padding:8px 10px}
 #wpop .tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #wpop h4{margin:0 0 4px;font-size:12px;color:var(--dim);text-transform:uppercase}
@@ -283,6 +287,9 @@ body.m .fcard{width:150px}
 body.m #dock .presets{padding:4px}
 body.m #wpop .tiers{grid-template-columns:1fr 1fr}
 body.m #wpop{bottom:auto;top:60px}
+body.buying:not(.m) #hint{max-width:520px;transform:translateX(-250px)}
+body.buying:not(.m) #wpop{left:auto;right:10px;top:64px;bottom:200px;transform:none;width:480px;max-height:none}
+body.buying:not(.m) #wpop .tiers{grid-template-columns:1fr 1fr}
 body.m .fcard{width:128px;padding:3px;gap:3px}
 body.m .fcard .fh{font-size:11.5px}
 body.m .fcard .gear{grid-template-columns:1fr 26px 26px;gap:3px}
@@ -635,7 +642,8 @@ function resize() { layoutMode(); const w = innerWidth, h = innerHeight; rendere
 addEventListener('resize', resize);
 const MAPC = new THREE.Vector3(27, 0, 51);
 /** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
-function openRect() { const r = document.body.classList.contains('m') && !$('#ui').hidden ? $('#mid').getBoundingClientRect() : null; return r && r.height > 40 ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
+function openRect() { const B = document.body.classList; if (B.contains('buying') && !B.contains('m') && !$('#wpop').hidden) return { left: 190, top: 60, width: innerWidth - 690, height: innerHeight - 250 }; // desk buy screen: the shop on the right, the squad on the left
+  const r = B.contains('m') && !$('#ui').hidden ? $('#mid').getBoundingClientRect() : null; return r && r.height > 40 ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
 /** Height that fits W x D metres of floor into the open part of the screen (42° lens, seen from above). */
 function fitDist(W, D) { const r = openRect(), t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); return Math.min(250, Math.max(D / (t * r.height / innerHeight), W / (t * cam.aspect * r.width / innerWidth))); }
 /** On a phone the lens centre moves to the middle of the open part, so the map is never under a panel. */
@@ -764,9 +772,8 @@ function buildSand() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0 })); m.receiveShadow = true; scene3.add(m);
   scene3.background = new THREE.Color(0xc9a56f);
-  buildRoofs();
 }
-/** Roofs over the closed blocks inside the map (the person's rule, 2026-12-17): a flat clay roof a little below
+/** Roofs over the closed blocks inside the map. Not built since 2026-12-21: the person found them ugly. Kept for reference: a flat clay roof a little below
  *  the wall tops, so the walls' rims still show when the map is seen from above. */
 function buildRoofs() {
   const N = NX * NZ, D = new Int16Array(N).fill(999), q = [];
@@ -1037,7 +1044,7 @@ function throwPoint(path, target, range) {
 }
 function drawPlan() {
   drawQMarks();
-  if (state.phase === 'plan' && state.side === 'def') units.forEach((u, i) => { const f = state.fighters[i], sl = f && f.slot && slots.find(s => s.name === f.slot), p = sl || plantPts[i]; if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
+  if (state.phase === 'plan' && state.side === 'def') units.forEach((u, i) => { const f = state.fighters[i], sl = planStep !== 'buy' && f && f.slot && slots.find(s => s.name === f.slot), p = sl || plantPts[i]; if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
   for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
   if (state.phase !== 'plan') return;
   drawPastContacts();
@@ -1717,6 +1724,8 @@ function topbarHTML() {
   if (live) return sc;
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
   const sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
+  if (planStep === 'buy') return `${sc}${tm}<div class="stepname">ЗАКУПКА · ${SIDE_NAME[p.side].toUpperCase()}</div><div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>
+    <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}</div>`;
   const mode = p.side === 'atk' ? `<span class="lab">Темп</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : `<span class="lab">Правило</span>${sel3(RULES, 'rule', p.rule)}`;
   return `${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${mode}
     <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}${state.foeReady ? ' · <b class="rdy">ГОТОВ</b>' : ''}</div>
@@ -1726,6 +1735,7 @@ function topbarHTML() {
 /** The bottom dock (ТЗ 7.1): buy presets, five cards (weapon, armour, one grenade, stance, place), READY. */
 function dockHTML() {
   const p = me(), atk = p.side === 'atk';
+  if (planStep === 'buy') return buyDockHTML(p);
   const cards = p.squad.map((f, i) => {
     const w = W(f.weapon), u = f.util, z = MAPDATA.zones.find(z => z.id === f.zone), s = f.slot && slots.find(s => s.name === f.slot);
     return `<div class="fcard ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
@@ -1737,7 +1747,19 @@ function dockHTML() {
       <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" style="--zc:${zn.color}">${zn.name}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? esc(s.label) : 'Позиция: на карте'}</button>`}</div>
     </div>`; }).join('');
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}" class="${k === 'full' && state.planLeft < tune.freeze_time - 8 && !spentOf(p) ? 'nudge' : ''}">${n}</button>`).join('')}</div>
-    <div class="cards">${cards}</div><button class="big go" data-ready>ГОТОВ</button>`;
+    <div class="cards">${cards}</div><div class="gocol"><button data-step="buy" title="Вернуться к закупке">← Закуп</button><button class="big go" data-ready>ГОТОВ</button></div>`;
+}
+/** The buy screen's dock: presets, five cards with only the gear, then on to the plan. */
+function buyDockHTML(p) {
+  const cards = p.squad.map((f, i) => { const w = W(f.weapon), u = f.util;
+    return `<div class="fcard buy ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
+      <div class="fh"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
+      <div class="gear"><button class="wbtn" data-wpick="${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}"><span class="ic w">${wIcon(w)}</span><small>${esc(w.name)}</small></button>
+        <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${f.armor === 2 ? ICON.helmet : f.armor ? ICON.vest : ICON.novest}</span></button>
+        <button class="ubtn" data-util="${i}" title="${u ? esc(NADE(u).name) + ': нажмите — сменить' : 'Граната: нажмите, чтобы купить'}">${u ? `<span class="ic">${ICON[u]}</span>` : '<span class="plus">+</span>'}</button></div>
+    </div>`; }).join('');
+  return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}</div>
+    <div class="cards">${cards}</div><button class="big go" data-step="plan">К ПЛАНУ →</button>`;
 }
 let wpick = -1; // the fighter whose weapon list is open
 /** The weapon list above the dock: four tiers, one click buys (survivors keep what they carry). */
@@ -1761,11 +1783,15 @@ function fillMissing() {
 }
 /** The squad view: the camera close on the spawn (attack) or over the plant (defence), fighters in sight. */
 function frameSquad() {
-  const pts = startPts(state.side), m = document.body.classList.contains('m');
-  if (state.side === 'def') { const H = m ? fitDist(40, 44) : 34; controls.target.set(bomb.x - 2, bomb.y, bomb.z + 4); cam.position.set(bomb.x - 2, bomb.y + H, bomb.z + 4 + H * 0.75); return; }
+  const pts = startPts(state.side);
   const c = pts.reduce((a, p) => ({ x: a.x + p.x / 5, y: a.y + p.y / 5, z: a.z + p.z / 5 }), { x: 0, y: 0, z: 0 });
-  const r = openRect(), t = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * r.width / innerWidth, d = Math.min(60, Math.max(9, 12 / t));
-  controls.target.set(c.x, c.y + 1, c.z); cam.position.set(c.x + d * 0.1, c.y + 1 + d * 0.62, c.z + d * 0.78);
+  const W = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) + 5, D = Math.max(...pts.map(p => p.z)) - Math.min(...pts.map(p => p.z)) + 3;
+  const r = openRect(), tw = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * r.width / innerWidth, th = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * r.height / innerHeight;
+  const d = Math.min(45, Math.max(7, W / 2 / tw, (D + 2) / 2 / th)); // close enough that the five fill the open part of the screen
+  const atk = state.side === 'atk', up = atk ? 0.86 : 0.5, back = atk ? 0.52 : 0.86; // the attack's start is a walled lane: look down into it steeply
+  controls.target.set(c.x, c.y + 0.9, c.z); cam.position.set(c.x + d * 0.08, c.y + 0.9 + d * up, c.z + d * back);
+  for (const u of units) u.view.wrap.rotation.y = 1.25; // face the camera
+  applyView();
 }
 /** Close up (squad view) the big name tags and the spawn label hide: the portraits carry the names. */
 function squadLook(on) {
@@ -1931,7 +1957,7 @@ function applySheet() { const b = document.body.classList; b.toggle('sheet-left'
 function buildUI() {
   $('#ui').hidden = false;
   const live = state.phase !== 'plan';
-  document.body.classList.toggle('planning', !live);
+  document.body.classList.toggle('planning', !live); document.body.classList.toggle('buying', !live && planStep === 'buy');
   $('#gname').textContent = GAME.name;
   const tb = $('#topbar'); tb.hidden = false; tb.innerHTML = topbarHTML();
   const dk = $('#dock'); dk.hidden = live; dk.innerHTML = live ? '' : dockHTML();
@@ -1951,6 +1977,7 @@ function setHint() {
   const h = $('#hint');
   if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: «Камера» внизу вернёт слежение' : 'Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'; return; }
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
+  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и граната — кнопки на карточке. Дальше «К ПЛАНУ».`; return; }
   h.textContent = atk ? `Закуп в один клик, стойки и направления на карточках. Перетащите бойца или его карточку на карту, гранату — на цель. Потом «ГОТОВ».`
     : `${tap} зелёный круг: туда встанет ${f.name}. Перетащите гранату с карточки на карту. Потом «ГОТОВ».`;
 }
@@ -1988,7 +2015,7 @@ let suppressClick = false;
 document.addEventListener('click', e => {
   if (suppressClick) return;
   const b = e.target.closest('button');
-  if (!b) { const c = e.target.closest('.fcard'); if (c && scene === 'plan') { sel = +c.dataset.f; drawPlan(); buildUI(); } return; }
+  if (!b) { const c = e.target.closest('.fcard'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
   if (d.newmatch) { const [mode, side] = d.newmatch.split(':'); $('#overlay').hidden = true; $('#overlay').className = ''; newMatch(mode, side); goPlan(); return; }
@@ -2005,9 +2032,10 @@ document.addEventListener('click', e => {
   else if (d.rule) p.rule = d.rule;
   else if ('ghosts' in d) match.showGhosts = !match.showGhosts;
   else if ('timeout' in d) { if (!p.timeout) { p.timeout = true; state.planLeft += tune.timeout_bonus; toast(`ТАЙМ-АУТ: ${p.name}, +${tune.timeout_bonus} с`); events.push({ type: 'timeout', k: p.k }); } }
+  else if (d.step) { planStep = d.step; aimNade = null; showStep(); return; }
   else if ('ready' in d) return ready();
-  else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i ? -1 : i; sel = i; }
-  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); setGear(p, p.squad[+i], 'weapon', id); wpick = -1; }
+  else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i && planStep !== 'buy' ? -1 : i; sel = i; }
+  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); setGear(p, p.squad[+i], 'weapon', id); wpick = planStep === 'buy' ? +i : -1; }
   else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; for (let k = 1; k <= 3; k++) if (setGear(p, f, 'armor', (f.armor + k) % 3)) break; }
   else if (d.util !== undefined) { const f = p.squad[+d.util]; sel = f.i; let k = UTILS.indexOf(f.util); for (let n = 0; n < 4; n++) { k = (k + 1) % 4; if (setGear(p, f, 'util', UTILS[k])) break; } }
   else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
@@ -2053,7 +2081,7 @@ function putOnSlot(i, s) {
 let nadeDrag = null;
 addEventListener('pointerdown', e => {
   if (!state || state.phase !== 'plan' || scene !== 'plan') return;
-  const hd = e.target.closest && e.target.closest('[data-drag]'); if (hd) { sel = +hd.dataset.drag; startDrag(sel, e); return; }
+  const hd = planStep !== 'buy' && e.target.closest && e.target.closest('[data-drag]'); if (hd) { sel = +hd.dataset.drag; startDrag(sel, e); return; }
   const nd = e.target.closest && e.target.closest('[data-ndrag]'); if (nd && me().squad[+nd.dataset.ndrag].util) { nadeDrag = { i: +nd.dataset.ndrag, x: e.clientX, y: e.clientY, moved: false }; return; }
   if (e.target === canvas && e.button === 0) {
     if (planStep === 'map' && !aimNade) { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); panelOpen = true; startDrag(sel, e); return; } }
@@ -2085,11 +2113,11 @@ addEventListener('pointerup', e => {
       const h = pick(e, floorMeshes);
       if (h) { aimNade.target = { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z }; const f = state.fighters[sel]; aimNade = f.nades.find(n => !n.target) || null; tone(600, 0.06, 'triangle', 0.12); drawPlan(); buildUI(); }
     } else { const h = pick(e, units.map(u => u.view.hitbox));
-      if (h) { const i = units.indexOf(h.object.userData.unit); if (i === sel && panelOpen && planStep !== 'map') { panelOpen = false; shopTab = null; } else { sel = i; panelOpen = true; } drawPlan(); buildUI(); }
+      if (h) { const i = units.indexOf(h.object.userData.unit); sel = i; panelOpen = true; if (planStep === 'buy') wpick = i; drawPlan(); buildUI(); }
       else if (planStep === 'map' && state.side === 'def') { const f = pick(e, floorMeshes), s = f && slotAt(f.point); if (s) { putOnSlot(sel, s); panelOpen = true; drawPlan(); buildUI(); } }
       else if (planStep === 'map' && state.side === 'atk') { const f = pick(e, floorMeshes), z = f && zoneAt(f.point.x, f.point.z); // tap a zone: the selected fighter goes there
         if (z) { state.fighters[sel].zone = z.id; panelOpen = true; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: sel, zone: z.id }); drawPlan(); buildUI(); } }
-      else if (planStep !== 'map' && panelOpen) { panelOpen = false; shopTab = null; buildUI(); } }
+      }
   }
   downAt = null;
 });
@@ -2097,7 +2125,7 @@ addEventListener('pointerup', e => {
 // ---- Scenes ----------------------------------------------------------------------------------
 /** A new round's planning: the bot plans at once, each human in turn (behind the curtain in hotseat). */
 function goPlan() {
-  scene = 'plan'; state.phase = 'plan'; planStep = 'map'; aimNade = null; wpick = -1; panelOpen = true; $('#overlay').hidden = true; $('#feed').innerHTML = '';
+  scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; aimNade = null; wpick = -1; panelOpen = true; $('#overlay').hidden = true; $('#feed').innerHTML = '';
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   clearReview(); overlay.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
@@ -2107,10 +2135,10 @@ function goPlan() {
 }
 function nextPlanner() {
   const k = match.queue.shift(); if (k === undefined) return goPlay();
-  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1;
+  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1; planStep = 'buy'; panelOpen = true;
   state.planLeft = tune.freeze_time || Infinity; state.planT = 0; state.foeReady = match.mode === 'hotseat' && match.queue.length === 0 && match.players.every(q => q.human);
   state.botReadyAt = match.players.some(q => !q.human) ? tune.bot_ready_min + fxr() * Math.max(0, tune.bot_ready_max - tune.bot_ready_min) : null;
-  slotGfx.visible = p.side === 'def'; planUnits(); squadLook(false); drawPlan();
+  slotGfx.visible = false; planUnits(); drawPlan();
   if (match.mode === 'hotseat') showCurtain(p); else openPlan();
 }
 /** Hotseat privacy curtain (ТЗ 4): the next player opens the plan himself, the other looks away. */
@@ -2121,7 +2149,14 @@ function showCurtain(p) {
     <div class="row"><button class="go" data-open>Открыть план (Enter)</button></div>`;
   $('#overlay').className = 'curtain'; $('#overlay').hidden = false;
 }
-function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay').className = ''; buildUI(); frameMap(); }
+function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay').className = ''; showStep(); }
+/** The buy screen (the person's rule, 2026-12-21): a screen of its own before the plan, the camera close on the squad at its start. */
+function showStep() {
+  const buy = planStep === 'buy';
+  slotGfx.visible = !buy && state.side === 'def'; planGfx.visible = !buy; qGfx.visible = !buy;
+  wpick = buy && !document.body.classList.contains('m') ? sel : -1; // on a phone the list opens on a tap, so the squad stays in view
+  drawPlan(); buildUI(); squadLook(buy); buy ? frameSquad() : frameMap();
+}
 function goPlay() {
   const p1 = match.players[0]; state.planner = 0; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; wpick = -1; aimNade = null; updateFire(0); squadLook(false);
@@ -2158,7 +2193,7 @@ const scenes = {
   curtain: { update() { if (pressed('Enter')) openPlan(); }, draw() {} },
   plan: {
     update(dt) {
-      if (pressed('Enter')) { ready(); return; }
+      if (pressed('Enter')) { if (planStep === 'buy') { planStep = 'plan'; showStep(); } else ready(); return; }
       DIGITS.forEach((c, i) => { if (pressed(c)) { sel = i; drawPlan(); buildUI(); } });
       if (tune.freeze_time) {
         const before = Math.ceil(state.planLeft); state.planLeft -= dt; state.planT += dt;

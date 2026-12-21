@@ -16,14 +16,15 @@ const O = (process.argv[2] || '/tmp/qa') + '/';
   await shot('0title');
   await p.click(`[data-newmatch="${how}:atk"]`); await p.waitForTimeout(500);
   if (how === 'hotseat') { await shot('1curtain'); await p.click('[data-open]'); await p.waitForTimeout(400); }
-  await shot('1plan');
-  await p.click('[data-preset=force]'); await p.click('[data-wpick="0"]'); await p.waitForTimeout(300); await shot('2weapons');
-  await p.click('[data-wpick="0"]');
+  await shot('1buy');
+  await p.click('[data-preset=force]'); await p.click('[data-wpick="2"]'); await p.waitForTimeout(300); await shot('2weapons');
+  await p.click('[data-step=plan]'); await p.waitForTimeout(300); await shot('1plan');
   console.log('plan', await p.evaluate(() => JSON.stringify({ bank: bankLeft(me()), f0: me().squad[0] })));
   const finish = async () => { for (let k = 0; k < 80; k++) { const sc = await p.evaluate(() => { game.step(60, false); return game.scene; }); if (sc !== 'play') return sc; if (k === 8) { await p.evaluate(() => game.step(1)); await shot('3live'); } } return 'timeout'; };
   for (let r = 0; r < 3; r++) {
     if (r) { await p.click('[data-next]'); await p.waitForTimeout(300); if (how === 'hotseat') await p.click('[data-open]'); await p.waitForTimeout(300); if (r === 1) await shot('4plan-r2'); }
-    await p.click('[data-ready]'); if (how === 'hotseat') { await p.waitForTimeout(200); await p.click('[data-open]'); await p.waitForTimeout(200); await p.click('[data-ready]'); }
+    const go = async () => { if (await p.$('[data-step=plan]')) { await p.click('[data-step=plan]'); await p.waitForTimeout(200); } await p.click('[data-ready]'); };
+    await go(); if (how === 'hotseat') { await p.waitForTimeout(200); await p.click('[data-open]'); await p.waitForTimeout(200); if (r === 0) await shot('1buy-def'); await go(); }
     await p.waitForTimeout(300);
     console.log('round', r + 1, await finish(), await p.evaluate(() => JSON.stringify({ res: state.result && state.result.title, score: match.players.map(q => q.score), bank: match.players.map(q => q.bank), ghosts: match.players.map(q => (q.ghosts[0] || []).length) })));
     await p.evaluate(() => game.step(1)); if (r === 0) await shot('5review');

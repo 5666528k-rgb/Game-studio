@@ -15,7 +15,7 @@ window.CONFIG = {
   // ---- Match (ТЗ 2026-12-21: MR6, first to 7, sides swap after 6 rounds) ----
   wins_needed: { value: 7, min: 1, max: 16, step: 1 },
   half_rounds: { value: 6, min: 1, max: 15, step: 1 },        // rounds before the sides swap
-  freeze_time: { value: 18, min: 0, max: 90, step: 1 },        // s to plan a round; 0 = no limit
+  freeze_time: { value: 0, min: 0, max: 90, step: 1 },        // s to plan a round; 0 = no limit (the person's rule, 2026-12-21: no timer)
   timeout_bonus: { value: 20, min: 5, max: 60, step: 1 },      // s a timeout adds, once per half
   call_delay: { value: 1.75, min: 0, max: 5, step: 0.05 },     // s between the captain's call and the fighters acting on it
   bot_ready_min: { value: 4, min: 0, max: 30, step: 0.5 },     // s: the bot presses READY somewhere in this window
