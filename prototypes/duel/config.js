@@ -1,0 +1,168 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Question: Держит ли PvP-дуэль 1 на 1 (матч до 7 побед, общий банк, 3 решения на бойца, колл капитана) внимание двух игроков?
+// Date: 2026-12-21 (from the round prototype of 2026-12-15)
+// Every tuning value lives here, each with value, min, max and step. The game reads them live
+// through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
+// Prices, damage, armour penetration and fire rate are tuned against the genre's usual numbers;
+// every name in this file (game, weapons, places) is our own.
+/** The game's name, in one place: the title screen, the tab and the header read it. Working name. */
+window.GAME = { name: 'Site Call', tagline: 'Тактическая дуэль 1 на 1: ты капитан пятерых' };
+window.CONFIG = {
+  seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
+  volume: { value: 0.4, min: 0, max: 1, step: 0.05 },
+  // ---- Round ----
+  round_time: { value: 40, min: 20, max: 90, step: 1 },        // s: bomb timer when the round starts (bomb already planted)
+  // ---- Match (ТЗ 2026-12-21: MR6, first to 7, sides swap after 6 rounds) ----
+  wins_needed: { value: 7, min: 1, max: 16, step: 1 },
+  half_rounds: { value: 6, min: 1, max: 15, step: 1 },        // rounds before the sides swap
+  freeze_time: { value: 18, min: 0, max: 90, step: 1 },        // s to plan a round; 0 = no limit
+  timeout_bonus: { value: 20, min: 5, max: 60, step: 1 },      // s a timeout adds, once per half
+  call_delay: { value: 1.75, min: 0, max: 5, step: 0.05 },     // s between the captain's call and the fighters acting on it
+  bot_ready_min: { value: 4, min: 0, max: 30, step: 0.5 },     // s: the bot presses READY somewhere in this window
+  bot_ready_max: { value: 10, min: 0, max: 30, step: 0.5 },
+  review_time: { value: 5, min: 0, max: 20, step: 0.5 },       // s the round review stays before the next round can be skipped to
+  // ---- Economy: one bank per squad (amounts are per fighter and paid x5 into the bank) ----
+  start_money: { value: 800, min: 800, max: 16000, step: 50 }, // $ per fighter at the start of each half
+  max_bank: { value: 80000, min: 10000, max: 200000, step: 1000 },
+  win_elim: { value: 3250, min: 0, max: 6000, step: 50 },      // per fighter: won by killing everyone
+  win_obj: { value: 3500, min: 0, max: 6000, step: 50 },       // per fighter: won by the bomb (defused or gone off)
+  loss_base: { value: 1400, min: 0, max: 5000, step: 50 },     // per fighter: first loss in a row
+  loss_step: { value: 500, min: 0, max: 2000, step: 50 },      // per further loss in a row
+  loss_max: { value: 3400, min: 0, max: 6000, step: 50 },
+  atk_price: { value: 1, min: 0.5, max: 1.5, step: 0.05 },     // price multiplier for the attack (ТЗ: lower it if the defence is too strong)
+  defenders: { value: 5, min: 1, max: 5, step: 1 },            // defence bots on the map
+  defuse_time: { value: 4, min: 1, max: 15, step: 0.5 },       // s, always (the person's rule: no defuse kit)
+  full_cover_h: { value: 1.75, min: 1, max: 3, step: 0.05 },  // m: a prop at least this tall (the blue container) blocks sight fully; lower ones (car, barrels) are low cover
+  head_only_hit: { value: 0.4, min: 0.1, max: 1, step: 0.05 },  // x hit chance when low cover hides the body and only the head shows; such hits are headshots
+  music_volume: { value: 0.5, min: 0, max: 1, step: 0.05 },  // the round theme, under the effects
+  plant_alert_radius: { value: 6, min: 2, max: 15, step: 0.5 }, // m: an attacker this close to the bomb (same floor) sends every defender to the bomb
+  guard_radius: { value: 4, min: 1, max: 12, step: 0.5 },     // m: fighters who reach the plant while a teammate defuses stop this close to the bomb and cover him
+  defuse_margin: { value: 1.5, min: 0, max: 10, step: 0.5 },   // s: a kill-task fighter goes to defuse when the timer is below defuse_time + this
+  bomb_kill_radius: { value: 27, min: 5, max: 40, step: 1 },   // m: everyone this close dies when it goes off
+  // ---- Movement (1 cell of the map grid = 6 m on the map of 2026-12-16; it was 4 m) ----
+  // Knife run speed (250 units/s in the genre). On the map of 2026-12-16 (cells of 6 m) routes from spawn to the bomb are
+  // Short ~95 m, Long ~94 m, Mid ~119 m, so 5.2 m/s gives the timings the person set, with a knife:
+  // Short ~18.3 s (16–18), Long ~18.1 s (18–20), Mid ~22.9 s (22–24). Weapons scale it by speed / 250.
+  knife_speed: { value: 5.2, min: 1.5, max: 10, step: 0.05 },   // m/s
+  walk_ratio: { value: 0.52, min: 0.3, max: 0.9, step: 0.02 }, // walking speed / running speed
+  check_ratio: { value: 0.85, min: 0.5, max: 1, step: 0.05 },  // extra slow-down while checking spots
+  check_range: { value: 27, min: 5, max: 40, step: 1 },        // m: a spot this close and in sight gets checked
+  check_time: { value: 0.45, min: 0.1, max: 2, step: 0.05 },   // s spent aiming into each spot
+  // ---- Fighting ----
+  sight_range: { value: 65, min: 15, max: 80, step: 1 },       // m
+  hear_run_range: { value: 33, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
+  react_base: { value: 0.25, min: 0.05, max: 1.5, step: 0.05 },      // s: reaction to an enemy (user rule 2026-12-17: 0.25 s for everyone)
+  react_holder: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },    // s: a defender holding an angle
+  react_heard: { value: 0.2, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner peeks him himself (user rule 2026-12-17): 0.05 s ahead, and the runner loses his check bonus
+  react_prefire: { value: 0.2, min: 0.05, max: 1.5, step: 0.01 },   // s: whoever comes out on a hidden enemy and checks his spot sees him 0.05 s earlier
+  react_checking: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },  // s: an attacker who checks spots, enemy elsewhere
+  react_surprised: { value: 0.25, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
+  react_jitter: { value: 0.03, min: 0, max: 0.5, step: 0.01 },       // s: random spread on every reaction
+  headshot_chance: { value: 0.2, min: 0, max: 0.8, step: 0.01 },     // share of hits that land on the head (x4 damage)
+  range_scale: { value: 1.5, min: 0.5, max: 3, step: 0.1 },       // weapon ranges (ARMORY) x this: the map grew 1.5x on 2026-12-16
+  spray_penalty: { value: 0.75, min: 0.3, max: 1, step: 0.05 },      // hit chance after the 4th bullet of a burst
+  // ---- Stance (the person's rule: crouching > standing > walking > running for the shooter;
+  // a running target is the hardest to hit, then a walking one). Ratios follow the genre's usual weapon
+  // inaccuracy: a rifle crouched is about 1.3x tighter than standing; walking and running
+  // spread it many times wider, so a moving shooter mostly misses. Hit and head multipliers.
+  hit_crouch: { value: 1.25, min: 0.5, max: 2, step: 0.05 },
+  hit_stand: { value: 1, min: 0.5, max: 2, step: 0.05 },
+  hit_walk: { value: 0.45, min: 0.05, max: 1, step: 0.05 },
+  hit_run: { value: 0.2, min: 0.02, max: 1, step: 0.02 },
+  head_crouch: { value: 1.3, min: 0.5, max: 2, step: 0.05 },
+  head_stand: { value: 1, min: 0.5, max: 2, step: 0.05 },
+  head_walk: { value: 0.6, min: 0.1, max: 1, step: 0.05 },
+  head_run: { value: 0.3, min: 0.05, max: 1, step: 0.05 },
+  target_walk: { value: 0.85, min: 0.3, max: 1, step: 0.05 },  // hit chance against a walking target
+  target_run: { value: 0.7, min: 0.2, max: 1, step: 0.05 },    // against a running one
+  stop_run: { value: 0.4, min: 0, max: 1, step: 0.05 },        // s a runner still shoots as a runner after he stops
+  stop_walk: { value: 0.15, min: 0, max: 1, step: 0.05 },      // s, the same for a walker
+  draw_time: { value: 0.35, min: 0, max: 1, step: 0.05 },      // s to put the knife away and draw the gun
+  // Cover (the person's rule, fighter = 1.8 m): crates 2/3 of a fighter, rims on upper-floor ledges 1/4.
+  // Eyes: standing 1.6 m, crouching 1.1 m, so a standing fighter's head shows over a crate and a crouching one hides.
+  crate_h: { value: 1.2, min: 0.4, max: 2.4, step: 0.1 },      // m
+  rim_h: { value: 0.45, min: 0, max: 1.2, step: 0.05 },        // m
+  // Mid and long doors, seen from the attack's side: left leaf open inward, right one outward (the person's pick)
+  door_left_deg: { value: 35, min: 0, max: 90, step: 5 },      // degrees, away from the attack
+  door_right_deg: { value: 20, min: 0, max: 90, step: 5 },     // degrees, toward the attack
+  // ---- Defence styles ----
+  react_peek: { value: 0.2, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
+  peek_advantage: { value: 0, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks
+  rat_spot_range: { value: 12, min: 2, max: 30, step: 1 },      // m: a hiding "Крыса" is only spotted this close (x1.5 by a spot-checker)
+  change_wait: { value: 0.6, min: 0, max: 3, step: 0.1 },      // s with no enemy in sight before "Чейндж" moves after a kill
+  change_range: { value: 30, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
+  t_nade_trigger: { value: 12, min: 2, max: 20, step: 1 },      // m: a defender throws when an attacker is this close to the target
+  // ---- Stances, tempo, defence rule (ТЗ 2026-12-21) ----
+  support_lag: { value: 1.5, min: 0, max: 6, step: 0.25 },     // s a Support attacker leaves after the others (he trails the lead)
+  trade_bonus: { value: 0.1, min: 0, max: 0.3, step: 0.01 },   // s off a Support's reaction to whoever just killed a teammate
+  trade_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a teammate this close counts as his to trade
+  tempo_default_wait: { value: 1.5, min: 0, max: 15, step: 0.5 },// s the attack holds at the start on Default
+  tempo_slow_wait: { value: 4, min: 0, max: 20, step: 0.5 },   // s on Slow, and everyone walks (quiet)
+  rotate_range: { value: 45, min: 10, max: 80, step: 1 },      // m: on "Rotate on noise" free defenders this far from the noise move to it
+  // ---- Grenades (ranges in map cells, as the person set them) ----
+  smoke_range_cells: { value: 10, min: 2, max: 20, step: 1 },
+  flash_range_cells: { value: 6, min: 2, max: 20, step: 1 },
+  grenade_fuse: { value: 1.6, min: 0.5, max: 3, step: 0.1 },     // s from the throw to a flash going off
+  throw_time: { value: 0.5, min: 0.1, max: 2, step: 0.1 },       // s the thrower stands still
+  smoke_duration: { value: 18, min: 5, max: 30, step: 1 },       // s
+  smoke_radius: { value: 5, min: 1, max: 9, step: 0.1 },       // m
+  flash_radius: { value: 16, min: 4, max: 30, step: 1 },         // m
+  flash_max: { value: 3.2, min: 0.5, max: 6, step: 0.1 },        // s blind right next to it
+  // fire bottle (both sides): fire on the ground
+  fire_range_cells: { value: 6, min: 2, max: 20, step: 1 },
+  fire_duration: { value: 7, min: 2, max: 15, step: 0.5 },       // s
+  fire_radius: { value: 3, min: 1, max: 6, step: 0.1 },          // m
+  fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
+};
+
+// Weapons: four tiers (ТЗ 5.5), every name our own. dmg: per bullet (per pellet for shotguns).
+// pen: share of damage kept against armour. rpm: rounds per minute. rm: range modifier per 12.7 m.
+// speed: move speed (250 = with a knife). acc: chance a stationary shot hits at close range.
+// range: m where that chance falls to almost nothing. kill: $ into the bank for a kill with it.
+window.ARMORY = {
+  tiers: [['pistol', 'Пистолеты'], ['smg', 'ПП и дробовики'], ['rifle', 'Винтовки'], ['sniper', 'Снайперская']],
+  weapons: [
+    { id: 'p_std', name: 'Шершень', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 300, starter: true },
+    { id: 'p_heavy', name: 'Кондор', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
+    { id: 'smg', name: 'Оса-9', cls: 'smg', price: 1200, dmg: 28, pen: 0.6, rpm: 820, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 600 },
+    { id: 'shotgun', name: 'Бульдог', cls: 'smg', price: 1100, dmg: 26, pen: 0.5, rpm: 68, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 900 },
+    { id: 'rifle_a', name: 'Вихрь', cls: 'rifle', price: 2700, dmg: 36, pen: 0.775, rpm: 600, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
+    { id: 'rifle_b', name: 'Сирин', cls: 'rifle', price: 3000, dmg: 34, pen: 0.7, rpm: 640, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
+    { id: 'sniper', name: 'Беркут', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100 },
+  ],
+  armor: [ // index = armour level on a fighter
+    { id: 'none', name: 'Без брони', price: 0 },
+    { id: 'vest', name: 'Бронежилет', price: 650 },
+    { id: 'helmet', name: 'Броня + шлем', price: 1000 },
+  ],
+  grenades: [ // one slot per fighter (ТЗ 5.6)
+    { id: 'flash', name: 'Флеш', price: 200, rangeKey: 'flash_range_cells' },
+    { id: 'smoke', name: 'Дым', price: 300, rangeKey: 'smoke_range_cells' },
+    { id: 'molotov', name: 'Молотов', price: 400, fire: true, rangeKey: 'fire_range_cells' },
+  ],
+};
+
+// The map: grid, spawn, bomb, drop zones and their routes. Cells are the person's A–I × 1–17
+// grid ("Готовая карта с точками.jpg"); 1 cell = 6 m (map of 2026-12-16). Route waypoints are cells the fighter
+// passes in order, with the floor level to snap to (-1, 0, +1) where two floors overlap.
+window.MAPDATA = {
+  grid: { colPx: 156.8, rowPx: 154, row0Px: 109 }, // px of the original map image
+  // Areas are [colFrom, rowFrom, colTo, rowTo] on the grid: column A = 0..1, B = 1..2;
+  // row 15 = 15..16. Spawn and zones as the person marked them (screenshot of 2026-12-15).
+  spawn: { name: 'Старт атаки', color: '#4c8fe0', area: [0.35, 15.0, 3.55, 15.7] },
+  // The plant: the red patch the person marked on the reference (orange box around M2.7–N3.6
+  // there, our F/G 2.9–3.9 on the upper floor). The bomb lies in it; defenders start on it.
+  plant: { name: 'Плент', color: '#ff3b2f', area: [5.73, 2.88, 6.92, 3.88] },
+  zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
+  zones: [
+    { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.12, 8.6, 0.88, 10.3]],
+      route: [['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
+      note: 'Вниз по миду, через двери и под мостиком в туннель, выход на лонг и на точку' },
+    { id: 'short', name: 'Шорт', color: '#35d0bd', areas: [[1.02, 10.3, 1.42, 11.5], [1.2, 10.9, 2.7, 11.5]],
+      route: [['B8', 0], ['C7', 0], ['D6', 0], ['D5', 1], ['D4', 1], ['D3', 1], ['E2', 1]],
+      note: 'Коридор шорта, лестница и мостик над туннелем на точку' },
+    { id: 'long', name: 'Лонг', color: '#ff5a4a', areas: [[3.1, 11.8, 4.95, 13.2]],
+      route: [['E12', 0], ['E9', 0], ['G9', 0], ['H7', 0], ['H4', 0], ['H3', 1], ['G2', 1]],
+      note: 'Через деревянный проход E10, мимо машины и по пандусу на точку' },
+  ],
+};

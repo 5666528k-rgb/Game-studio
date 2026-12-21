@@ -1,0 +1,32 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Local QA (not part of the game): opens the duel in headless Chromium, plays rounds and saves screenshots.
+// Usage: node tools/qa.js <out-dir> [desk|phone] [bot|hotseat]
+const { chromium, devices } = require('playwright');
+const path = require('path');
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
+const O = (process.argv[2] || '/tmp/qa') + '/';
+(async () => {
+  const mode = process.argv[3] || 'desk', how = process.argv[4] || 'bot';
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const ctx = mode === 'desk' ? await b.newContext({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1 }) : await b.newContext({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
+  const p = await ctx.newPage(); const logs = [];
+  p.on('pageerror', e => logs.push('PAGEERROR: ' + e.message)); p.on('console', m => { if (m.type() === 'error') logs.push('console: ' + m.text()); });
+  await p.goto(URL); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 }); await p.waitForTimeout(500);
+  const shot = n => p.screenshot({ path: O + mode + '-' + how + '-' + n + '.png' });
+  await shot('0title');
+  await p.click(`[data-newmatch="${how}:atk"]`); await p.waitForTimeout(500);
+  if (how === 'hotseat') { await shot('1curtain'); await p.click('[data-open]'); await p.waitForTimeout(400); }
+  await shot('1plan');
+  await p.click('[data-preset=force]'); await p.click('[data-wpick="0"]'); await p.waitForTimeout(300); await shot('2weapons');
+  await p.click('[data-wpick="0"]');
+  console.log('plan', await p.evaluate(() => JSON.stringify({ bank: bankLeft(me()), f0: me().squad[0] })));
+  const finish = async () => { for (let k = 0; k < 80; k++) { const sc = await p.evaluate(() => { game.step(60, false); return game.scene; }); if (sc !== 'play') return sc; if (k === 8) { await p.evaluate(() => game.step(1)); await shot('3live'); } } return 'timeout'; };
+  for (let r = 0; r < 3; r++) {
+    if (r) { await p.click('[data-next]'); await p.waitForTimeout(300); if (how === 'hotseat') await p.click('[data-open]'); await p.waitForTimeout(300); if (r === 1) await shot('4plan-r2'); }
+    await p.click('[data-ready]'); if (how === 'hotseat') { await p.waitForTimeout(200); await p.click('[data-open]'); await p.waitForTimeout(200); await p.click('[data-ready]'); }
+    await p.waitForTimeout(300);
+    console.log('round', r + 1, await finish(), await p.evaluate(() => JSON.stringify({ res: state.result && state.result.title, score: match.players.map(q => q.score), bank: match.players.map(q => q.bank), ghosts: match.players.map(q => (q.ghosts[0] || []).length) })));
+    await p.evaluate(() => game.step(1)); if (r === 0) await shot('5review');
+  }
+  console.log(logs.join('\n') || 'no errors'); await b.close();
+})();
