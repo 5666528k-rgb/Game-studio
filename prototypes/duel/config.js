@@ -5,8 +5,8 @@
 // through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
 // Prices, damage, armour penetration and fire rate are tuned against the genre's usual numbers;
 // every name in this file (game, weapons, places) is our own.
-/** The game's name, in one place: the title screen, the tab and the header read it. Working name. */
-window.GAME = { name: 'Site Call', tagline: 'Тактическая дуэль 1 на 1: ты капитан пятерых' };
+/** The game's name, in one place: the title screen, the tab and the header read it (the person's pick, 2026-12-21). */
+window.GAME = { name: 'Dust: Autochess', tagline: 'Тактическая дуэль 1 на 1: ты капитан пятерых' };
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.4, min: 0, max: 1, step: 0.05 },

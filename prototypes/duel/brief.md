@@ -1,4 +1,4 @@
-# Game Brief: Site Call (рабочее название) — тактическая дуэль 1 на 1
+# Game Brief: Dust: Autochess — тактическая дуэль 1 на 1
 
 ## In your words
 
