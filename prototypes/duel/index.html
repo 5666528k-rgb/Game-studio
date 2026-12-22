@@ -373,7 +373,7 @@ body.m .fcard .fh b{white-space:nowrap}body.m .fcard .fh .cost{white-space:nowra
 .bcard,.deck{width:var(--cw);aspect-ratio:1/1.62;flex:none;position:relative}
 .bcard{--k:#b5472c;padding:0;border:0;background:none;min-height:0;border-radius:10px;perspective:1000px;color:#2b1b0b;transition:transform .15s}
 #draft button.bcard:hover{background:none;transform:translateY(-8px)}
-.k-gun{--k:#b5472c}.k-fight{--k:#2f6fb8}.k-money{--k:#3f8a3a}.k-bomb{--k:#7c4bb0}
+.k-gun{--k:#b5472c}.k-fight{--k:#2f6fb8}.k-money{--k:#3f8a3a}.k-bomb{--k:#7c4bb0}.k-curse{--k:#8e1f4f}
 .bcard .flip,.bcard .face,.bcard .back,.deck i,.deck .back{position:absolute;inset:0;display:block;border-radius:10px}
 .bcard .flip{transform-style:preserve-3d}
 .bcard .face,.bcard .back{backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -382,6 +382,8 @@ body.m .fcard .fh b{white-space:nowrap}body.m .fcard .fh .cost{white-space:nowra
 .bcard .art img{display:block;width:100%;height:100%;object-fit:cover}
 .bcard b{font:900 calc(var(--cw)*.098)/1.05 "Arial Narrow","Roboto Condensed",sans-serif;margin:calc(var(--cw)*.045) 4px calc(var(--cw)*.025);color:#2b1507}
 .bcard .tx{font-size:max(11.5px,calc(var(--cw)*.064));line-height:1.25;font-weight:600;padding:0 calc(var(--cw)*.045);color:#3a2410}
+.kd{font-size:12.5px;margin-top:6px;color:var(--dim)}.kd b{color:var(--ink)}
+.bcard .sum{margin-top:calc(var(--cw)*.025);padding:0 6px;border-radius:4px;font-size:max(11px,calc(var(--cw)*.06));font-weight:800;color:#fff;background:#3f8a3a}
 .bcard .last{margin-top:auto;width:100%;padding:calc(var(--cw)*.025) 2px;font-size:max(11px,calc(var(--cw)*.058));font-weight:800;font-style:normal;color:#fff;background:var(--k)}
 .bcard .back,.deck i,.deck .back{border:5px solid #4a2e14;background:radial-gradient(circle at 50% 50%,#f0b862 0 7%,#5a3412 7.5% 9%,transparent 9.5% 22%,#f0b86288 22.5% 24%,transparent 24.5%),repeating-linear-gradient(45deg,rgba(240,184,98,.16) 0 2px,transparent 2px 14px),repeating-linear-gradient(-45deg,rgba(240,184,98,.16) 0 2px,transparent 2px 14px),linear-gradient(rgba(30,16,6,.45),rgba(20,10,3,.65)),var(--wood) 0 0/200px;box-shadow:inset 0 0 0 2px #f0b86299}
 .bcard .back{transform:rotateY(180deg)}
@@ -397,15 +399,18 @@ body.m .fcard .fh b{white-space:nowrap}body.m .fcard .fh .cost{white-space:nowra
 #draft .who{display:flex;flex-direction:column;gap:6px;width:min(330px,40vw)}
 #draft .who button{display:grid;grid-template-columns:44px 1fr 84px 52px;gap:8px;align-items:center;text-align:left;min-height:52px;padding:3px 10px 3px 4px;color:#fff1da;border:2px solid #4b2f16;border-left:6px solid var(--c);border-radius:6px;background:linear-gradient(rgba(22,13,6,.5),rgba(18,10,4,.7)),var(--wood) 0 0/190px}
 #draft .who button:hover{filter:brightness(1.25)}
+#draft .who .foe1{grid-template-columns:44px auto 1fr!important}#draft .who .foe1 small{display:block!important;text-align:right;font-size:12px;color:#f0c890}
+#draft .who em{display:block;font-style:normal;font-weight:600;font-size:12px;color:#f0c890}
 #draft .who .pic{width:42px;height:42px}#draft .who .gthumb{height:28px}
 #draft .bk{color:#fff1da}
 .chips{display:flex;gap:4px;align-items:center}
 .bchip{position:relative;display:block;width:30px;height:30px;border-radius:5px;border:2px solid var(--k);--k:#b5472c}.bchip img{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px}
-.bchip.k-fight{--k:#2f6fb8}.bchip.k-money{--k:#3f8a3a}.bchip.k-bomb{--k:#7c4bb0}
+.bchip.k-fight{--k:#2f6fb8}.bchip.k-money{--k:#3f8a3a}.bchip.k-bomb{--k:#7c4bb0}.bchip.k-curse{--k:#8e1f4f}.bchip.bad{--k:#ff3b2f}.bchip.bad i{background:#d3221a}
 .bchip i{position:absolute;right:-5px;bottom:-5px;padding:0 3px;border-radius:4px;background:#2b1507;color:#fff;font-size:11px;font-weight:800;line-height:1.3;font-style:normal}
 body.drafting #radar,body.drafting #ui{visibility:hidden}
 body.m #draft{gap:8px}body.m #draft h2{font-size:20px}
 body.m #draft .table{gap:26px;--cw:min(19vw,calc((100dvh - 84px)/1.62))}body.m #draft .open{gap:8px}
+body.m .bcard .art{flex-basis:49%}
 body.m .deck small{font-size:11px;top:calc(100% + 13px)}
 body.m .bchip{width:24px;height:24px}
 body.m #draft .who button{min-height:42px;grid-template-columns:34px 1fr 64px 46px}body.m #draft .who .pic{width:32px;height:32px}
@@ -413,7 +418,7 @@ body.m #draft .who button{min-height:42px;grid-template-columns:34px 1fr 64px 46
 body.m #draft{gap:14px}
 body.m #draft .table{flex-direction:column;align-items:flex-start;gap:34px;--cw:calc((100vw - 40px)/3)}
 body.m .deck{width:calc(var(--cw)*.72);margin-left:6px}
-body.m .bcard{aspect-ratio:1/2.05}body.m .bcard .art{flex-basis:46%}body.m .bcard b{font-size:min(15px,3.55vw)}
+body.m .bcard{aspect-ratio:1/2.35}body.m .bcard .art{flex-basis:41%}body.m .bcard b{font-size:min(15px,3.55vw)}
 body.m #draft .fresh .flip{--dx:0;animation-name:dealup}
 body.m #draft .give{gap:12px;width:calc(100vw - 24px)}body.m #draft .who{width:auto;flex:1}
 body.m #draft .who button{min-height:44px;grid-template-columns:32px 1fr 56px;gap:6px}body.m #draft .who small{display:none}
@@ -985,7 +990,7 @@ function newFighter(i, side, k) {
 }
 /** One of the two players: a side, a bank shared by the squad, a loss streak, a team tempo or defence rule. */
 function newPlayer(k, side, human) {
-  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', rule: 'retake', timeout: false, ghosts: [], squad: [], deck: [], hand: [], buff: null, perm: {} };
+  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', rule: 'retake', timeout: false, ghosts: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, known: [], stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0 })) }; // stats: each fighter's kills and deaths over the whole match
   newHalf(p, side); return p;
 }
 function newHalf(p, side) {
@@ -1012,13 +1017,13 @@ const rollSeed = () => 1 + Math.floor(Math.random() * 1e9);
 const BUFF = id => BUFFS.find(b => b.id === id);
 const hasBuff = (p, id) => !!p && !!p.buff && p.buff.id === id;
 const permOf = (p, id) => p && p.perm[id] || 0;
-const buffText = b => b.text.replace(/\{(\w+)(%?)\}/g, (_, k, pc) => pc ? Math.round(tune[k] * 1000) / 10 + '%' : tune[k].toLocaleString('ru-RU'));
+const buffText = (b, n = 1, t = b.text) => t.replace(/\{(\w+)(%?)\}/g, (_, k, pc) => pc ? Math.round(tune[k] * n * 1000) / 10 + '%' : (Math.round(tune[k] * n * 1000) / 1000).toLocaleString('ru-RU'));
 const deckRand = p => { let a = (match.seed * 31 + match.round * 1013 + p.k * 7717 + p.deck.length) >>> 0; // its own stream: the cards never shift the fight's random numbers
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** Open this round's cards. A card is not dealt again until the deck runs out; cards of the other side are passed over. */
 function dealBuffs(p) {
   const rand = deckRand(p), fits = id => !BUFF(id).side || BUFF(id).side === p.side;
-  p.buff = null; p.hand = [];
+  p.buff = null; p.stripped = null; p.known = p.squad.map((f, i) => fighterBuffs(p, i)); p.hand = [];
   while (p.hand.length < tune.buff_choices) {
     let k = p.deck.findIndex(fits);
     if (k < 0) { // shuffle everything that is not on the table back in
@@ -1036,26 +1041,58 @@ function takeBuff(p, id, i = null) {
   const b = BUFF(id); if (!p.hand.includes(id) || p.buff || (b.pick && !p.squad[i])) return false;
   p.buff = { id, f: b.pick ? i : null };
   if (b.lasts === 'match') p.perm[id] = permOf(p, id) + 1;
+  if (id === 'killer') { const k = p.killer[i] ||= { cards: 0, points: 0 }; k.cards++; }
+  if (id === 'support') p.support[i] = (p.support[i] || 0) + 1;
   if (b.weapon) giveGun(p.squad[i], { weapon: b.weapon, card: id });
   if (id === 'cash') p.bank = Math.min(tune.max_bank, p.bank + tune.buff_cash);
   events.push({ type: 'buff', k: p.k, round: match.round, id, f: p.buff.f }); return true;
 }
-/** Who a card for one fighter suits best: a weapon goes to the cheapest gun, luck to the dearest. */
+/** Who a card for one fighter suits best: a weapon goes to the cheapest gun, luck and the killer to the dearest. */
 function buffTarget(p, b) {
+  if (b.pick === 'foe') { const q = foeOf(p); return [0, 1, 2, 3, 4].reduce((m, i) => stripWorth(q, i) > stripWorth(q, m) ? i : m, 0); }
+  if (b.id === 'support') return p.stats.reduce((m, s, i) => s.deaths > p.stats[m].deaths ? i : m, 0); // whoever has died most
   const by = [...p.squad].sort((x, y) => W(x.weapon).price - W(y.weapon).price); return (b.weapon ? by[0] : by[4]).i;
 }
 /** The bot (or a player who pressed READY without choosing) takes the card worth most to it, with some chance in it. */
 function autoBuff(p) {
   const rand = deckRand(p);
-  const worth = b => b.bot + rand() * 4 - (b.weapon && W(p.squad[buffTarget(p, b)].weapon).price >= W(b.weapon).price ? 6 : 0) - (b.lasts === 'match' ? match.round / 3 : 0);
+  const worth = b => (b.id === 'dispel' ? Math.min(10, stripWorth(foeOf(p), buffTarget(p, b))) : b.bot) + rand() * 4 - (b.weapon && W(p.squad[buffTarget(p, b)].weapon).price >= W(b.weapon).price ? 6 : 0) - (b.lasts === 'match' ? match.round / 3 : 0);
   const best = p.hand.map(BUFF).map(b => [worth(b), b]).sort((x, y) => y[0] - x[0])[0][1];
   takeBuff(p, best.id, best.pick ? buffTarget(p, best) : null);
 }
+/** Copies of a card for the whole squad that still work on one fighter: "Дебаф" wipes what he had when it hit him. */
+const permFor = (p, id, i) => permOf(p, id) - (p.wiped[i] && p.wiped[i][id] || 0);
+/** What one fighter carries from the cards, in words; read when the cards are dealt, so the enemy learns nothing about this round. */
+function fighterBuffs(p, i) {
+  const out = [];
+  if (p.killer[i]) out.push('Киллер +' + p.killer[i].points);
+  if (p.support[i]) out.push('Поддержка ' + p.stats[i].deaths);
+  const n = ['crit', 'aim', 'react'].reduce((s, id) => s + permFor(p, id, i), 0); if (n) out.push('Тренер ×' + n);
+  return out.join(', ');
+}
+/** "Дебаф": take every buff the cards gave a fighter; his weapon (the person's rule), what he bought and what frightens him stay. */
+function stripBuffs(p, i) {
+  p.stripped = i; p.wiped[i] = { crit: permOf(p, 'crit'), aim: permOf(p, 'aim'), react: permOf(p, 'react') };
+  for (const id of ['killer', 'support']) { delete p[id][i]; if (!Object.keys(p[id]).length) delete p.perm[id]; }
+  events.push({ type: 'dispel', k: p.k, round: match.round, f: i });
+}
+/** How much "Дебаф" would take from a fighter, for the bot's choice. */
+const stripWorth = (p, i) => (p.killer[i] ? 2 + p.killer[i].points : 0) + (p.support[i] ? 1 + p.stats[i].deaths : 0) + ['crit', 'aim', 'react'].reduce((s, id) => s + permFor(p, id, i), 0);
+/** "Киллер": the fighter who holds the card grows with every enemy he kills, at once and to the end of the match (two cards: twice as fast). */
+function killerScores(u) {
+  const p = match.players[u.owner], k = p.killer[u.i]; if (!k) return;
+  k.points += k.cards; Object.assign(u, buffMods(p, u.ref));
+}
+/** "Поддержка": the more often its fighter has died in the match, the faster he reacts. */
+const supportReact = (p, i) => Math.round((p.support[i] || 0) * p.stats[i].deaths * tune.buff_support_react * 1000) / 1000;
+/** What the cards that last to the end give a player so far, in words; empty when there is nothing yet. */
+const buffNow = (p, b) => b.id === 'killer' ? Object.entries(p.killer).map(([i, k]) => `${p.squad[i].name} +${buffText(b, k.points, '{buff_killer%}')}`).join(', ') : b.id === 'support' ? Object.keys(p.support).map(i => `${p.squad[i].name} −${supportReact(p, i).toLocaleString('ru-RU')} с`).join(', ') : b.sum && permOf(p, b.id) ? buffText(b, permOf(p, b.id), b.sum) : '';
 /** What the cards change in one fighter for this round. */
 function buffMods(p, f) {
   const gun = f.gift && f.gift.card === 'm1911' && f.weapon === f.gift.weapon;
-  return { bAcc: hasBuff(p, 'inspire') ? tune.buff_accuracy : 0,
-    bHead: permOf(p, 'coach') * tune.buff_coach_head + (gun ? tune.buff_pistol_head : 0) + (hasBuff(p, 'luck') && p.buff.f === f.i ? tune.buff_luck_head : 0) };
+  const foe = foeOf(p), kills = p.killer[f.i] ? p.killer[f.i].points : 0;
+  return { bAcc: permFor(p, 'aim', f.i) * tune.buff_coach_aim - permOf(foe, 'fearaim') * tune.buff_fear_aim + kills * tune.buff_killer, bReact: permFor(p, 'react', f.i) * tune.buff_coach_react - permOf(foe, 'fearreact') * tune.buff_fear_react + kills * tune.buff_killer_react + supportReact(p, f.i),
+    bHead: permFor(p, 'crit', f.i) * tune.buff_coach_head - permOf(foe, 'fearcrit') * tune.buff_fear_head + kills * tune.buff_killer + (gun ? tune.buff_pistol_head : 0) + (hasBuff(p, 'luck') && p.buff.f === f.i && p.stripped !== f.i ? tune.buff_luck_head : 0) };
 }
 const defuseTime = () => tune.defuse_time * (hasBuff(sideOwner('atk'), 'kit') ? tune.buff_kit_mult : 1);
 
@@ -1268,6 +1305,7 @@ function startRound() {
   clearUnits(); drawPlan(); clearReview();
   // the bank pays for what was bought; from now on the squad owns it
   for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.own = { weapon: f.weapon, armor: f.armor, util: f.util }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
+  for (const p of match.players) if (hasBuff(p, 'dispel')) stripBuffs(foeOf(p), p.buff.f);
   state.defRule = sideOwner('def').rule;
   for (const p of match.players) for (const f of p.squad) {
     const i = f.i, L = legacy(f, p);
@@ -1323,6 +1361,7 @@ function reactionFor(u, e) {
   else r = e.mode === 'hold' ? tune.react_surprised : tune.react_base;
   if (e.side === 'def' && e.style === 'kill' && e.mode === 'hold') r += tune.peek_advantage; // he peeks first
   if (u.tradeOn === e && state.t - u.tradeT < 4) r -= tune.trade_bonus; // Support trades a fallen teammate at once
+  r -= u.bReact; // the reaction coach and the killer
   return Math.max(0.03, r + (rng() * 2 - 1) * tune.react_jitter);
 }
 function moveSpeed(u) {
@@ -1343,7 +1382,7 @@ function fire(u, e) {
   if (u.burst >= 4 && w.cls !== 'sniper') p *= tune.spray_penalty;
   // behind low cover only the head shows: fewer hits, but every hit is in the head
   const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
-  p += u.bAcc;
+  p = Math.max(p * tune.buff_aim_floor, p + u.bAcc);
   u.burst++; u.lastShot = state.t;
   bang(w.cls === 'sniper' ? 0.5 : 0.22, w.cls === 'sniper' ? 0.35 : 0.12, w.cls === 'pistol' ? 2600 : 1600);
   let hitAny = false;
@@ -1373,7 +1412,8 @@ function hurt(e, dmg, by, what, head) {
   if (e.hp <= 0) {
     e.alive = false; e.defusing = false;
     if (bomb.defuser === e) { bomb.defuser = null; bomb.progress = 0; }
-    if (by && by !== e) by.kills++;
+    match.players[e.owner].stats[e.i].deaths++;
+    if (by && by !== e) { by.kills++; if (by.side !== e.side) match.players[by.owner].stats[by.i].kills++; if (by.side !== e.side) killerScores(by); }
     state.kills.push({ t: state.t, by: by ? by.name : '', byAtk: by ? by.side === 'atk' : false, who: e.name, whoAtk: e.side === 'atk', what, head, owner: by && by.side !== e.side ? by.owner : null, wid: by ? weaponOf(by).id : null });
     if (by && by !== e) for (const a of units) if (a.alive && a.side === e.side && a.stance === 'support' && Math.hypot(a.x - e.x, a.z - e.z) < tune.trade_range) { a.tradeOn = by; a.tradeT = state.t; }
     events.push({ t: state.t, type: 'kill', by: by && by.name, who: e.name });
@@ -2043,30 +2083,34 @@ function buyDockHTML(p) {
 // ---- The card table: the deck stands at the side, three cards open from it ----
 let draftPick = null, draftShown = ''; // draftPick: a card for one fighter, waiting for the player to say whom; draftShown: whose cards have already turned over
 const cardArt = id => `assets/cards/${id}.jpg`;
-const cardHTML = (b, tag, attrs, k = 0) => `<${tag} class="bcard k-${b.kind}" style="--n:${k}" ${attrs}><span class="flip"><span class="face"><span class="art"><img src="${cardArt(b.id)}" alt=""></span><b>${esc(b.name)}</b><span class="tx">${esc(buffText(b))}</span><i class="last l-${b.lasts}">${BUFF_LASTS[b.lasts]}</i></span><span class="back"></span></span></${tag}>`;
+const cardHTML = (b, tag, attrs, k = 0) => `<${tag} class="bcard k-${b.kind}" style="--n:${k}" ${attrs}><span class="flip"><span class="face"><span class="art"><img src="${cardArt(b.id)}" alt=""></span><b>${esc(b.name)}</b><span class="tx">${esc(buffText(b))}</span>${buffNow(me(), b) ? `<span class="sum">Сейчас: ${esc(buffNow(me(), b))}</span>` : ''}<i class="last l-${b.lasts}">${BUFF_LASTS[b.lasts]}</i></span><span class="back"></span></span></${tag}>`;
 function draftHTML() {
   const p = me(), b = draftPick && BUFF(draftPick), key = match.round + ':' + p.k, fresh = draftShown !== key; draftShown = key;
   const deck = `<div class="deck" aria-label="Колода: осталось ${p.deck.length}"><i></i><i></i><i></i><i></i><span class="back"></span><small>В колоде ${p.deck.length}</small></div>`;
-  if (b) return `<h2>${esc(b.name)}: кому отдать?</h2><div class="table">${deck}<div class="give">${cardHTML(b, 'div', '')}
-    <div class="who">${p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
+  if (b) return `<h2>${esc(b.name)}: ${b.pick === 'foe' ? 'с кого снять?' : 'кому отдать?'}</h2><div class="table">${deck}<div class="give">${cardHTML(b, 'div', '')}
+    <div class="who">${b.pick === 'foe' ? foeOf(p).squad.map((f, i) => `<button class="foe1" data-give="${i}" style="--c:${foeOf(p).side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><small>${esc(foeOf(p).known[i] || 'бафов нет')}</small></button>`).join('') : p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}${b.id === 'killer' ? `<em>убийств ${p.stats[i].kills}</em>` : b.id === 'support' ? `<em>смертей ${p.stats[i].deaths}</em>` : ''}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
     <button class="bk" data-unpick>← Другая карта</button>`;
   return `<h2>Раунд ${match.round + 1}: выбери одну карту</h2><div class="table ${fresh ? 'fresh' : ''}">${deck}<div class="open">${p.hand.map((id, k) => cardHTML(BUFF(id), 'button', `data-buff="${id}"`, k)).join('')}</div></div>`;
 }
 /** The cards working for a player now, as small pictures for the top bar. */
 function buffChips(p) {
+  const foe = foeOf(p), live = state.phase !== 'plan';
   const list = Object.keys(p.perm).map(id => [BUFF(id), p.perm[id]]);
   if (p.buff && BUFF(p.buff.id).lasts !== 'match') list.push([BUFF(p.buff.id), 1]);
-  return list.length ? `<div class="chips">${list.map(([b, n]) => `<span class="bchip k-${b.kind}" title="${esc(b.name + ': ' + buffText(b) + ' (' + BUFF_LASTS[b.lasts] + ')')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}">${n > 1 ? `<i>×${n}</i>` : ''}</span>`).join('')}</div>` : '';
+  // what frightens this squad: the enemy's "Мандраж", this round's one only once the fight is on
+  const fears = BUFFS.filter(b => b.kind === 'curse' && b.lasts === 'match').map(b => [b, permOf(foe, b.id) - (!live && hasBuff(foe, b.id) ? 1 : 0)]).filter(([, n]) => n > 0);
+  const bad = fears.map(([b, n]) => `<span class="bchip bad" title="${esc('Соперник: ' + b.name + ' ' + buffText(b, n, b.sum) + ' нам')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}"><i>${n > 1 ? '×' + n : '!'}</i></span>`).join('');
+  return list.length || bad ? `<div class="chips">${list.map(([b, n]) => `<span class="bchip k-${b.kind}" title="${esc(b.name + ': ' + (buffNow(p, b) || buffText(b)) + ' (' + BUFF_LASTS[b.lasts] + ')')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}">${b.id === 'killer' ? `<i>+${Math.max(...Object.values(p.killer).map(k => k.points))}</i>` : n > 1 ? `<i>×${n}</i>` : ''}</span>`).join('')}${bad}</div>` : '';
 }
-const buffLine = p => p.buff ? `карта «${esc(BUFF(p.buff.id).name)}»${p.buff.f !== null ? ' (' + esc(p.squad[p.buff.f].name) + ')' : ''}` : '';
+const buffLine = p => p.buff ? `карта «${esc(BUFF(p.buff.id).name)}»${p.buff.f !== null ? ' (' + esc((BUFF(p.buff.id).pick === 'foe' ? foeOf(p) : p).squad[p.buff.f].name) + ')' : ''}` : '';
 function chooseBuff(id) {
   const p = me(), b = BUFF(id); if (!b || !p.hand.includes(id)) return;
   if (b.pick) { draftPick = id; tone(660, 0.08, 'triangle', 0.15); buildUI(); } else giveBuff(id, null);
 }
 function giveBuff(id, i) {
   if (!takeBuff(me(), id, i)) return;
-  const b = BUFF(id); draftPick = null; if (i !== null) sel = i; planStep = 'buy'; tone(880, 0.16, 'triangle', 0.22);
-  showStep(); toast(`${b.name}${i !== null ? ': ' + me().squad[i].name : ''} · ${BUFF_LASTS[b.lasts]}`);
+  const b = BUFF(id); draftPick = null; const foe = b.pick === 'foe'; if (i !== null && !foe) sel = i; planStep = 'buy'; tone(880, 0.16, 'triangle', 0.22);
+  showStep(); toast(`${b.name}${i !== null ? ': ' + (foe ? foeOf(me()) : me()).squad[i].name : ''} · ${BUFF_LASTS[b.lasts]}`);
 }
 let wpick = -1; // the fighter whose weapon list is open
 /** The weapon list above the dock: four tiers, one click buys (survivors keep what they carry). */
@@ -2308,6 +2352,7 @@ function showResults() {
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
     <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
     <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
+    <div class="kd">${match.players.map(p => `<span class="${p.side}">Убийства/смерти за матч</span> ${p.squad.map((f, i) => `${esc(f.name)} <b>${p.stats[i].kills}/${p.stats[i].deaths}</b>`).join(' · ')}`).join('<br>')}</div>
     <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * 5) + '.' : ''}</p>
     <div class="row">${match.over ? `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-menu>В меню</button>`}</div>`;
   $('#overlay').className = 'review'; $('#overlay').hidden = false; buildUI();
@@ -2477,6 +2522,7 @@ function goPlay() {
   const p1 = match.players[0]; state.planner = 0; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; wpick = -1; aimNade = null; updateFire(0); squadLook(false);
   scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); $('#feed').innerHTML = ''; musicStart();
+  const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
 }
 const simFast = () => simSpeed > 2;
 let follow = true, followIdx = -1; // live camera: the whole team (or fighter followIdx) until the player moves it

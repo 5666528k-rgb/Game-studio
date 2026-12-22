@@ -1,0 +1,12 @@
+# 2026-12-22, second set: trainers and fears taken 5 times, killer after 6 kills, support after 6 deaths
+no card: attack 50%, defence 53% (300 rounds each, bank 12000)
+crit      attack   +6  defence   +4
+aim       attack  +11  defence  +16
+react     attack   +2  defence   +2
+no card: attack 50%, defence 53% (300 rounds each, bank 12000)
+fearcrit  attack   +5  defence   +8
+fearaim   attack  +18  defence  +20
+fearreact attack   +3  defence   -1
+no card: attack 50%, defence 53% (300 rounds each, bank 12000)
+killer    attack   +7  defence  +10
+support   attack   +0  defence   -1

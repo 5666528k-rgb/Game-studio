@@ -48,7 +48,7 @@
   ships: true
 - path: assets/cards/*.jpg
   origin: code
-  tool: "tools/cards.js: 10 buff-card pictures rendered from our own weapon and fighter models and shapes built in code, brush filter on top; no image generator"
+  tool: "tools/cards.js: 17 buff-card pictures rendered from our own weapon and fighter models and shapes built in code, brush filter on top; no image generator"
   model: claude-opus-5-6
   date: 2026-12-22
   ships: true

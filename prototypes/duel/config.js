@@ -114,10 +114,18 @@ window.CONFIG = {
   fire_radius: { value: 3, min: 1, max: 6, step: 0.1 },          // m
   // ---- Buff cards (the person's rule, 2026-12-22): three cards to choose from at the start of every round; the deck is BUFFS below ----
   buff_choices: { value: 3, min: 1, max: 5, step: 1 },           // cards opened each round
-  buff_accuracy: { value: 0.01, min: 0, max: 0.2, step: 0.005 }, // "Воодушевление": added to every shot's hit chance (+1 percentage point)
+  buff_coach_aim: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер: точность": added to every shot's hit chance (+1 percentage point) to the end of the match, adds up
   buff_pistol_head: { value: 0.1, min: 0, max: 0.5, step: 0.01 },// the M1911 card: added to the share of hits on the head
   buff_luck_head: { value: 0.1, min: 0, max: 0.5, step: 0.01 },  // "Удача": the same for one fighter
-  buff_coach_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер": the same for all five, adds up to the end of the match
+  buff_coach_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер: крит": added to all five's share of hits on the head to the end of the match, adds up
+  buff_coach_react: { value: 0.01, min: 0, max: 0.05, step: 0.005 },// s off all five's reaction with "Тренер: реакция", to the end of the match, adds up
+  buff_killer: { value: 0.01, min: 0, max: 0.1, step: 0.005 },   // "Киллер": added to one fighter's accuracy and crit for each enemy he kills, to the end of the match
+  buff_killer_react: { value: 0.01, min: 0, max: 0.05, step: 0.005 },// s off his reaction for each of those kills (one step of the reaction coach)
+  buff_support_react: { value: 0.02, min: 0, max: 0.1, step: 0.005 },// "Поддержка": s off one fighter's reaction for each time he has died in the match
+  buff_fear_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Мандраж: крит": off the whole enemy squad's share of hits on the head, to the end of the match, adds up
+  buff_fear_aim: { value: 0.01, min: 0, max: 0.1, step: 0.005 }, // "Мандраж: точность": off every enemy shot's hit chance
+  buff_fear_react: { value: 0.01, min: 0, max: 0.05, step: 0.005 },// s added to every enemy's reaction by "Мандраж: реакция"
+  buff_aim_floor: { value: 0.5, min: 0, max: 1, step: 0.05 },    // a shot never drops below this share of its own hit chance, however many "Мандраж" are on
   buff_kit_mult: { value: 0.5, min: 0.1, max: 1, step: 0.05 },   // x defuse time with "Сапёрный набор"
   buff_cash: { value: 3000, min: 0, max: 20000, step: 250 },     // $ into the bank at once
   fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
@@ -186,19 +194,26 @@ window.MAPDATA = {
   ],
 };
 
-// The deck of 10 buff cards (the person's idea and first eight cards; of the added ones they kept only money and grenades, 2026-12-22). Each round both players open three
+// The deck of 17 buff cards (the person's idea and first eight cards; of the added ones they kept only money and grenades, 2026-12-22). Each round both players open three
 // and keep one. lasts: 'round' (this round), 'match' (to the end, adds up), 'death' (a weapon, until its fighter dies), 'now' (at once).
-// side: dealt to that side only. pick: the player then chooses one fighter. bot: how much the bot wants it (0–10).
-// {name} in a text is the tuning value of that name above, {name%} the same in per cent.
+// side: dealt to that side only. pick: the player then chooses one fighter ('foe': one of the enemy's). bot: how much the bot wants it (0–10).
+// sum: what one copy of a card that adds up gives; the card then also shows the total. {name} in a text is the tuning value of that name above, {name%} the same in per cent.
 window.BUFFS = [
   { id: 'm24', name: 'Снайпер', kind: 'gun', lasts: 'death', pick: true, weapon: 'sniper', bot: 7, text: 'Винтовка M24 одному бойцу. В магазине её нет.' },
-  { id: 'm1911', name: 'Точный калибр', kind: 'gun', lasts: 'death', pick: true, weapon: 'p_heavy', bot: 4, text: 'Пистолет M1911 одному бойцу: шанс в голову +{buff_pistol_head%}.' },
+  { id: 'm1911', name: 'Точный калибр', kind: 'gun', lasts: 'death', pick: true, weapon: 'p_heavy', bot: 4, text: 'Пистолет M1911 одному бойцу: шанс крита +{buff_pistol_head%}.' },
   { id: 'm4', name: 'Подарок: M4A1', kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_b', bot: 8, text: 'Винтовка M4A1 одному бойцу бесплатно.' },
   { id: 'ak', name: 'Подарок: AK-47', kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_a', bot: 8, text: 'Автомат AK-47 одному бойцу бесплатно.' },
-  { id: 'inspire', name: 'Воодушевление', kind: 'fight', lasts: 'round', bot: 5, text: 'Точность всех бойцов +{buff_accuracy%}.' },
+  { id: 'crit', name: 'Тренер: крит', kind: 'fight', lasts: 'match', bot: 6, sum: '+{buff_coach_head%}', text: 'Шанс крита (в голову) +{buff_coach_head%} всем бойцам.' },
+  { id: 'aim', name: 'Тренер: точность', kind: 'fight', lasts: 'match', bot: 7, sum: '+{buff_coach_aim%}', text: 'Точность +{buff_coach_aim%} всем бойцам.' },
+  { id: 'react', name: 'Тренер: реакция', kind: 'fight', lasts: 'match', bot: 7, sum: '−{buff_coach_react} с', text: 'Реакция быстрее на {buff_coach_react} с у всех бойцов.' },
   { id: 'kit', name: 'Сапёрный набор', kind: 'bomb', lasts: 'round', side: 'atk', bot: 6, text: 'Заряд обезвреживается в 2 раза быстрее.' },
-  { id: 'luck', name: 'Удача', kind: 'fight', lasts: 'round', pick: true, bot: 5, text: 'Шанс в голову +{buff_luck_head%} у одного бойца.' },
-  { id: 'coach', name: 'Тренер', kind: 'fight', lasts: 'match', bot: 6, text: 'Шанс в голову +{buff_coach_head%} у всех бойцов.' },
+  { id: 'luck', name: 'Удача', kind: 'fight', lasts: 'round', pick: true, bot: 5, text: 'Шанс крита +{buff_luck_head%} одному бойцу.' },
+  { id: 'killer', name: 'Киллер', kind: 'fight', lasts: 'match', pick: true, bot: 7, text: 'За каждое убийство бойца: точность и крит +{buff_killer%}, реакция −{buff_killer_react} с.' },
+  { id: 'support', name: 'Поддержка', kind: 'fight', lasts: 'match', pick: true, bot: 5, text: 'Одному бойцу: реакция −{buff_support_react} с за каждую его смерть в матче.' },
+  { id: 'dispel', name: 'Дебаф', kind: 'curse', lasts: 'now', pick: 'foe', bot: 0, text: 'Снимает все бафы с одного бойца врага. Оружие остаётся.' },
+  { id: 'fearcrit', name: 'Мандраж: крит', kind: 'curse', lasts: 'match', bot: 6, sum: '−{buff_fear_head%}', text: 'Шанс крита (в голову) −{buff_fear_head%} всем врагам.' },
+  { id: 'fearaim', name: 'Мандраж: точность', kind: 'curse', lasts: 'match', bot: 7, sum: '−{buff_fear_aim%}', text: 'Точность −{buff_fear_aim%} всем врагам.' },
+  { id: 'fearreact', name: 'Мандраж: реакция', kind: 'curse', lasts: 'match', bot: 7, sum: '+{buff_fear_react} с', text: 'Реакция медленнее на {buff_fear_react} с у всех врагов.' },
   { id: 'cash', name: 'Чемодан денег', kind: 'money', lasts: 'now', bot: 6, text: '+${buff_cash} в банк отряда.' },
   { id: 'nades', name: 'Ящик гранат', kind: 'money', lasts: 'round', bot: 5, text: 'Гранаты в магазине бесплатны.' },
 ];
