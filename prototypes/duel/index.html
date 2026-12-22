@@ -365,6 +365,60 @@ body.m #wpop .item>span:nth-child(2){font-size:15px}
 body.m .fcard .fh b{white-space:nowrap}body.m .fcard .fh .cost{white-space:nowrap;font-size:11px}
 @media (orientation:portrait){body.m.planning #mid{padding-bottom:0;margin:78px 0 200px}}
 @media (orientation:portrait){body.m.buying #radar{display:none}body.m:not(.planning) #timer{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding:5px 10px;border-radius:4px;background:linear-gradient(rgba(255,244,222,.12),rgba(40,24,10,.35)),var(--stone) 0 0/230px;box-shadow:0 3px 10px rgba(0,0,0,.4)}}
+/* ---- Buff cards: the deck at the side, three open cards (the person's rule, 2026-12-22) ---- */
+#draft{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 55% 50%,rgba(20,12,6,.35),rgba(12,7,3,.86) 80%)}
+#draft[hidden]{display:none}
+#draft h2{margin:0;font:900 30px/1.1 "Arial Narrow","Roboto Condensed",sans-serif;color:#fff1da;text-shadow:0 2px 6px #000;text-align:center}
+#draft .table{display:flex;align-items:center;gap:56px;--cw:min(250px,20vw,calc((100dvh - 150px)/1.62))}
+.bcard,.deck{width:var(--cw);aspect-ratio:1/1.62;flex:none;position:relative}
+.bcard{--k:#b5472c;padding:0;border:0;background:none;min-height:0;border-radius:10px;perspective:1000px;color:#2b1b0b;transition:transform .15s}
+#draft button.bcard:hover{background:none;transform:translateY(-8px)}
+.k-gun{--k:#b5472c}.k-fight{--k:#2f6fb8}.k-money{--k:#3f8a3a}.k-bomb{--k:#7c4bb0}
+.bcard .flip,.bcard .face,.bcard .back,.deck i,.deck .back{position:absolute;inset:0;display:block;border-radius:10px}
+.bcard .flip{transform-style:preserve-3d}
+.bcard .face,.bcard .back{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.bcard .face{display:flex;flex-direction:column;align-items:center;overflow:hidden;border:5px solid #4a2e14;text-align:center;background:linear-gradient(rgba(255,246,226,.5),rgba(225,190,140,.3)),var(--stone) 0 0/220px;box-shadow:0 12px 28px rgba(0,0,0,.6),inset 0 0 0 2px var(--k)}
+.bcard .art{flex:0 0 58%;width:100%;overflow:hidden;border-bottom:4px solid var(--k)}
+.bcard .art img{display:block;width:100%;height:100%;object-fit:cover}
+.bcard b{font:900 calc(var(--cw)*.098)/1.05 "Arial Narrow","Roboto Condensed",sans-serif;margin:calc(var(--cw)*.045) 4px calc(var(--cw)*.025);color:#2b1507}
+.bcard .tx{font-size:max(11.5px,calc(var(--cw)*.064));line-height:1.25;font-weight:600;padding:0 calc(var(--cw)*.045);color:#3a2410}
+.bcard .last{margin-top:auto;width:100%;padding:calc(var(--cw)*.025) 2px;font-size:max(11px,calc(var(--cw)*.058));font-weight:800;font-style:normal;color:#fff;background:var(--k)}
+.bcard .back,.deck i,.deck .back{border:5px solid #4a2e14;background:radial-gradient(circle at 50% 50%,#f0b862 0 7%,#5a3412 7.5% 9%,transparent 9.5% 22%,#f0b86288 22.5% 24%,transparent 24.5%),repeating-linear-gradient(45deg,rgba(240,184,98,.16) 0 2px,transparent 2px 14px),repeating-linear-gradient(-45deg,rgba(240,184,98,.16) 0 2px,transparent 2px 14px),linear-gradient(rgba(30,16,6,.45),rgba(20,10,3,.65)),var(--wood) 0 0/200px;box-shadow:inset 0 0 0 2px #f0b86299}
+.bcard .back{transform:rotateY(180deg)}
+.deck{transform:rotate(-4deg)}
+.deck i{box-shadow:0 2px 6px rgba(0,0,0,.6);filter:brightness(.7)}
+.deck i:nth-child(1){transform:translate(12px,12px)}.deck i:nth-child(2){transform:translate(9px,9px)}.deck i:nth-child(3){transform:translate(6px,6px)}.deck i:nth-child(4){transform:translate(3px,3px)}
+.deck small{position:absolute;left:0;right:-12px;top:calc(100% + 20px);text-align:center;font-weight:700;font-size:13px;color:#f0c890;text-shadow:0 1px 3px #000}
+#draft .open{display:flex;gap:18px}
+@keyframes deal{0%{transform:translateX(calc((var(--n) + 1)*-100% - 40px)) rotateY(180deg)}55%{transform:translateX(0) rotateY(180deg)}100%{transform:none}}
+#draft .fresh .flip{animation:deal .75s calc(var(--n)*.14s) cubic-bezier(.3,.7,.3,1) backwards}
+@media (prefers-reduced-motion:reduce){#draft .fresh .flip{animation:none}}
+#draft .give{display:flex;gap:28px;align-items:center}
+#draft .who{display:flex;flex-direction:column;gap:6px;width:min(330px,40vw)}
+#draft .who button{display:grid;grid-template-columns:44px 1fr 84px 52px;gap:8px;align-items:center;text-align:left;min-height:52px;padding:3px 10px 3px 4px;color:#fff1da;border:2px solid #4b2f16;border-left:6px solid var(--c);border-radius:6px;background:linear-gradient(rgba(22,13,6,.5),rgba(18,10,4,.7)),var(--wood) 0 0/190px}
+#draft .who button:hover{filter:brightness(1.25)}
+#draft .who .pic{width:42px;height:42px}#draft .who .gthumb{height:28px}
+#draft .bk{color:#fff1da}
+.chips{display:flex;gap:4px;align-items:center}
+.bchip{position:relative;display:block;width:30px;height:30px;border-radius:5px;border:2px solid var(--k);--k:#b5472c}.bchip img{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px}
+.bchip.k-fight{--k:#2f6fb8}.bchip.k-money{--k:#3f8a3a}.bchip.k-bomb{--k:#7c4bb0}
+.bchip i{position:absolute;right:-5px;bottom:-5px;padding:0 3px;border-radius:4px;background:#2b1507;color:#fff;font-size:11px;font-weight:800;line-height:1.3;font-style:normal}
+body.drafting #radar,body.drafting #ui{visibility:hidden}
+body.m #draft{gap:8px}body.m #draft h2{font-size:20px}
+body.m #draft .table{gap:26px;--cw:min(19vw,calc((100dvh - 84px)/1.62))}body.m #draft .open{gap:8px}
+body.m .deck small{font-size:11px;top:calc(100% + 13px)}
+body.m .bchip{width:24px;height:24px}
+body.m #draft .who button{min-height:42px;grid-template-columns:34px 1fr 64px 46px}body.m #draft .who .pic{width:32px;height:32px}
+@media (orientation:portrait){
+body.m #draft{gap:14px}
+body.m #draft .table{flex-direction:column;align-items:flex-start;gap:34px;--cw:calc((100vw - 40px)/3)}
+body.m .deck{width:calc(var(--cw)*.72);margin-left:6px}
+body.m .bcard{aspect-ratio:1/2.05}body.m .bcard .art{flex-basis:46%}body.m .bcard b{font-size:min(15px,3.55vw)}
+body.m #draft .fresh .flip{--dx:0;animation-name:dealup}
+body.m #draft .give{gap:12px;width:calc(100vw - 24px)}body.m #draft .who{width:auto;flex:1}
+body.m #draft .who button{min-height:44px;grid-template-columns:32px 1fr 56px;gap:6px}body.m #draft .who small{display:none}
+}
+@keyframes dealup{0%{transform:translate(calc(var(--n)*-100%),-110%) rotateY(180deg) scale(.72)}55%{transform:rotateY(180deg)}100%{transform:none}}
 </style>
 </head>
 <body>
@@ -379,6 +433,7 @@ body.m .fcard .fh b{white-space:nowrap}body.m .fcard .fh .cost{white-space:nowra
 <div id="topbar" hidden></div>
 <div id="wpop" hidden></div>
 <div id="dock" hidden></div>
+<div id="draft" hidden></div>
 <div id="toast" hidden></div>
 <div id="feed"></div>
 <canvas id="radar" hidden aria-label="Радар"></canvas>
@@ -915,7 +970,8 @@ const CALLS = {
   def: [['collapse', 'Стянуться', 'Все бегут к месту последнего контакта'], ['retake', 'Ретейк', 'Все к заряду'], ['save', 'Сейв', 'Все прячутся и не стреляют первыми']],
 };
 const nadeRange = id => tune[NADE(id).rangeKey] * CELL_M; // cells to metres
-const price = (side, n) => side === 'atk' ? Math.round(n * tune.atk_price / 50) * 50 : n;
+const price = (side, n) => { const v = side === 'atk' ? Math.round(n * tune.atk_price / 50) * 50 : n, off = permOf(sideOwner(side), 'sale') * tune.buff_sale; return off ? Math.round(v * (1 - Math.min(0.9, off)) / 10) * 10 : v; };
+const nadePrice = (side, id) => hasBuff(sideOwner(side), 'nades') ? 0 : price(side, NADE(id).price);
 const fmt$ = n => '$' + Math.round(n).toLocaleString('ru-RU');
 
 // ---- Match and squads --------------------------------------------------------------------------
@@ -929,17 +985,19 @@ function newFighter(i, side, k) {
 }
 /** One of the two players: a side, a bank shared by the squad, a loss streak, a team tempo or defence rule. */
 function newPlayer(k, side, human) {
-  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', rule: 'retake', timeout: false, ghosts: [], squad: [] };
+  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', rule: 'retake', timeout: false, ghosts: [], squad: [], deck: [], hand: [], buff: null, perm: {} };
   newHalf(p, side); return p;
 }
 function newHalf(p, side) {
   p.side = side; p.bank = tune.start_money * 5; p.loss = 0; p.timeout = false; p.ghosts = [];
+  const gifts = p.squad.map(f => f.gift); // a weapon from a card stays until its fighter dies, also over the change of sides
   p.squad = [0, 1, 2, 3, 4].map(i => newFighter(i, side, p.k));
+  p.squad.forEach((f, i) => { if (gifts[i]) giveGun(f, gifts[i]); });
   if (!p.human) p.squad.forEach((f, i) => f.color = (side === 'atk' ? TEAM_COL : DEF_COL)[i]);
 }
 /** A new match: 'bot' (player 1 against the bot) or 'hotseat' (two players at one screen). */
-function newMatch(mode = 'bot', side = 'atk') {
-  seed = Number(params.get('seed')) || CONFIG.seed;
+function newMatch(mode = 'bot', side = 'atk', roll = CONFIG.seed) {
+  seed = Number(params.get('seed')) || roll;
   const p1 = newPlayer(0, side, true), p2 = newPlayer(1, side === 'atk' ? 'def' : 'atk', mode === 'hotseat');
   match = { mode, players: [p1, p2], round: 0, seed, spectate: mode === 'hotseat', over: false, showGhosts: true };
   state = { t: 0, phase: 'plan', side: p1.side, fighters: p1.squad, result: null, round: 0, kills: [], seedUsed: seed, planner: 0 };
@@ -947,6 +1005,62 @@ function newMatch(mode = 'bot', side = 'atk') {
 const me = () => match.players[state.planner];
 const foeOf = p => match.players[1 - p.k];
 const sideOwner = side => match.players.find(p => p.side === side);
+/** A match the player starts gets a seed of its own, so the cards differ every time (?seed= in the address repeats one). */
+const rollSeed = () => 1 + Math.floor(Math.random() * 1e9);
+
+// ---- Buff cards: every round each player opens three from his own deck of 20 and keeps one (the person's rule, 2026-12-22) ----
+const BUFF = id => BUFFS.find(b => b.id === id);
+const hasBuff = (p, id) => !!p && !!p.buff && p.buff.id === id;
+const permOf = (p, id) => p && p.perm[id] || 0;
+const buffText = b => b.text.replace(/\{(\w+)(%?)\}/g, (_, k, pc) => pc ? Math.round(tune[k] * 1000) / 10 + '%' : tune[k].toLocaleString('ru-RU'));
+const deckRand = p => { let a = (match.seed * 31 + match.round * 1013 + p.k * 7717 + p.deck.length) >>> 0; // its own stream: the cards never shift the fight's random numbers
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+/** Open this round's cards. A card is not dealt again until the deck runs out; cards of the other side are passed over. */
+function dealBuffs(p) {
+  const rand = deckRand(p), fits = id => !BUFF(id).side || BUFF(id).side === p.side;
+  p.buff = null; p.hand = []; p.bank = Math.min(tune.max_bank, p.bank + permOf(p, 'sponsor') * tune.buff_sponsor);
+  while (p.hand.length < tune.buff_choices) {
+    let k = p.deck.findIndex(fits);
+    if (k < 0) { // shuffle everything that is not on the table back in
+      p.deck = BUFFS.map(b => b.id).filter(id => !p.hand.includes(id));
+      for (let i = p.deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p.deck[i], p.deck[j]] = [p.deck[j], p.deck[i]]; }
+      k = p.deck.findIndex(fits);
+    }
+    p.hand.push(p.deck.splice(k, 1)[0]);
+  }
+}
+/** Put a card's weapon into a fighter's hands: his own from now on, until he dies. */
+function giveGun(f, gift) { f.gift = gift; f.weapon = gift.weapon; f.own.weapon = gift.weapon; }
+/** Keep one of the open cards; a card for one fighter needs his index. */
+function takeBuff(p, id, i = null) {
+  const b = BUFF(id); if (!p.hand.includes(id) || p.buff || (b.pick && !p.squad[i])) return false;
+  p.buff = { id, f: b.pick ? i : null };
+  if (b.lasts === 'match') p.perm[id] = permOf(p, id) + 1;
+  if (b.weapon) giveGun(p.squad[i], { weapon: b.weapon, card: id });
+  if (id === 'cash') p.bank = Math.min(tune.max_bank, p.bank + tune.buff_cash);
+  if (id === 'sponsor') p.bank = Math.min(tune.max_bank, p.bank + tune.buff_sponsor);
+  events.push({ type: 'buff', k: p.k, round: match.round, id, f: p.buff.f }); return true;
+}
+/** Who a card for one fighter suits best: a weapon goes to the cheapest gun, luck to the dearest. */
+function buffTarget(p, b) {
+  const by = [...p.squad].sort((x, y) => W(x.weapon).price - W(y.weapon).price); return (b.weapon ? by[0] : by[4]).i;
+}
+/** The bot (or a player who pressed READY without choosing) takes the card worth most to it, with some chance in it. */
+function autoBuff(p) {
+  const rand = deckRand(p), bare = p.squad.filter(f => !f.armor).length;
+  const worth = b => b.bot + rand() * 4 - (b.weapon && W(p.squad[buffTarget(p, b)].weapon).price >= W(b.weapon).price ? 6 : 0) - (b.id === 'vests' ? 5 - bare : 0) - (b.lasts === 'match' ? match.round / 3 : 0);
+  const best = p.hand.map(BUFF).map(b => [worth(b), b]).sort((x, y) => y[0] - x[0])[0][1];
+  takeBuff(p, best.id, best.pick ? buffTarget(p, best) : null);
+}
+/** What the cards change in one fighter for this round. */
+function buffMods(p, f) {
+  const gun = f.gift && f.gift.card === 'm1911' && f.weapon === f.gift.weapon;
+  return { bAcc: hasBuff(p, 'inspire') ? tune.buff_accuracy : 0, bReact: hasBuff(p, 'reflex') ? tune.buff_react : 0, bFlash: hasBuff(p, 'shades') ? tune.buff_flash_mult : 1,
+    bHead: permOf(p, 'coach') * tune.buff_coach_head + (gun ? tune.buff_pistol_head : 0) + (hasBuff(p, 'luck') && p.buff.f === f.i ? tune.buff_luck_head : 0),
+    silent: hasBuff(p, 'quiet'), hp: 100 + permOf(p, 'tough') * tune.buff_hp };
+}
+const defuseTime = () => tune.defuse_time * (hasBuff(sideOwner('atk'), 'kit') ? tune.buff_kit_mult : 1) + (hasBuff(sideOwner('def'), 'lock') ? tune.buff_lock_time : 0);
+const hearRange = () => tune.hear_run_range * (hasBuff(sideOwner('def'), 'ears') ? tune.buff_hear_mult : 1);
 
 // ---- Economy: one bank per squad (ТЗ 5.5) -------------------------------------------------------
 /** What this fighter's loadout costs on top of what he already owns. */
@@ -954,7 +1068,7 @@ function costOf(f) {
   let c = 0;
   if (f.weapon !== f.own.weapon && !W(f.weapon).starter) c += price(f.side, W(f.weapon).price);
   if (f.armor > f.own.armor) c += price(f.side, f.own.armor === 1 ? ARMORY.armor[2].price - ARMORY.armor[1].price : ARMORY.armor[f.armor].price);
-  if (f.util && f.util !== f.own.util) c += price(f.side, NADE(f.util).price);
+  if (f.util && f.util !== f.own.util) c += nadePrice(f.side, f.util);
   return c;
 }
 const spentOf = p => p.squad.reduce((s, f) => s + costOf(f), 0);
@@ -974,12 +1088,13 @@ function applyPreset(p, kind) {
   const better = (a, b) => W(a).price > W(b).price;
   const tryBuy = (f, w, a, u) => {
     const o = [f.weapon, f.armor, f.util];
-    if (w && better(w, f.weapon)) f.weapon = w; if (a > f.armor) f.armor = a; if (u && !f.util) f.util = u;
+    if (w && better(w, f.weapon) && !(BUFF(p.buff && p.buff.id)?.weapon && p.buff.f === f.i)) f.weapon = w; // this round's card stays in his hands
+    if (a > f.armor) f.armor = a; if (u && !f.util) f.util = u;
     if (bankLeft(p) < 0) { [f.weapon, f.armor, f.util] = o; return false; }
     return true;
   };
   if (kind === 'full') {
-    for (const f of p.squad) tryBuy(f, f.i === 1 && p.bank >= 24000 ? 'sniper' : f.i % 2 ? 'rifle_b' : 'rifle_a', 2) || tryBuy(f, 'rifle_a', 1) || tryBuy(f, 'smg', 1) || tryBuy(f, null, 1);
+    for (const f of p.squad) tryBuy(f, f.i % 2 ? 'rifle_b' : 'rifle_a', 2) || tryBuy(f, 'rifle_a', 1) || tryBuy(f, 'smg', 1) || tryBuy(f, null, 1);
     for (const f of p.squad) tryBuy(f, null, 0, UTIL_PATTERN[f.i]);
   } else if (kind === 'force') {
     // everyone gets a vest first, then the best gun the rest of the bank allows, then two flashes
@@ -1009,7 +1124,8 @@ function defaultTarget(f, type) {
 function legacy(f, p) {
   const w = W(f.weapon), st = f.stance;
   const o = { primary: w.cls === 'pistol' ? null : f.weapon, pistol: w.cls === 'pistol' ? f.weapon : STARTER, armor: f.armor ? 100 : 0, helmet: f.armor === 2,
-    nades: f.util ? [{ type: f.util, target: f.utilTarget }] : [], quiet: false, wait: 0 };
+    nades: f.util ? [{ type: f.util, target: f.utilTarget }] : [], quiet: false, wait: 0, ...buffMods(p, f) };
+  if (hasBuff(p, 'vests')) o.armor = 100;
   if (f.side === 'atk') {
     Object.assign(o, st === 'assault' ? { move: 'run', check: false, task: 'defuse' } : st === 'control' ? { move: 'walk', check: true, task: 'kill' } : { move: 'run', check: true, task: 'kill' });
     o.wait = p.tempo === 'blitz' ? 0 : p.tempo === 'slow' ? tune.tempo_slow_wait : tune.tempo_default_wait;
@@ -1020,6 +1136,7 @@ function legacy(f, p) {
 }
 /** The bot's plan: a buy from its bank, then places, stances and a tempo or a rule, with some chance in each. */
 function botPlan(p) {
+  if (!p.buff) autoBuff(p);
   const pistolRound = match.round % tune.half_rounds === 0;
   const kind = pistolRound ? 'force' : p.bank >= 19000 ? 'full' : p.bank >= 11000 || p.loss >= 3 && rng() < 0.5 ? 'force' : rng() < 0.2 ? 'force' : 'eco';
   applyPreset(p, kind);
@@ -1154,14 +1271,14 @@ function startRound() {
   smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan(); clearReview();
   // the bank pays for what was bought; from now on the squad owns it
-  for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) f.own = { weapon: f.weapon, armor: f.armor, util: f.util }; }
+  for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.own = { weapon: f.weapon, armor: f.armor, util: f.util }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
   state.defRule = sideOwner('def').rule;
   for (const p of match.players) for (const f of p.squad) {
     const i = f.i, L = legacy(f, p);
     // defenders start on their spots (the person's rule); attackers start on their spawn
     const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor(f, i).slice();
     path.knifeLen = f.side === 'def' ? 0 : routeFor(f, i).knifeLen;
-    const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
+    const u = { ...f, ...L, ref: f, owner: p.k, i, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
       nades: L.nades.map(n => ({ ...n, thrown: false })), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
       knife: f.side === 'atk', knifeLeft: path.knifeLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: false, spotted: false, killsSeen: 0, quietT: 0, heard: new Map(), trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
@@ -1210,6 +1327,7 @@ function reactionFor(u, e) {
   else r = e.mode === 'hold' ? tune.react_surprised : tune.react_base;
   if (e.side === 'def' && e.style === 'kill' && e.mode === 'hold') r += tune.peek_advantage; // he peeks first
   if (u.tradeOn === e && state.t - u.tradeT < 4) r -= tune.trade_bonus; // Support trades a fallen teammate at once
+  r -= u.bReact;
   return Math.max(0.03, r + (rng() * 2 - 1) * tune.react_jitter);
 }
 function moveSpeed(u) {
@@ -1230,13 +1348,14 @@ function fire(u, e) {
   if (u.burst >= 4 && w.cls !== 'sniper') p *= tune.spray_penalty;
   // behind low cover only the head shows: fewer hits, but every hit is in the head
   const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
+  p += u.bAcc;
   u.burst++; u.lastShot = state.t;
   bang(w.cls === 'sniper' ? 0.5 : 0.22, w.cls === 'sniper' ? 0.35 : 0.12, w.cls === 'pistol' ? 2600 : 1600);
   let hitAny = false;
   for (let k = 0; k < (w.pellets || 1); k++) {
     if (rng() >= Math.min(0.95, p)) continue;
     hitAny = true;
-    const head = headOnly || rng() < tune.headshot_chance * tune['head_' + ss];
+    const head = headOnly || rng() < (tune.headshot_chance + u.bHead) * tune['head_' + ss];
     let dmg = w.dmg * Math.pow(w.rm, d * 39.37 / 500) * (head ? 4 : 1);
     if (head ? e.helmet : e.armor > 0) { e.armor = Math.max(0, e.armor - dmg * (1 - w.pen) / 2); dmg *= w.pen; }
     hurt(e, Math.max(1, Math.round(dmg)), u, w.name, head);
@@ -1293,7 +1412,7 @@ function popNade(g) {
     for (const u of units) {
       if (!u.alive) continue; const d = Math.hypot(u.x - p.x, u.z - p.z);
       if (d > tune.flash_radius || !los(eye(u), p)) continue;
-      const b = tune.flash_max * (1 - d / tune.flash_radius) * (u.side === g.by.side ? 0.5 : 1) + 0.3;
+      const b = (tune.flash_max * (1 - d / tune.flash_radius) * (u.side === g.by.side ? 0.5 : 1) + 0.3) * u.bFlash;
       u.blind = Math.max(u.blind, b); u.target = null;
     }
     addBoom(p, 0xffffff, 2.4, 0.35); tone(2400, 0.4, 'sine', 0.12);
@@ -1420,7 +1539,7 @@ function simStep(dt) {
   // the defenders hear runners and the defuse
   for (const t of units) {
     if (t.side !== 'def' || !t.alive) continue;
-    for (const c of units) if (c.side === 'atk' && c.alive && c.moving && !c.quiet && (c.knife || c.move === 'run') && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
+    for (const c of units) if (c.side === 'atk' && c.alive && c.moving && !c.quiet && !c.silent && (c.knife || c.move === 'run') && Math.hypot(c.x - t.x, c.z - t.z) < hearRange()) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
   rotateOnNoise(); runCalls();
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
@@ -1433,7 +1552,7 @@ function simStep(dt) {
   if (bomb.defuser) {
     const d = bomb.defuser;
     if (!d.alive || Math.hypot(d.x - bomb.x, d.z - bomb.z) > 1.6) { bomb.defuser = null; bomb.progress = 0; d.defusing = false; }
-    else { bomb.progress += dt; if (bomb.progress >= tune.defuse_time) return endRound('atk', 'Заряд обезврежен', d.name + ' обезвредил заряд', 'obj'); }
+    else { bomb.progress += dt; if (bomb.progress >= defuseTime()) return endRound('atk', 'Заряд обезврежен', d.name + ' обезвредил заряд', 'obj'); }
   }
   if (left <= 0) {
     bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); bang(0.9, 1.4, 400); boomSound(true);
@@ -1496,7 +1615,7 @@ function think(u, dt) {
   if (u.mode === 'route' && u.task === 'kill' && guardOther && dBomb < tune.guard_radius) { u.mode = 'arrived'; u.path = null; }
   if (u.mode === 'route' && (!u.path || u.pi >= u.path.length)) u.mode = 'arrived';
   if (u.mode === 'arrived') u.reached = true;
-  const needDefuse = u.task === 'defuse' || u.reached || !tAlive || tune.round_time - state.t < tune.defuse_time + tune.defuse_margin;
+  const needDefuse = u.task === 'defuse' || u.reached || !tAlive || tune.round_time - state.t < defuseTime() + tune.defuse_margin;
   if (u.mode !== 'route') {
     if (needDefuse && guardOther && dBomb < tune.guard_radius) { // cover the defuser: crouch near the bomb, facing away from it
       u.mode = 'guard'; u.path = null; u.crouch = true; u.face = Math.atan2(u.x - bomb.x, u.z - bomb.z) + Math.sin(state.t * 0.7 + u.x) * 0.6; anim(u, 'crouch_idle'); return;
@@ -1609,7 +1728,8 @@ function settle(winner, how) {
   lose.loss = Math.min(4, lose.loss + 1); win.loss = Math.max(0, win.loss - 1);
   for (const u of units) {
     const f = u.ref;
-    f.own = u.alive ? { weapon: f.weapon, armor: u.armor > 0 ? f.armor : 0, util: u.nades.some(n => !n.thrown) ? f.util : null } : { weapon: STARTER, armor: 0, util: null };
+    const kept = !u.alive && hasBuff(match.players[u.owner], 'insure'); if (!u.alive && !kept) f.gift = null;
+    f.own = u.alive || kept ? { weapon: f.weapon, armor: kept || u.armor > 0 ? f.armor : 0, util: u.nades.some(n => !n.thrown) ? f.util : null } : { weapon: STARTER, armor: 0, util: null };
     f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = f.own.util; if (!f.util) f.utilTarget = null;
   }
   for (const p of match.players) { p.ghosts.unshift([...state.spotted[p.side].values()]); p.ghosts.length = Math.min(2, p.ghosts.length); }
@@ -1855,7 +1975,7 @@ function makeGunThumbs() {
 }
 const wImg = w => gunThumbs[w.id] ? `<img class="gimg" src="${gunThumbs[w.id]}" alt="">` : wIcon(w);
 let gunShow = null, gunFor = -1; // weapon id turning in the shop, and whose shop it is
-addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-gshow]'); if (!b || b.dataset.gshow === gunShow) return; gunShow = b.dataset.gshow; const w = W(gunShow), f = me().squad[wpick], cap = document.querySelector('#wpop .gcap'); if (cap && f) cap.innerHTML = `<b>${esc(w.name)}</b><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · ${w.price && !w.starter ? fmt$(price(f.side, w.price)) : 'бесплатно'}</small>`; });
+addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-gshow]'); if (!b || b.dataset.gshow === gunShow) return; gunShow = b.dataset.gshow; const w = W(gunShow), f = me().squad[wpick], cap = document.querySelector('#wpop .gcap'); if (cap && f) cap.innerHTML = `<b>${esc(w.name)}</b><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · ${w.card ? 'с карты' : w.price && !w.starter ? fmt$(price(f.side, w.price)) : 'бесплатно'}</small>`; });
 /** Put the turning model into the shop's stage and spin it while the shop is open. */
 function gunStage(dt) {
   const st = document.querySelector('#wpop .gunstage'); if (!st || !gunR || !gunShow) return;
@@ -1866,12 +1986,12 @@ const portrait = f => portraits[f.side === 'atk' ? 'attack' : 'defense'] || '';
 const STANCE_NAME = id => (STANCES.find(s => s[0] === id) || [, '—'])[1];
 /** One portrait on the top row: money (plan) or health (round), frags, armour and the weapon in hand. */
 function avatar(f, i, live) {
-  const u = live ? units.find(u => u.id === f.id) : null, w = u ? weaponOf(u) : W(f.weapon), dead = u && !u.alive;
+  const u = live ? units.find(u => u.id === f.id) : null, w = u ? weaponOf(u) : W(f.weapon), ar = u && !f.armor && u.armor > 0 ? { armor: 1 } : f, dead = u && !u.alive;
   return `<button class="ava ${i === sel && panelOpen && !live ? 'sel' : ''} ${dead ? 'dead' : ''}" data-pick="${i}" style="--c:${f.color}" aria-label="${esc(f.name)}">
     <span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span>
     <span class="nm">${esc(f.name)}</span>
     <span class="st">${live ? `<i class="hpb"><i style="width:${u.hp}%"></i></i>` : `<b class="money">${esc(STANCE_NAME(f.stance))}</b>`}</span>
-    <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${f.armor ? '' : 'off'}" title="${f.helmet ? 'броня и шлем' : f.armor ? 'броня' : 'без брони'}">${armorIcon(f)}</span></span>
+    <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${ar.armor ? '' : 'off'}" title="${ar.armor === 2 ? 'броня и шлем' : ar.armor ? 'броня' : 'без брони'}">${armorIcon(ar)}</span></span>
     <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span></button>`;
 }
 /** An enemy card under the portraits: name, what is known of him, crossed out once dead. */
@@ -1884,13 +2004,14 @@ function foeCard(t, live) {
 function topbarHTML() {
   const [p1, p2] = match.players, live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я пол.' : ''}</small></div>`;
-  if (live) return sc;
+  if (live) return sc + buffChips(match.mode === 'hotseat' ? match.players[0] : p) + (match.mode === 'hotseat' ? buffChips(match.players[1]) : '');
+  const chips = buffChips(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
   const sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
-  if (planStep === 'buy') return `${sc}${tm}<div class="stepname">ЗАКУПКА · ${SIDE_NAME[p.side].toUpperCase()}</div><div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>
+  if (planStep === 'buy') return `${sc}${tm}<div class="stepname">ЗАКУПКА · ${SIDE_NAME[p.side].toUpperCase()}</div><div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}
     <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}</div>`;
   const mode = p.side === 'atk' ? `<span class="lab">Темп</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : `<span class="lab">Правило</span>${sel3(RULES, 'rule', p.rule)}`;
-  return `${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${mode}
+  return `${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}${mode}
     <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}${state.foeReady ? ' · <b class="rdy">ГОТОВ</b>' : ''}</div>
     <button data-ghosts aria-pressed="${match.showGhosts}" title="Где врага видели или слышали в прошлых раундах">Прошлый раунд</button>
     ${tune.freeze_time ? `<button data-timeout ${p.timeout ? 'disabled' : ''} title="Один раз за половину: +${tune.timeout_bonus} с">+${tune.timeout_bonus} с</button>` : ''}`;
@@ -1924,13 +2045,41 @@ function buyDockHTML(p) {
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><button class="big go" data-step="plan">К ПЛАНУ →</button>`;
 }
+// ---- The card table: the deck stands at the side, three cards open from it ----
+let draftPick = null, draftShown = ''; // draftPick: a card for one fighter, waiting for the player to say whom; draftShown: whose cards have already turned over
+const cardArt = id => `assets/cards/${id}.jpg`;
+const cardHTML = (b, tag, attrs, k = 0) => `<${tag} class="bcard k-${b.kind}" style="--n:${k}" ${attrs}><span class="flip"><span class="face"><span class="art"><img src="${cardArt(b.id)}" alt=""></span><b>${esc(b.name)}</b><span class="tx">${esc(buffText(b))}</span><i class="last l-${b.lasts}">${BUFF_LASTS[b.lasts]}</i></span><span class="back"></span></span></${tag}>`;
+function draftHTML() {
+  const p = me(), b = draftPick && BUFF(draftPick), key = match.round + ':' + p.k, fresh = draftShown !== key; draftShown = key;
+  const deck = `<div class="deck" aria-label="Колода: осталось ${p.deck.length}"><i></i><i></i><i></i><i></i><span class="back"></span><small>В колоде ${p.deck.length}</small></div>`;
+  if (b) return `<h2>${esc(b.name)}: кому отдать?</h2><div class="table">${deck}<div class="give">${cardHTML(b, 'div', '')}
+    <div class="who">${p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
+    <button class="bk" data-unpick>← Другая карта</button>`;
+  return `<h2>Раунд ${match.round + 1}: выбери одну карту</h2><div class="table ${fresh ? 'fresh' : ''}">${deck}<div class="open">${p.hand.map((id, k) => cardHTML(BUFF(id), 'button', `data-buff="${id}"`, k)).join('')}</div></div>`;
+}
+/** The cards working for a player now, as small pictures for the top bar. */
+function buffChips(p) {
+  const list = Object.keys(p.perm).map(id => [BUFF(id), p.perm[id]]);
+  if (p.buff && BUFF(p.buff.id).lasts !== 'match') list.push([BUFF(p.buff.id), 1]);
+  return list.length ? `<div class="chips">${list.map(([b, n]) => `<span class="bchip k-${b.kind}" title="${esc(b.name + ': ' + buffText(b) + ' (' + BUFF_LASTS[b.lasts] + ')')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}">${n > 1 ? `<i>×${n}</i>` : ''}</span>`).join('')}</div>` : '';
+}
+const buffLine = p => p.buff ? `карта «${esc(BUFF(p.buff.id).name)}»${p.buff.f !== null ? ' (' + esc(p.squad[p.buff.f].name) + ')' : ''}` : '';
+function chooseBuff(id) {
+  const p = me(), b = BUFF(id); if (!b || !p.hand.includes(id)) return;
+  if (b.pick) { draftPick = id; tone(660, 0.08, 'triangle', 0.15); buildUI(); } else giveBuff(id, null);
+}
+function giveBuff(id, i) {
+  if (!takeBuff(me(), id, i)) return;
+  const b = BUFF(id); draftPick = null; if (i !== null) sel = i; planStep = 'buy'; tone(880, 0.16, 'triangle', 0.22);
+  showStep(); toast(`${b.name}${i !== null ? ': ' + me().squad[i].name : ''} · ${BUFF_LASTS[b.lasts]}`);
+}
 let wpick = -1; // the fighter whose weapon list is open
 /** The weapon list above the dock: four tiers, one click buys (survivors keep what they carry). */
 function wpopHTML() {
   const p = me(), f = p.squad[wpick]; if (!f) return '';
   if (gunFor !== wpick || !gunShow) { gunShow = f.weapon; gunFor = wpick; } const gw = W(gunShow);
   return `<div class="shead"><b>${esc(f.name)}: оружие · банк ${fmt$(bankLeft(p))}</b><button class="x" data-wpick="${wpick}" aria-label="Закрыть">✕</button></div>
-    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · ${gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls).map(w => {
+    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · ${gw.card ? 'с карты' : gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.filter(([cls]) => ARMORY.weapons.some(w => w.cls === cls && (!w.card || f.own.weapon === w.id))).map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls && (!w.card || f.own.weapon === w.id)).map(w => {
     const own = f.own.weapon === w.id, cur = f.weapon === w.id, pr = own || w.starter ? 0 : price(f.side, w.price), old = f.weapon; f.weapon = w.id; const can = cur || bankLeft(p) >= 0; f.weapon = old;
     return `<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" data-gshow="${w.id}" ${can ? '' : 'disabled'}><span class="gthumb">${wImg(w)}</span><span>${w.name}</span><span class="pr">${pr ? fmt$(pr) : 'бесплатно'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
 }
@@ -2122,10 +2271,11 @@ function applySheet() { const b = document.body.classList; b.toggle('sheet-left'
 function buildUI() {
   $('#ui').hidden = false;
   const live = state.phase !== 'plan';
-  document.body.classList.toggle('planning', !live); document.body.classList.toggle('buying', !live && planStep === 'buy');
+  document.body.classList.toggle('planning', !live); document.body.classList.toggle('buying', !live && planStep !== 'plan'); document.body.classList.toggle('drafting', !live && planStep === 'buff');
   $('#gname').textContent = GAME.name;
   const tb = $('#topbar'); tb.hidden = false; tb.innerHTML = topbarHTML();
-  const dk = $('#dock'); dk.hidden = live; dk.innerHTML = live ? '' : dockHTML();
+  const draft = !live && planStep === 'buff', df = $('#draft'); df.hidden = !draft; df.innerHTML = draft ? draftHTML() : ''; tb.hidden = draft;
+  const dk = $('#dock'); dk.hidden = live || draft; dk.innerHTML = dk.hidden ? '' : dockHTML();
   const wp = $('#wpop'); wp.hidden = live || wpick < 0; wp.innerHTML = wp.hidden ? '' : wpopHTML();
   $('#mtabs').innerHTML = ''; $('#steps').innerHTML = ''; $('#topbtns').innerHTML = '';
   if (live) {
@@ -2142,6 +2292,7 @@ function setHint() {
   const h = $('#hint');
   if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: «Камера» внизу вернёт слежение' : 'Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'; return; }
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
+  if (planStep === 'buff') { h.textContent = ''; return; }
   if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и граната — кнопки на карточке. Дальше «К ПЛАНУ».`; return; }
   h.textContent = atk ? `Закуп в один клик, стойки и направления на карточках. Перетащите бойца или его карточку на карту, гранату — на цель. Потом «ГОТОВ».`
     : `${tap} зелёный круг: туда встанет ${f.name}. Перетащите гранату с карточки на карту. Потом «ГОТОВ».`;
@@ -2161,7 +2312,7 @@ function showResults() {
   $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${wp.human && match.mode === 'bot' || match.mode === 'hotseat' ? '#5fd36a' : '#ff5a4a'}">${match.mode === 'bot' ? (wp.human ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(wp.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${match.mode === 'hotseat' || wp.human ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
     <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
-    <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}</span>`).join('')}</div>
+    <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
     <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * 5) + '.' : ''}</p>
     <div class="row">${match.over ? `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-menu>В меню</button>`}</div>`;
   $('#overlay').className = 'review'; $('#overlay').hidden = false; buildUI();
@@ -2173,17 +2324,17 @@ function nextRound() {
   if (match.round === tune.half_rounds) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
   goPlan();
 }
-function toTitle() { $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#feed').innerHTML = ''; musicStop(); setScene('title'); }
+function toTitle() { $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; musicStop(); setScene('title'); }
 const UTILS = [null, 'flash', 'smoke', 'molotov'];
 // clicks
 let suppressClick = false;
 document.addEventListener('click', e => {
   if (suppressClick) return;
   const b = e.target.closest('button');
-  if (!b) { const c = e.target.closest('.fcard'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
+  if (!b) { if (planStep === 'buff') return; const c = e.target.closest('.fcard'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
-  if (d.newmatch) { const [mode, side] = d.newmatch.split(':'); $('#overlay').hidden = true; $('#overlay').className = ''; newMatch(mode, side); goPlan(); return; }
+  if (d.newmatch) { const [mode, side] = d.newmatch.split(':'); $('#overlay').hidden = true; $('#overlay').className = ''; newMatch(mode, side, rollSeed()); goPlan(); return; }
   if ('open' in d) return openPlan();
   if ('next' in d) return nextRound();
   if ('menu' in d) return toTitle();
@@ -2192,6 +2343,9 @@ document.addEventListener('click', e => {
   if ('cam' in d) { follow = !follow; followIdx = -1; buildUI(); return; }
   if (scene !== 'plan' || state.phase !== 'plan') return;
   const p = me();
+  if (d.buff) return chooseBuff(d.buff);
+  if (d.give !== undefined) return giveBuff(draftPick, +d.give);
+  if ('unpick' in d) { draftPick = null; buildUI(); return; }
   if (d.preset) { applyPreset(p, d.preset); gunFor = -1; }
   else if (d.tempo) p.tempo = d.tempo;
   else if (d.rule) p.rule = d.rule;
@@ -2211,6 +2365,7 @@ document.addEventListener('click', e => {
 });
 /** READY: fill what is left open, then the next player plans (hotseat) or the round starts. */
 function ready() {
+  if (!me().buff) autoBuff(me());
   fillMissing(); wpick = -1; tone(990, 0.1, 'triangle', 0.2); events.push({ type: 'ready', k: state.planner });
   nextPlanner();
 }
@@ -2294,13 +2449,14 @@ function goPlan() {
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   clearReview(); overlay.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
+  for (const p of match.players) dealBuffs(p);
   for (const p of match.players) if (!p.human) botPlan(p);
   match.queue = match.players.filter(p => p.human).map(p => p.k);
   nextPlanner();
 }
 function nextPlanner() {
   const k = match.queue.shift(); if (k === undefined) return goPlay();
-  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1; planStep = 'buy'; panelOpen = true;
+  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1; planStep = p.buff ? 'buy' : 'buff'; draftPick = null; panelOpen = true;
   state.planLeft = tune.freeze_time || Infinity; state.planT = 0; state.foeReady = match.mode === 'hotseat' && match.queue.length === 0 && match.players.every(q => q.human);
   state.botReadyAt = match.players.some(q => !q.human) ? tune.bot_ready_min + fxr() * Math.max(0, tune.bot_ready_max - tune.bot_ready_min) : null;
   slotGfx.visible = false; planUnits(); drawPlan();
@@ -2308,7 +2464,7 @@ function nextPlanner() {
 }
 /** Hotseat privacy curtain (ТЗ 4): the next player opens the plan himself, the other looks away. */
 function showCurtain(p) {
-  scene = 'curtain'; $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true;
+  scene = 'curtain'; $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true;
   $('#obox').innerHTML = `<div class="side-mark" style="background:${p.side === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${SIDE_NAME[p.side].toUpperCase()}</div>
     <h1>Ход: ${esc(p.name)}</h1><p>Счёт ${match.players[0].score} : ${match.players[1].score}, раунд ${match.round + 1}. Второй игрок, отвернитесь.</p>
     <div class="row"><button class="go" data-open>Открыть план (Enter)</button></div>`;
@@ -2317,9 +2473,9 @@ function showCurtain(p) {
 function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay').className = ''; showStep(); }
 /** The buy screen (the person's rule, 2026-12-21): a screen of its own before the plan, the camera close on the squad at its start. */
 function showStep() {
-  const buy = planStep === 'buy';
+  const buy = planStep !== 'plan'; // the cards open over the same close view of the squad
   slotGfx.visible = !buy && state.side === 'def'; planGfx.visible = !buy; qGfx.visible = !buy;
-  wpick = buy && !document.body.classList.contains('m') ? sel : -1; // on a phone the list opens on a tap, so the squad stays in view
+  wpick = planStep === 'buy' && !document.body.classList.contains('m') ? sel : -1; // on a phone the list opens on a tap, so the squad stays in view
   drawPlan(); buildUI(); squadLook(buy); buy ? frameSquad() : frameMap();
 }
 function goPlay() {
@@ -2346,18 +2502,24 @@ const scenes = {
     enter() {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. Заряд уже стоит на точке: <b class="atk">атака</b> должна обезвредить его за ${tune.round_time} с, <b class="def">защита</b> — не дать.</p>
+        <p>Раунд начинается с карт: открываются три из колоды в ${BUFFS.length} бафов, оставь одну.</p>
         <p>На бойца три решения: <b>место</b> (перетащить на карту), <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>граната</b> (перетащить на цель). Общий банк и закуп в один клик. В бою — один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
       $('#overlay').className = ''; $('#overlay').hidden = false;
     },
-    update() { if (pressed('Enter')) { $('#overlay').hidden = true; newMatch('bot', 'atk'); goPlan(); } },
+    update() { if (pressed('Enter')) { $('#overlay').hidden = true; newMatch('bot', 'atk', rollSeed()); goPlan(); } },
     draw() {},
   },
   curtain: { update() { if (pressed('Enter')) openPlan(); }, draw() {} },
   plan: {
     update(dt) {
+      if (planStep === 'buff') { // 1–3 take a card, then 1–5 the fighter it goes to
+        DIGITS.forEach((c, i) => { if (!pressed(c) || planStep !== 'buff') return; hit.delete(c); if (draftPick) giveBuff(draftPick, i); else if (me().hand[i]) chooseBuff(me().hand[i]); });
+        if (draftPick && pressed('Escape')) { draftPick = null; buildUI(); }
+        for (const u of units) u.view.mixer.update(dt); return;
+      }
       if (pressed('Enter')) { if (planStep === 'buy') { planStep = 'plan'; showStep(); } else ready(); return; }
       DIGITS.forEach((c, i) => { if (pressed(c)) { sel = i; drawPlan(); buildUI(); } });
       if (tune.freeze_time) {
@@ -2440,6 +2602,8 @@ window.game = {
   get bomb() { return { x: bomb.x, y: bomb.y, z: bomb.z, progress: bomb.progress, defuser: bomb.defuser && bomb.defuser.name }; },
   /** Start a match: mode 'bot' or 'hotseat', player 1's side 'atk' or 'def'; planning opens. */
   newMatch(mode = 'bot', side = 'atk') { $('#overlay').hidden = true; newMatch(mode, side); goPlan(); },
+  /** Take one of the open cards by its place (0–2), or the best one; i is the fighter for a card that goes to one. */
+  card(k, i = 0) { const p = me(); if (k === undefined) autoBuff(p); else takeBuff(p, p.hand[k], i); draftPick = null; planStep = 'buy'; showStep(); return p.buff; },
   preset(kind) { applyPreset(me(), kind); drawPlan(); buildUI(); },
   ready() { ready(); },
   call(side, type) { return callCaptain(side, type); },
@@ -2470,7 +2634,7 @@ async function boot() {
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
   $('#load').remove();
   const want = params.get('scene') || 'title';
-  if (want === 'play') { goPlan(); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else setScene(scenes[want] ? want : 'title');
+  if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else setScene(scenes[want] ? want : 'title');
   last = clock.now();
   if (params.get('manual') === '1') drawFrame();
   else { requestAnimationFrame(frame); setInterval(timer, 50); }

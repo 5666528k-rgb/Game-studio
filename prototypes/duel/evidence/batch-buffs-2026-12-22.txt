@@ -1,0 +1,28 @@
+no card: attack 48%, defence 53% (500 rounds each, bank 12000)
+m24       attack   -5  defence   +6
+m1911     attack   -3  defence   +1
+m4        attack   +4  defence  +11
+ak        attack  +10  defence  +10
+inspire   attack   +4  defence   +3
+kit       attack   +5  defence    —
+quiet     attack   +0  defence    —
+no card: attack 48%, defence 53% (500 rounds each, bank 12000)
+luck      attack   +1  defence   +1
+coach     attack   +0  defence   +3
+vests     attack   +0  defence   +0
+cash      attack   +0  defence   +0
+sale      attack   +0  defence   +0
+nades     attack   +0  defence   +0
+reflex    attack   +2  defence   +2
+no card: attack 48%, defence 53% (500 rounds each, bank 12000)
+sponsor   attack   +0  defence   +0
+ears      attack    —  defence   +0
+lock      attack    —  defence   +2
+shades    attack   +4  defence   +4
+tough     attack   +3  defence   -0
+insure    attack   +0  defence   +0
+no card: attack 54%, defence 50% (250 rounds each, bank 6000)
+vests     attack   +8  defence   +9
+cash      attack   -1  defence   +0
+sale      attack   +0  defence   +0
+nades     attack   +3  defence   +0
