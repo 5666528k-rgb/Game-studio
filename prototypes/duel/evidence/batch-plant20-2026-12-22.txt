@@ -1,0 +1,4 @@
+Bomb planted by the defence from second 20 (2 s), blast 40 s later; one armour at $1000; rifles by side.
+Measured in one round: plant starts 20.00 s, done 22.02 s, blast 62.03 s.
+Bots, seed 1: 12 matches 55 of 110 rounds to the attack (50.0%); 14 matches 69 of 132 (52.3%). No page errors.
+Shown time to the plant against the real run: within about 2 s on all 9 zone and stance pairs.

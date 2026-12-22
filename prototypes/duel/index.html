@@ -424,6 +424,29 @@ body.m #draft .give{gap:12px;width:calc(100vw - 24px)}body.m #draft .who{width:a
 body.m #draft .who button{min-height:44px;grid-template-columns:32px 1fr 56px;gap:6px}body.m #draft .who small{display:none}
 }
 @keyframes dealup{0%{transform:translate(calc(var(--n)*-100%),-110%) rotateY(180deg) scale(.72)}55%{transform:rotateY(180deg)}100%{transform:none}}
+/* the grenade button in the fight, the pause dock, the time to the plant */
+.ava{border:1px solid #2c1a0a;border-left:4px solid var(--c)}
+.nbtn{position:absolute;right:4px;top:4px;width:36px;height:36px;min-height:0;padding:0;display:grid;place-items:center;touch-action:none;color:#fff1da;border:1px solid #f0b862;border-radius:5px;background:linear-gradient(rgba(120,80,30,.6),rgba(50,28,8,.75)),var(--wood) 0 0/150px}
+.nbtn .ic svg{width:22px;height:22px}.nbtn[aria-pressed=true]{background:#f0b862;color:#1a0e04}
+.foe .nbtn{width:28px;height:28px;top:3px}
+.fcard .wbtn,.fcard .ubtn{touch-action:none}.fcard.drop{box-shadow:0 0 0 3px #6fe07a}.fcard.dead{opacity:.45;pointer-events:none}
+.fcard .eta{font-size:12px;text-align:center;color:#ffe2b0;text-shadow:0 1px 2px #000;white-space:nowrap}
+.fcard .pos button small{display:block;font-size:10.5px;line-height:1;opacity:.85}
+#ghost .gthumb{display:inline-block;width:64px;height:26px;margin-right:6px}#ghost .gthumb img,#ghost .gthumb svg{width:100%;height:100%;object-fit:contain}#ghost{align-items:center}
+#timer{white-space:nowrap;font-size:24px;text-align:right;min-width:104px}#timer small{display:block;font-size:12px;line-height:1.2;opacity:.8}
+body:not(.m) #ui header{flex-wrap:nowrap}body:not(.m) #feed{top:70px;right:16px}
+body.paused #ui header,body.paused #ui footer,body.paused #hint{visibility:hidden}
+#pz{min-width:150px;text-align:center;white-space:nowrap}
+#stats{position:fixed;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;padding:10px}#stats[hidden]{display:none}
+#stats .sbox{pointer-events:auto;max-width:min(860px,96vw);max-height:92dvh;overflow:auto;padding:14px 18px;border:2px solid #4b2f16;border-radius:8px;color:#fff1da;background:linear-gradient(rgba(22,13,6,.86),rgba(18,10,4,.92)),var(--wood) 0 0/230px;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#stats table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:14px;font-variant-numeric:tabular-nums}#stats caption{text-align:left;font-weight:800;font-size:17px;padding-bottom:4px}
+#stats th,#stats td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(255,230,190,.16)}#stats thead th{font-size:12px;font-weight:600;color:#e8d2ae}#stats tbody th,#stats thead th:first-child{text-align:left}#stats tbody th{border-left:4px solid var(--c)}
+#stats tr.dead{opacity:.5}#stats p{font-size:12.5px;color:#e8d2ae;margin:0 0 8px}
+body.m .nbtn{position:static;width:100%;height:34px;margin-top:2px}body.m .foe .nbtn{height:28px}
+body.m #stats table{font-size:12px}body.m #stats th,body.m #stats td{padding:4px 3px}body.m #stats thead th{font-size:10px;white-space:normal;vertical-align:bottom}body.m #stats .sbox{padding:10px}
+@media (orientation:landscape){body.m .ava{max-width:none;flex:0 1 104px;grid-template-columns:34px 1fr;justify-items:stretch;gap:0 4px}body.m .ava .pic{width:34px;height:34px;grid-area:1/1}body.m .ava .nbtn{grid-area:1/2;width:auto;height:34px;margin:0}body.m .ava .nm,body.m .ava .st{grid-column:1/-1}body.m .ava .wp{display:none}}
+@media (orientation:portrait){body.m #stats .adr{display:none}body.m .ava{align-content:start}}
+body.m.paused #dock{grid-template-columns:1fr}body.m .fcard .eta{font-size:11px}
 </style>
 </head>
 <body>
@@ -440,6 +463,7 @@ body.m #draft .who button{min-height:44px;grid-template-columns:32px 1fr 56px;ga
 <div id="dock" hidden></div>
 <div id="draft" hidden></div>
 <div id="toast" hidden></div>
+<div id="stats" hidden></div>
 <div id="feed"></div>
 <canvas id="radar" hidden aria-label="Радар"></canvas>
 <div id="ghost"></div>
@@ -460,8 +484,8 @@ const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.sp
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const TITLE = GAME.name;
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
-const CONTROLS_TOUCH = ['Палец по карте: сдвиг камеры; два пальца: щипок — приближение, вращение — поворот', 'Атака: нажмите бойца (карточку или фигурку), затем цветную зону на карте; фигурку можно и перетащить пальцем', 'Защита: нажмите зелёный круг на карте, туда встанет выбранный боец', 'Гранаты: выберите гранату, затем нажмите точку на карте', 'Кнопки «Бойцы» и вкладка шага вверху открывают панели, «Карта» их прячет'];
-const CONTROLS = ['Мышь: выбор, перетаскивание бойца на зону (атака) или на зелёный круг (защита), клик по карте для гранаты', 'Камера: правая кнопка или WASD/стрелки — сдвиг, колесо — приближение, средняя кнопка или Q/E — поворот, Пробел — вся карта', 'Enter: дальше', 'P: пауза, 1/2/3: скорость раунда', 'M: звук'];
+const CONTROLS_TOUCH = ['Палец по карте: сдвиг камеры; два пальца: щипок — приближение, вращение — поворот', 'Атака: нажмите бойца (карточку или фигурку), затем цветную зону на карте; фигурку можно и перетащить пальцем', 'Защита: нажмите зелёный круг на карте, туда встанет выбранный боец', 'Гранаты в бою: нажмите гранату бойца, затем точку на карте, или перетащите её на карту', 'Оружие и гранату можно перетащить с карточки на карточку, в закупке и на паузе', 'Пауза: 10 секунд на раунд, «Стат.» — статистика бойцов'];
+const CONTROLS = ['Мышь: выбор, перетаскивание бойца на зону (атака) или на зелёный круг (защита)', 'Гранаты в бою: перетащите гранату бойца на карту; оружие и гранату можно перетащить другому бойцу', 'Камера: правая кнопка или WASD/стрелки — сдвиг, колесо — приближение, средняя кнопка или Q/E — поворот, Пробел — вся карта', 'Enter: дальше', 'P: пауза (10 секунд на раунд), X: скорость, 1–5: камера за бойцом, TAB: статистика', 'M: звук'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -484,12 +508,14 @@ addEventListener('keydown', e => {
   startAudio();
   if (e.target && /INPUT|SELECT/.test(e.target.tagName)) return;
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
-  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
+  if (e.code === 'Tab' && !e.repeat) showStats(true);
 });
-addEventListener('keyup', e => down.delete(e.code));
+addEventListener('keyup', e => { down.delete(e.code); if (e.code === 'Tab') showStats(false); });
 addEventListener('pointerdown', () => startAudio());
 document.addEventListener('gesturestart', e => e.preventDefault()); // iOS: a pinch zooms the map, never the page
-addEventListener('blur', () => down.clear());
+document.addEventListener('dragstart', e => e.preventDefault()); // a picture inside a button must not start the browser's own drag
+addEventListener('blur', () => { down.clear(); if (statsOpen) showStats(false); });
 
 // ---- Audio ------------------------------------------------------------------------------
 let audio = null, muted = false;
@@ -699,10 +725,6 @@ function cellPos(name) {
   const g = MAPDATA.grid, c = name.charCodeAt(0) - 65, r = +name.slice(1);
   return { x: (c + .5) * g.colPx * MPX, z: (g.row0Px + (r - .5) * g.rowPx) * MPX };
 }
-function cellName(x, z) {
-  const g = MAPDATA.grid, c = Math.floor(x / MPX / g.colPx), r = Math.floor((z / MPX - g.row0Px) / g.rowPx) + 1;
-  return c >= 0 && c < 9 && r >= 1 && r <= 17 ? String.fromCharCode(65 + c) + r : '—';
-}
 /** Grid units (column 0 = A, row 1 = top of row 1) to metres. */
 const gridPos = (c, r) => ({ x: c * MAPDATA.grid.colPx * MPX, z: (MAPDATA.grid.row0Px + (r - 1) * MAPDATA.grid.rowPx) * MPX });
 function inArea(x, z, [c0, r0, c1, r1]) { const p = gridPos(c0, r0), q = gridPos(c1, r1); return x >= p.x && x <= q.x && z >= p.z && z <= q.z; }
@@ -843,9 +865,8 @@ function play(m, name, fade = 0.2, speed = 1) {
 // Map overlays: zones, routes, markers.
 const overlay = new THREE.Group(); scene3.add(overlay);
 const zoneMeshes = {}, slotGfx = new THREE.Group(); overlay.add(slotGfx);
-let plantCells = [], spawnLab = null, plantLab = null;
+let plantCells = [], spawnLab = null, spawnSheet = null, plantLab = null;
 function buildZones() {
-  const geo = new THREE.PlaneGeometry(R * 0.96, R * 0.96); geo.rotateX(-Math.PI / 2);
   computeZoneCells();
   for (const zn of MAPDATA.zones) {
     const cells = [];
@@ -865,20 +886,22 @@ function buildZones() {
     const lab = textSprite(zn.name.toUpperCase(), zn.color, 96); lab.position.set(lc[0] / cells.length, lc[1] + 2.5, lc[2] / cells.length); lab.scale.set(8, 2, 1);
     overlay.add(lab); zoneMeshes[zn.id].label = lab;
   }
+  // one solid sheet for a set of cells: shared look with the zones, no seams
+  const sheet = (cells, color, opacity) => { const pos = new Float32Array(cells.length * 12), idx = [], h = R / 2;
+    cells.forEach((c, k) => { pos.set([c[0] - h, c[1], c[2] - h, c[0] + h, c[1], c[2] - h, c[0] + h, c[1], c[2] + h, c[0] - h, c[1], c[2] + h], k * 12); const o = k * 4; idx.push(o, o + 2, o + 1, o, o + 3, o + 2); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false })); m.renderOrder = 2; return m; };
   // the plant: red, always on show (also during the round)
   { const pl = MAPDATA.plant, cells = [];
     for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && !bridgeCell[i] && NAV.h[i] > 12 && inArea(x, z, pl.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
     plantCells = cells.map(c => ({ x: c[0], y: c[1] - 0.05, z: c[2] }));
-    const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: pl.color, transparent: true, opacity: 0.55, depthWrite: false }), cells.length), m4 = new THREE.Matrix4();
-    cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); im.renderOrder = 2; scene3.add(im);
+    scene3.add(sheet(cells, pl.color, 0.5));
     const g = areaCentre(pl.area), lab = textSprite(pl.name.toUpperCase(), '#ff6b5e', 80); lab.position.set(g.x, 4.6, g.z - 3); lab.scale.set(8, 2, 1); scene3.add(lab); plantLab = lab; }
   // defenders' spots: green rings, shown when the player plans the defence
   for (const s of slots) { const r = ringMesh(1.15, 0x5ee06a, 0.3, 0.95); r.position.set(s.x, s.y + 0.08, s.z); slotGfx.add(r); }
   // the attackers' spawn
   const sp = MAPDATA.spawn, cells = [];
   for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
-  const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: sp.color, transparent: true, opacity: 0.35, depthWrite: false }), cells.length), m4 = new THREE.Matrix4();
-  cells.forEach((c, k) => { m4.makeTranslation(c[0], c[1], c[2]); im.setMatrixAt(k, m4); }); overlay.add(im);
+  spawnSheet = sheet(cells, sp.color, 0.35); overlay.add(spawnSheet);
   const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.scale.set(10, 2.5, 1); overlay.add(lab); spawnLab = lab;
 }
 /** Sand fills every void of the map (solid blocks between corridors and the land around it), level with the
@@ -896,11 +919,11 @@ function buildSand() {
   }
   const pos = [], uv = [], idx = [];
   const quad = (x0, z0, x1, z1, y) => { const k = pos.length / 3; pos.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1); uv.push(x0 / 8, z0 / 8, x1 / 8, z0 / 8, x1 / 8, z1 / 8, x0 / 8, z1 / 8); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); };
-  for (let z = 0; z < NZ; z++) for (let x = 0; x < NX;) { // runs of void cells at one height become one strip
-    const i = z * NX + x; if (NAV.sight[i] === '1') { x++; continue; }
-    let e = x + 1; while (e < NX && NAV.sight[z * NX + e] === '0' && lvl[z * NX + e] === lvl[i]) e++;
-    quad(x * R, z * R, e * R, (z + 1) * R, lvl[i] - 0.02); x = e;
-  }
+  const solid = i => NAV.sight[i] !== '1'; // smooth the heights over the voids, then share the corners: slopes, no steps
+  for (let pass = 0; pass < 40; pass++) { const l0 = lvl.slice(); for (let i = 0; i < N; i++) { if (!solid(i)) continue; const x = i % NX; let sum = 0, n = 0; for (const j of [x > 0 ? i - 1 : -1, x < NX - 1 ? i + 1 : -1, i - NX, i + NX]) if (j >= 0 && j < N && solid(j)) { sum += l0[j]; n++; } if (n === 4) lvl[i] = sum / 4; } }
+  const corner = (x, z) => { let sum = 0, n = 0; for (const [a, b] of [[x - 1, z - 1], [x, z - 1], [x - 1, z], [x, z]]) if (a >= 0 && b >= 0 && a < NX && b < NZ && solid(b * NX + a)) { sum += lvl[b * NX + a]; n++; } return sum / n - 0.02; };
+  const vid = new Map(), vert = (x, z) => { const key = z * (NX + 1) + x; let k = vid.get(key); if (k === undefined) { k = pos.length / 3; vid.set(key, k); pos.push(x * R, corner(x, z), z * R); uv.push(x * R / 8, z * R / 8); } return k; };
+  for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (solid(z * NX + x)) { const a = vert(x, z), b = vert(x + 1, z), c = vert(x + 1, z + 1), d = vert(x, z + 1); idx.push(a, c, b, a, d, c); }
   const W = NX * R, D = NZ * R, F = 400, y = maxLvl - 0.02; // the land around the map
   quad(-F, -F, W + F, 0, y); quad(-F, D, W + F, D + F, y); quad(-F, 0, 0, D, y); quad(W, 0, W + F, D, y);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
@@ -992,7 +1015,7 @@ const nadePrice = (side, id) => hasBuff(sideOwner(side), 'nades') ? 0 : price(si
 const fmt$ = n => '$' + Math.round(n).toLocaleString('ru-RU');
 
 // ---- Match and squads --------------------------------------------------------------------------
-let scene, state, match = null, bomb = null, sel = 0, planStep = 'map', aimNade = null, simSpeed = 1;
+let scene, state, match = null, bomb = null, sel = 0, planStep = 'map', simSpeed = 1;
 /** A fighter: what he carries (and what he already owned from last round), his stance and his place. */
 function newFighter(i, side, k) {
   return { id: side + i, i, side, name: NAMES[k][i], color: FIGHTER_COL[i],
@@ -1002,7 +1025,7 @@ function newFighter(i, side, k) {
 }
 /** One of the two players: a side, a bank shared by the squad, a loss streak, a team tempo or defence rule. */
 function newPlayer(k, side, human) {
-  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', rule: 'retake', timeout: false, ghosts: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, known: [], stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0 })) }; // stats: each fighter's kills and deaths over the whole match
+  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', rule: 'retake', timeout: false, ghosts: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
   newHalf(p, side); return p;
 }
 function newHalf(p, side) {
@@ -1035,7 +1058,7 @@ const deckRand = (p, salt = 0) => { let a = (match.seed * 31 + match.round * 101
 /** Open this round's cards from the full deck, shuffled anew each round: every card has the same chance whatever was taken before (the person's rule). */
 function dealBuffs(p) {
   const rand = deckRand(p);
-  p.buff = null; p.stripped = null; p.known = p.squad.map((f, i) => fighterBuffs(p, i));
+  p.buff = null; p.stripped = null;
   p.deck = BUFFS.filter(b => !b.side || b.side === p.side).map(b => b.id);
   for (let i = p.deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p.deck[i], p.deck[j]] = [p.deck[j], p.deck[i]]; }
   p.hand = p.deck.splice(0, tune.buff_choices);
@@ -1068,14 +1091,6 @@ function autoBuff(p) {
 }
 /** Copies of a card for the whole squad that still work on one fighter: "Дебаф" wipes what he had when it hit him. */
 const permFor = (p, id, i) => permOf(p, id) - (p.wiped[i] && p.wiped[i][id] || 0);
-/** What one fighter carries from the cards, in words; read when the cards are dealt, so the enemy learns nothing about this round. */
-function fighterBuffs(p, i) {
-  const out = [];
-  if (p.killer[i]) out.push('Киллер +' + p.killer[i].points);
-  if (p.support[i]) out.push('Поддержка ' + p.stats[i].deaths);
-  const n = ['crit', 'aim', 'react'].reduce((s, id) => s + permFor(p, id, i), 0); if (n) out.push('Тренер ×' + n);
-  return out.join(', ');
-}
 /** "Дебаф": take every buff the cards gave a fighter; his weapon (the person's rule), what he bought and what frightens him stay. */
 function stripBuffs(p, i) {
   p.stripped = i; p.wiped[i] = { crit: permOf(p, 'crit'), aim: permOf(p, 'aim'), react: permOf(p, 'react') };
@@ -1107,7 +1122,7 @@ const defuseTime = () => tune.defuse_time * (hasBuff(sideOwner('atk'), 'kit') ? 
 function costOf(f) {
   let c = 0;
   if (f.weapon !== f.own.weapon && !W(f.weapon).starter) c += price(f.side, W(f.weapon).price);
-  if (f.armor > f.own.armor) c += price(f.side, f.own.armor === 1 ? ARMORY.armor[2].price - ARMORY.armor[1].price : ARMORY.armor[f.armor].price);
+  if (f.armor > f.own.armor) c += price(f.side, ARMORY.armor[f.armor].price);
   if (f.util && f.util !== f.own.util) c += nadePrice(f.side, f.util);
   return c;
 }
@@ -1121,8 +1136,10 @@ function setGear(p, f, key, val) {
   if (key === 'util' && !val) f.utilTarget = null;
   tone(880, 0.05, 'triangle', 0.12); return true;
 }
+/** What the shop shows a fighter: no card weapons and none of the other side's, except the one he already owns. */
+const sells = (f, w) => f.own.weapon === w.id || !w.card && (!w.side || w.side === f.side);
 const UTIL_PATTERN = ['smoke', 'flash', 'molotov', 'flash', 'smoke'];
-/** One-click buys (ТЗ 5.5): Eco keeps the money, Force spends it on SMGs and vests, Full buys rifles, helmets and utility. */
+/** One-click buys (ТЗ 5.5): Eco keeps the money, Force spends it on armour and SMGs, Full buys rifles, armour and utility. */
 function applyPreset(p, kind) {
   for (const f of p.squad) { f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = f.own.util; }
   const better = (a, b) => W(a).price > W(b).price;
@@ -1134,10 +1151,10 @@ function applyPreset(p, kind) {
     return true;
   };
   if (kind === 'full') {
-    for (const f of p.squad) tryBuy(f, f.i % 2 ? 'rifle_b' : 'rifle_a', 2) || tryBuy(f, 'rifle_a', 1) || tryBuy(f, 'smg', 1) || tryBuy(f, null, 1);
+    for (const f of p.squad) tryBuy(f, p.side === 'atk' ? 'rifle_b' : 'rifle_a', 1) || tryBuy(f, 'smg', 1) || tryBuy(f, null, 1);
     for (const f of p.squad) tryBuy(f, null, 0, UTIL_PATTERN[f.i]);
   } else if (kind === 'force') {
-    // everyone gets a vest first, then the best gun the rest of the bank allows, then two flashes
+    // everyone gets armour first, then the best gun the rest of the bank allows, then two flashes
     for (const f of p.squad) tryBuy(f, null, 1);
     for (const f of p.squad) tryBuy(f, f.i === 3 ? 'shotgun' : 'smg', 0) || tryBuy(f, 'p_heavy', 0);
     for (const f of p.squad) if (f.i < 2) tryBuy(f, null, 0, 'flash');
@@ -1163,7 +1180,7 @@ function defaultTarget(f, type) {
 /** The fighter as the round's simulation reads him: stance, tempo and rule become movement, checking, task and style. */
 function legacy(f, p) {
   const w = W(f.weapon), st = f.stance;
-  const o = { primary: w.cls === 'pistol' ? null : f.weapon, pistol: w.cls === 'pistol' ? f.weapon : STARTER, armor: f.armor ? 100 : 0, helmet: f.armor === 2,
+  const o = { primary: w.cls === 'pistol' ? null : f.weapon, pistol: w.cls === 'pistol' ? f.weapon : STARTER, armor: f.armor ? 100 : 0, helmet: f.armor > 0,
     nades: f.util ? [{ type: f.util, target: f.utilTarget }] : [], wait: 0, ...buffMods(p, f) };
   if (f.side === 'atk') {
     Object.assign(o, st === 'assault' ? { move: 'run', check: false, task: 'defuse' } : st === 'control' ? { move: 'walk', check: true, task: 'kill' } : { move: 'run', check: true, task: 'kill' });
@@ -1242,7 +1259,7 @@ function planUnits() {
   });
 }
 
-// Plan overlay: route lines, grenade targets.
+// Plan overlay: route lines.
 const planGfx = new THREE.Group(); overlay.add(planGfx);
 const routeCache = {};
 function routeFor(f, i) { // attack route through a zone, cached per start point
@@ -1256,15 +1273,6 @@ function fighterRoute(i) {
   const k = i + ':' + f.zone; if (!routeCache[k]) routeCache[k] = routePath(spawnPts[i], MAPDATA.zones.find(z => z.id === f.zone));
   return routeCache[k];
 }
-/** Where along a route the fighter first comes within throwing range of a target. */
-function throwPoint(path, target, range) {
-  if (Math.hypot(path[0].x - target.x, path[0].z - target.z) <= range) return path[0];
-  for (let i = 1; i < path.length; i++) {
-    const a = path[i - 1], b = path[i], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.25);
-    for (let k = 1; k <= n; k++) { const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n; if (Math.hypot(x - target.x, z - target.z) <= range) return { x, z, y: a.y + (b.y - a.y) * k / n }; }
-  }
-  return null;
-}
 function drawPlan() {
   drawQMarks();
   if (state.phase === 'plan' && state.side === 'def') units.forEach((u, i) => { const f = state.fighters[i], sl = planStep !== 'buy' && f && f.slot && slots.find(s => s.name === f.slot), p = sl || plantPts[i]; if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
@@ -1276,14 +1284,6 @@ function drawPlan() {
     const off = (i - 2) * 0.12, shifted = path.map(p => ({ x: p.x + off, y: p.y, z: p.z + off }));
     if (f.side === 'atk') planGfx.add(lineMesh(shifted, f.color, false, 0.3 + i * 0.02));
     const end = path[path.length - 1], tip = ringMesh(0.5, f.color, 0.18); tip.position.set(end.x + off, end.y + 0.1, end.z + off); planGfx.add(tip);
-    (f.util ? [{ type: f.util, target: f.utilTarget }] : []).forEach(n => {
-      if (!n.target) return;
-      const col = n.type === 'smoke' ? 0xcfcfcf : n.type === 'flash' ? 0xfff3a0 : 0xff6040;
-      const mk = ringMesh(0.9, col, 0.3); mk.position.set(n.target.x, n.target.y + 0.12, n.target.z); planGfx.add(mk);
-      const zone = ringMesh(nadeRange(n.type), col, 0.3, i === sel ? 0.45 : 0.12); zone.position.set(n.target.x, n.target.y + 0.1, n.target.z); planGfx.add(zone);
-      const tp = f.side === 'def' ? (Math.hypot(end.x - n.target.x, end.z - n.target.z) <= nadeRange(n.type) ? end : null) : throwPoint(path, n.target, nadeRange(n.type));
-      if (tp) { planGfx.add(lineMesh([tp, n.target], col, true, 0.5)); const t = ringMesh(0.35, col, 0.35); t.position.set(tp.x, tp.y + 0.15, tp.z); planGfx.add(t); }
-    });
   });
 }
 
@@ -1306,7 +1306,8 @@ function startRound() {
   state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set(); state.plantAlarm = false;
   state.calls = []; state.callUsed = {}; state.contact = {}; state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
   for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
-  bomb.progress = 0; bomb.defuser = null; bomb.exploded = false; bomb.heardDefuse = false;
+  Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
+  state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
   smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan(); clearReview();
   // the bank pays for what was bought; from now on the squad owns it
@@ -1416,12 +1417,12 @@ function noteContact(side, e, heard) {
 }
 function hurt(e, dmg, by, what, head) {
   if (!e.alive) return;
-  e.hp = Math.max(0, e.hp - dmg); if (by) by.dmg += Math.min(dmg, e.hp + dmg); e.spotted = true;
+  const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true;
   if (e.hp <= 0) {
     e.alive = false; e.defusing = false;
     if (bomb.defuser === e) { bomb.defuser = null; bomb.progress = 0; }
     match.players[e.owner].stats[e.i].deaths++;
-    if (by && by !== e) { by.kills++; if (by.side !== e.side) match.players[by.owner].stats[by.i].kills++; if (by.side !== e.side) killerScores(by); }
+    if (by && by !== e) { by.kills++; if (by.side !== e.side) { const st = match.players[by.owner].stats[by.i]; st.kills++; if (head) st.heads++; } if (by.side !== e.side) killerScores(by); }
     state.kills.push({ t: state.t, by: by ? by.name : '', byAtk: by ? by.side === 'atk' : false, who: e.name, whoAtk: e.side === 'atk', what, head, owner: by && by.side !== e.side ? by.owner : null, wid: by ? weaponOf(by).id : null });
     if (by && by !== e) for (const a of units) if (a.alive && a.side === e.side && a.stance === 'support' && Math.hypot(a.x - e.x, a.z - e.z) < tune.trade_range) { a.tradeOn = by; a.tradeT = state.t; }
     events.push({ t: state.t, type: 'kill', by: by && by.name, who: e.name });
@@ -1432,10 +1433,21 @@ function throwNade(u, n) {
   const from = { x: u.x, y: u.y + 1.6, z: u.z }, to = n.target, d = Math.hypot(to.x - from.x, to.z - from.z);
   const flight = Math.max(0.5, d / 15);
   const geo = new THREE.SphereGeometry(0.14, 10, 8), col = n.type === 'smoke' ? 0xbfc4c8 : n.type === 'flash' ? 0xfff6c0 : NADE(n.type).fire ? 0xb5651d : 0x556b2f;
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col })); scene3.add(m);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col })); m.position.set(from.x, from.y, from.z); scene3.add(m);
   flying.push({ type: n.type, from, to, t: 0, flight, pop: n.type === 'smoke' ? flight : Math.max(flight, tune.grenade_fuse), m, by: u, arc: Math.min(8, 1.5 + d * 0.22) });
   n.thrown = true; u.busy = tune.throw_time; tone(300, 0.08, 'triangle', 0.15);
   events.push({ t: state.t, type: 'throw', by: u.name, nade: n.type });
+}
+const byHand = u => match.players[u.owner].human;
+const unitOf = (k, i) => units.find(u => u.owner === k && u.i === i);
+const nadeOf = u => u && u.nades.find(n => !n.thrown);
+const nadeSize = t => t === 'smoke' ? tune.smoke_radius : t === 'flash' ? tune.flash_radius : NADE(t).fire ? tune.fire_radius : tune.he_radius;
+/** The player throws a fighter's grenade to a point on the floor; false (with the reason shown) when it cannot be done. */
+function throwAt(k, i, at) {
+  const u = unitOf(k, i), n = nadeOf(u); if (state.phase !== 'live' || !u || !n) return false;
+  const no = !u.alive ? 'погиб' : u.defusing || u.planting ? 'занят бомбой' : u.busy > 0 ? 'ещё бросает' : Math.hypot(at.x - u.x, at.z - u.z) > nadeRange(n.type) ? 'не добросит, это слишком далеко' : '';
+  if (no) { toast(`${u.name}: ${no}`); tone(160, 0.08, 'square', 0.08); return false; }
+  n.target = at; u.face = Math.atan2(at.x - u.x, at.z - u.z); throwNade(u, n); return true;
 }
 function popNade(g) {
   scene3.remove(g.m);
@@ -1493,7 +1505,7 @@ function updateFires(dt) {
       if (!u.alive || Math.hypot(u.x - f.x, u.z - f.z) > tune.fire_radius || Math.abs(u.y - f.y) > 1.5) continue;
       u.burn = (u.burn || 0) + tune.fire_dps * dt; if (u.burn >= 1) { const d = Math.floor(u.burn); u.burn -= d; hurt(u, d, f.by, 'Огонь', false); }
       // a fighter standing still in the fire (holding, guarding, waiting) steps out of it
-      if (u.alive && !u.defusing && (!u.path || u.pi >= u.path.length)) {
+      if (u.alive && !u.defusing && !u.planting && (!u.path || u.pi >= u.path.length)) {
         const a = Math.atan2(u.x - f.x, u.z - f.z) || rng() * 6.28, d = tune.fire_radius + 1.5;
         setPath(u, { x: f.x + Math.sin(a) * d, z: f.z + Math.cos(a) * d }, u.y); if (u.side === 'def') u.mode = 'relocate';
       }
@@ -1508,8 +1520,14 @@ function drawFires(t) {
 // ---- Fog of war (the person's rule): in the fight the map is dark except where the player's fighters see now; ----
 // places seen earlier stay half-lit. The map's own materials read a small texture, one texel per nav cell.
 const FOG = { tex: null, data: null, seen: null, last: -9, u: { fogTex: { value: null }, fogOn: { value: 0 }, fogSize: { value: new THREE.Vector2(1, 1) } } };
+/** Box blur over the nav cells, r cells each way, in both directions. */
+function blurCells(a, t, r) {
+  for (const [src, dst, st, n, m, ln] of [[a, t, 1, NX, NZ, NX], [t, a, NX, NZ, NX, 1]]) for (let q = 0; q < m; q++) { const o = q * ln; let sum = 0;
+    for (let k = -r; k < n; k++) { const hi = Math.min(n - 1, k + r), lo = k - r - 1; if (k === -r) { for (let e = -r; e <= r; e++) sum += src[o + Math.max(0, Math.min(n - 1, e)) * st]; k = 0; dst[o] = sum / (2 * r + 1); continue; }
+      sum += src[o + hi * st] - src[o + Math.max(0, lo) * st]; dst[o + k * st] = sum / (2 * r + 1); } }
+}
 function fogInit(root) {
-  FOG.data = new Uint8Array(NX * NZ * 4).fill(255); FOG.seen = new Uint8Array(NX * NZ);
+  FOG.data = new Uint8Array(NX * NZ * 4).fill(255); FOG.seen = new Uint8Array(NX * NZ); FOG.val = new Float32Array(NX * NZ); FOG.tmp = new Float32Array(NX * NZ); FOG.now = new Float32Array(NX * NZ);
   FOG.tex = new THREE.DataTexture(FOG.data, NX, NZ, THREE.RGBAFormat); FOG.tex.magFilter = FOG.tex.minFilter = THREE.LinearFilter; FOG.tex.needsUpdate = true;
   FOG.u.fogTex.value = FOG.tex; FOG.u.fogSize.value.set(NX * R, NZ * R);
   root.traverse(m => { if (!m.isMesh) return; for (const mat of [].concat(m.material)) { if (mat.userData.fog) continue; mat.userData.fog = true;
@@ -1534,7 +1552,9 @@ function updateFog() {
   for (let pass = 0; pass < 3; pass++) { const v0 = vis.slice(); for (let i = 0; i < NX * NZ; i++) { // light walls next to a lit floor (their tops and faces)
     if (v0[i] || SIGHT[i]) continue; const ix = i % NX;
     if ((ix > 0 && v0[i - 1]) || (ix < NX - 1 && v0[i + 1]) || v0[i - NX] || v0[i + NX]) vis[i] = 2; } }
-  for (let i = 0; i < NX * NZ; i++) { if (vis[i]) FOG.seen[i] = 1; const v = vis[i] ? 255 : FOG.seen[i] ? 110 : 0; FOG.data[i * 4] = FOG.data[i * 4 + 1] = FOG.data[i * 4 + 2] = v; }
+  for (let i = 0; i < NX * NZ; i++) { if (vis[i]) FOG.seen[i] = 1; const v = vis[i] ? 255 : FOG.seen[i] ? 110 : 0; FOG.val[i] = v; }
+  blurCells(FOG.val, FOG.tmp, 3); blurCells(FOG.val, FOG.tmp, 2); // no steps along the edge of sight, only a soft shade
+  const fresh = state.t < 0.2; for (let i = 0; i < NX * NZ; i++) { FOG.now[i] += (FOG.val[i] - FOG.now[i]) * (fresh ? 1 : 0.45); FOG.data[i * 4] = FOG.data[i * 4 + 1] = FOG.data[i * 4 + 2] = FOG.now[i]; }
   FOG.tex.needsUpdate = true;
 }
 function addBoom(p, col, r, t) {
@@ -1550,10 +1570,42 @@ function nearestUncleared(u) {
   for (const s of slots) { if (state.cleared.has(s.name)) continue; const d = Math.hypot(s.x - u.x, s.z - u.z) + Math.abs(s.y - u.y) * 4; if (d < bd) { bd = d; best = s; } }
   return best;
 }
+/** Seconds until the blast; no end while the bomb is not planted yet. */
+const bombLeft = () => bomb.planted ? tune.bomb_time - (state.t - bomb.plantedAt) : Infinity;
+const bombDist = new Map(); // metres on foot from a nav node to the bomb's place
+function distToBomb(u) {
+  const a = snap(u.x, u.z, u.y); if (!bombDist.has(a)) { const p = astar(a, bomb.node); bombDist.set(a, p ? pathLen(smooth(p)) : 1e9); }
+  return bombDist.get(a);
+}
+/** The defender nearest to the plant leaves in time to start planting at plant_at; if he falls, the next nearest goes. */
+function plantStep(dt) {
+  if (bomb.planted) return;
+  if (bomb.planter && !bomb.planter.alive) { bomb.planter = null; bomb.plantT = 0; }
+  const u = bomb.planter;
+  if (!u) {
+    if (state.t < tune.plant_at - 15) return;
+    let best = null, bd = 1e9; for (const d of units) if (d.side === 'def' && d.alive) { const m = distToBomb(d); if (m < bd) { bd = m; best = d; } }
+    if (best && state.t + bd / moveSpeed(best) >= tune.plant_at) { bomb.planter = best; best.path = null; best.hidden = false; }
+    return;
+  }
+  if (u.planting && (bomb.plantT += dt) >= tune.plant_time) {
+    bomb.planted = true; bomb.plantedAt = state.t; u.planting = false; events.push({ t: state.t, type: 'planted', by: u.name });
+    tone(880, 0.12, 'square', 0.12); toast(`Бомба заложена: ${tune.bomb_time} с до взрыва`);
+    if (!state.plantAlarm) { const s = slots.find(s => s.name === u.slot); if (s) { u.mode = 'relocate'; setPath(u, { x: s.x, z: s.z }, s.y); } } // back to his spot
+  }
+}
+/** What the planter does while no enemy is in sight. */
+function thinkPlanter(u, dt) {
+  const d = Math.hypot(bomb.x - u.x, bomb.z - u.z), burning = fires.some(f => Math.hypot(f.x - bomb.x, f.z - bomb.z) < tune.fire_radius + 0.5);
+  if (burning && d < tune.fire_radius + 4 && !inFire(u)) { u.planting = false; bomb.plantT = 0; u.path = null; u.crouch = true; anim(u, 'crouch_idle'); return; }
+  if (d < 1.2 && !burning) { u.path = null; u.crouch = true; if (state.t >= tune.plant_at) u.planting = true; anim(u, 'crouch_idle'); return; }
+  if (!u.path || u.pi >= u.path.length) setPath(u, bomb.node);
+  u.crouch = false; if (u.path) followPath(u, dt, 'run'); else anim(u, 'idle');
+}
 /** One simulation step of the round. */
 function simStep(dt) {
   state.t += dt;
-  const left = tune.round_time - state.t;
+  const left = bombLeft();
   // grenades in the air, smoke clouds, effects
   for (let k = flying.length - 1; k >= 0; k--) {
     const g = flying[k]; g.t += dt; const s = Math.min(1, g.t / g.flight);
@@ -1584,7 +1636,7 @@ function simStep(dt) {
     if (t.side !== 'def' || !t.alive) continue;
     for (const c of units) if (c.side === 'atk' && c.alive && c.moving && (c.knife || !walks(c)) && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
-  rotateOnNoise(); runCalls();
+  rotateOnNoise(); runCalls(); plantStep(dt);
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
   for (const u of units) if (u.alive) think(u, dt);
   // fog of war: an enemy shows only while one of the player's fighters sees him
@@ -1600,8 +1652,9 @@ function simStep(dt) {
   if (left <= 0) {
     bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); bang(0.9, 1.4, 400); boomSound(true);
     for (const u of units) if (u.alive && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.bomb_kill_radius) hurt(u, 500, null, 'Заряд', false);
-    return endRound('def', 'Заряд взорвался', 'Атака не успела за ' + tune.round_time + ' с', 'obj');
+    return endRound('def', 'Заряд взорвался', 'Атака не успела за ' + tune.bomb_time + ' с после закладки', 'obj');
   }
+  if (!bomb.planted && state.t >= tune.round_time && !(bomb.planter && bomb.planter.planting)) return endRound('atk', 'Бомба не заложена', 'Защита не успела за ' + tune.round_time + ' с', 'obj');
   if (!units.some(u => u.side === 'atk' && u.alive)) return endRound('def', 'Атака уничтожена', 'Все бойцы атаки погибли', 'elim');
   if (!units.some(u => u.side === 'def' && u.alive)) return endRound('atk', 'Защита уничтожена', 'Все защитники погибли', 'elim');
 }
@@ -1613,6 +1666,7 @@ function think(u, dt) {
   // keep defusing whatever happens: a defuse-task fighter never stops for a fight
   if (u.defusing) { if (bomb.defuser === u) { anim(u, 'crouch_idle'); return; } u.defusing = false; }
   if (vis.length) {
+    if (u.planting) { u.planting = false; bomb.plantT = 0; } // he drops the bomb and fights
     for (const e of vis) noteContact(u.side, e, false);
     if (!u.target || !vis.includes(u.target)) {
       vis.sort((a, b) => Math.hypot(a.x - u.x, a.z - u.z) - Math.hypot(b.x - u.x, b.z - u.z));
@@ -1635,8 +1689,8 @@ function think(u, dt) {
   if (u.side === 'def') return thinkDef(u, dt);
   if (state.t < u.wait) { anim(u, 'idle'); return; } // the team tempo (and a Support trailing the lead) holds him at the start
   if (u.mode === 'save') { if (u.path && u.pi < u.path.length) followPath(u, dt, 'run'); else anim(u, 'idle'); return; }
-  // attackers: grenades first, as soon as the fighter is inside its throw range
-  const n = u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type));
+  // the bot throws by itself as soon as a fighter is inside the throw range; a player's grenades are thrown by the player (his rule, 2026-12-22)
+  const n = !byHand(u) && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type));
   if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
   // checking spots
   if (u.check) {
@@ -1656,10 +1710,15 @@ function think(u, dt) {
   const dBomb = Math.hypot(bomb.x - u.x, bomb.z - u.z), guardOther = bomb.defuser && bomb.defuser !== u;
   // a kill-task fighter whose route ends on the plant: once there he defuses even with defenders alive; who arrives later guards him
   if (u.mode === 'route' && u.task === 'kill' && guardOther && dBomb < tune.guard_radius) { u.mode = 'arrived'; u.path = null; }
+  if (u.mode === 'route' && !bomb.planted && dBomb < tune.guard_radius * (0.3 + 0.15 * u.i) && Math.abs(u.y - bomb.y) < 1.5) { u.mode = 'arrived'; u.path = null; } // nothing to defuse yet: spread around the plant
   if (u.mode === 'route' && (!u.path || u.pi >= u.path.length)) u.mode = 'arrived';
   if (u.mode === 'arrived') u.reached = true;
-  const needDefuse = u.task === 'defuse' || u.reached || !tAlive || tune.round_time - state.t < defuseTime() + tune.defuse_margin;
+  const needDefuse = bomb.planted && (u.task === 'defuse' || u.reached || !tAlive || bombLeft() < defuseTime() + tune.defuse_margin);
   if (u.mode !== 'route') {
+    if (!bomb.planted && (u.reached || u.task === 'defuse')) { // the plant is taken before the bomb is down: hold it and wait for the planter
+      if (dBomb < tune.guard_radius) { u.mode = 'guard'; u.path = null; u.crouch = true; u.face = Math.atan2(u.x - bomb.x, u.z - bomb.z) + Math.sin(state.t * 0.7 + u.x) * 0.6; anim(u, 'crouch_idle'); return; }
+      u.crouch = false; if (u.mode !== 'tobomb' || !u.path || u.pi >= u.path.length) { u.mode = 'tobomb'; setPath(u, bomb.node); }
+    } else {
     if (needDefuse && guardOther && dBomb < tune.guard_radius) { // cover the defuser: crouch near the bomb, facing away from it
       u.mode = 'guard'; u.path = null; u.crouch = true; u.face = Math.atan2(u.x - bomb.x, u.z - bomb.z) + Math.sin(state.t * 0.7 + u.x) * 0.6; anim(u, 'crouch_idle'); return;
     }
@@ -1674,13 +1733,15 @@ function think(u, dt) {
       if (s) { u.mode = 'hunt'; setPath(u, { x: s.x, z: s.z }, s.y); }
       else { const t = units.find(t => t.side === 'def' && t.alive); if (t) { u.mode = 'hunt'; setPath(u, { x: t.x, z: t.z }, t.y); } }
     }
+    }
   }
   if (u.path && u.pi < u.path.length) followPath(u, dt, walks(u) && !u.knife ? (u.check ? 'crouch_walk' : 'walk') : 'run');
   else anim(u, 'idle');
 }
 /** A defender with no enemy in sight: get to the spot, hold it in his style, throw, change, retake. */
 function thinkDef(u, dt) {
-  const n = u.mode !== 'move' && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type)
+  if (bomb.planter === u && !bomb.planted) return thinkPlanter(u, dt);
+  const n = !byHand(u) && u.mode !== 'move' && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type)
     && units.some(c => c.side === 'atk' && c.alive && Math.hypot(c.x - n.target.x, c.z - n.target.z) < tune.t_nade_trigger));
   if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
   if (u.style === 'change' && u.mode === 'hold' && u.kills > u.killsSeen && (u.quietT += dt) >= tune.change_wait) {
@@ -1737,7 +1798,7 @@ function runCalls() {
   // the bot calls too: a late push when the clock runs out, a retake when its spots are lost
   for (const p of match.players) {
     if (p.human || state.callUsed[p.side]) continue;
-    const left = tune.round_time - state.t, mine = units.filter(u => u.alive && u.side === p.side).length;
+    const left = bombLeft(), mine = units.filter(u => u.alive && u.side === p.side).length;
     if (p.side === 'atk' && left < 14 && !bomb.defuser && mine) callCaptain('atk', 'push');
     if (p.side === 'def' && state.rotated === false && state.contact.def && mine >= 3 && units.filter(u => u.alive && u.side === 'atk').length <= 2) callCaptain('def', 'retake');
   }
@@ -1755,6 +1816,7 @@ function runCalls() {
 }
 function endRound(winner, title, why, how = 'elim') {
   state.result = { winner, title, why, how };
+  if (paused()) resume(); aim = gear = null; drawAim(null); $('#ghost').style.display = 'none'; controls.enabled = true;
   state.phase = 'over'; events.push({ t: state.t, type: 'round_end', winner, title });
   for (const u of units) u.view.wrap.visible = true; // the round is over: show everyone
   tone(winner === 'atk' ? 784 : 196, 0.5, 'triangle', 0.2);
@@ -1835,7 +1897,7 @@ function drawFx(dt) {
   drawQMarks(); drawBodies(state.t); drawFires(state.t); updateFog(); if (scene === 'play') stepSounds(dt);
   for (let k = tracers.length - 1; k >= 0; k--) { const t = tracers[k]; t.t -= dt; t.m.material.opacity = Math.max(0, t.t / 0.08); if (t.t <= 0) { scene3.remove(t.m); t.m.geometry.dispose(); tracers.splice(k, 1); } }
   for (let k = booms.length - 1; k >= 0; k--) { const b = booms[k]; b.t -= dt; const s = 1 - b.t / b.t0; b.m.scale.setScalar(0.2 + s * b.r); b.m.material.opacity = 0.9 * (1 - s); if (b.t <= 0) { scene3.remove(b.m); booms.splice(k, 1); } }
-  if (bombMesh) { bombMesh.visible = !bomb.exploded; bombLight.material.color.set(Math.floor(state.t * (bomb.defuser ? 6 : 2)) % 2 ? 0x400000 : 0xff2020); }
+  if (bombMesh) { bombMesh.visible = !!bomb.planted && !bomb.exploded; bombLight.material.color.set(Math.floor(state.t * (bomb.defuser ? 6 : 2)) % 2 ? 0x400000 : 0xff2020); }
 }
 let bombMesh = null, bombLight = null;
 function buildBomb() {
@@ -1850,7 +1912,7 @@ function buildBomb() {
 }
 
 // ---- UI ----------------------------------------------------------------------------------
-const slotCell = name => { const s = slots.find(s => s.name === name); return s ? `${s.label} (${cellName(s.x, s.z)})` : '—'; };
+const placeName = p => slots.reduce((b, s) => { const d = Math.hypot(s.x - p.x, s.z - p.z) + Math.abs(s.y - p.y) * 3; return d < b.d ? { d, n: s.label } : b; }, { d: 1e9, n: '—' }).n; // the nearest named place
 // ---- Plan screen: squad view, portraits on top, a fighter panel below, shop pop-up, map mode ----
 let panelOpen = false, shopTab = null; // shopTab: 'primary' | 'pistol' | 'nades' | 'gear' | null
 const PRIMARY_TABS = ['smg', 'rifle', 'sniper', 'heavy'];
@@ -1914,7 +1976,7 @@ const GUN = { // our own silhouettes, one per weapon
 };
 const gunCache = {};
 const wIcon = w => GUN[w.id] ? (gunCache[w.id] ||= gunSVG(GUN[w.id])) : ICON[w.cls === 'heavy' ? (w.pellets ? 'shotgun' : 'mg') : w.cls] || ICON.rifle;
-const armorIcon = f => f.helmet || f.armor === 2 ? ICON.helmet : f.armor ? ICON.vest : ICON.novest;
+const armorIcon = f => f.armor ? ICON.helmet : ICON.novest;
 let portraits = {};
 /** A head-and-shoulders picture of each side's 3D fighter, drawn once on a small canvas of its own. */
 function makePortraits() {
@@ -2028,52 +2090,84 @@ function gunStage(dt) {
 }
 const portrait = f => portraits[f.side === 'atk' ? 'attack' : 'defense'] || '';
 const STANCE_NAME = id => (STANCES.find(s => s[0] === id) || [, '—'])[1];
+/** The grenade a fighter still has: press it and then the map, or drag it onto the map. */
+function nadeBtn(u) {
+  const n = u && u.alive && nadeOf(u); if (!n || !byHand(u)) return '';
+  return `<button class="nbtn" data-gdrag="u:${u.owner}:${u.i}" aria-pressed="${!!aim && aim.k === u.owner && aim.i === u.i}" title="${esc(NADE(n.type).name)}: перетащите на карту или нажмите и укажите точку"><span class="ic">${ICON[n.type]}</span></button>`;
+}
 /** One portrait on the top row: money (plan) or health (round), frags, armour and the weapon in hand. */
 function avatar(f, i, live) {
   const u = live ? units.find(u => u.id === f.id) : null, w = u ? weaponOf(u) : W(f.weapon), dead = u && !u.alive;
-  return `<button class="ava ${i === sel && panelOpen && !live ? 'sel' : ''} ${dead ? 'dead' : ''}" data-pick="${i}" style="--c:${f.color}" aria-label="${esc(f.name)}">
+  return `<div class="ava ${dead ? 'dead' : ''}" style="--c:${f.color}">
     <span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span>
     <span class="nm">${esc(f.name)}</span>
     <span class="st">${live ? `<i class="hpb"><i style="width:${u.hp}%"></i></i>` : `<b class="money">${esc(STANCE_NAME(f.stance))}</b>`}</span>
-    <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${f.armor ? '' : 'off'}" title="${f.armor === 2 ? 'броня и шлем' : f.armor ? 'броня' : 'без брони'}">${armorIcon(f)}</span></span>
-    <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span></button>`;
+    <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${f.armor ? '' : 'off'}" title="${f.armor ? 'броня со шлемом' : 'без брони'}">${armorIcon(f)}</span></span>
+    <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span>${nadeBtn(u)}</div>`;
 }
 /** An enemy card under the portraits: name, what is known of him, crossed out once dead. */
 function foeCard(t, live) {
-  const st = !live ? 'план неизвестен' : !t.alive ? 'погиб' : match.spectate ? STANCE_NAME(t.stance) : t.seen ? 'виден: ' + cellName(t.x, t.z) : t.seenAt ? 'был в ' + cellName(t.seenAt.x, t.seenAt.z) : 'не замечен';
+  const st = !live ? 'план неизвестен' : !t.alive ? 'погиб' : match.spectate ? STANCE_NAME(t.stance) : t.seen ? 'виден: ' + placeName(t) : t.seenAt ? 'был: ' + placeName(t.seenAt) : 'не замечен';
   const known = live && (t.seenAt || !t.alive || match.spectate);
-  return `<div class="foe ${live && !t.alive ? 'dead' : ''} ${live && t.seen ? 'seen' : ''}" style="--c:${t.side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:${portrait(t) ? `url(${portrait(t)})` : 'none'}"></span><span class="nm">${esc(t.name)}</span><span class="fs">${esc(st)}${known ? ' · ' + esc(weaponOf(t).name) : ''}</span>${known && t.alive ? `<i class="hpb"><i style="width:${t.hp}%"></i></i>` : ''}</div>`;
+  return `<div class="foe ${live && !t.alive ? 'dead' : ''} ${live && t.seen ? 'seen' : ''}" style="--c:${t.side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:${portrait(t) ? `url(${portrait(t)})` : 'none'}"></span><span class="nm">${esc(t.name)}</span><span class="fs">${esc(st)}${known ? ' · ' + esc(weaponOf(t).name) : ''}</span>${known && t.alive ? `<i class="hpb"><i style="width:${t.hp}%"></i></i>` : ''}${live ? nadeBtn(t) : ''}</div>`;
 }
 /** The top bar (ТЗ 7.1): score, plan timer, the squad's bank, tempo or defence rule, the estimate of the other bank. */
 function topbarHTML() {
   const [p1, p2] = match.players, live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я пол.' : ''}</small></div>`;
-  if (live) return sc + buffChips(match.mode === 'hotseat' ? match.players[0] : p) + (match.mode === 'hotseat' ? buffChips(match.players[1]) : '');
+  const st = '<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
+  const mode = p.side === 'atk' ? `<span class="lab">Темп</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : `<span class="lab">Правило</span>${sel3(RULES, 'rule', p.rule)}`;
+  if (paused()) return `${sc}<div class="ptimer hot" id="pz">${pauseText()}</div>${mode}${st}`;
+  if (live) return sc + (match.mode === 'hotseat' ? '' : buffChips(p)) + st;
   const chips = buffChips(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
-  const sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
   if (planStep === 'buy') return `${sc}${tm}<div class="stepname">ЗАКУПКА · ${SIDE_NAME[p.side].toUpperCase()}</div><div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}
-    <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}</div>`;
-  const mode = p.side === 'atk' ? `<span class="lab">Темп</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : `<span class="lab">Правило</span>${sel3(RULES, 'rule', p.rule)}`;
+    <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}</div>${st}`;
   return `${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}${mode}
     <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}${state.foeReady ? ' · <b class="rdy">ГОТОВ</b>' : ''}</div>
-    <button data-ghosts aria-pressed="${match.showGhosts}" title="Где врага видели или слышали в прошлых раундах">Прошлый раунд</button>
+    <button data-ghosts aria-pressed="${match.showGhosts}" title="Где врага видели или слышали в прошлых раундах">Прошлый раунд</button>${st}
     ${tune.freeze_time ? `<button data-timeout ${p.timeout ? 'disabled' : ''} title="Один раз за половину: +${tune.timeout_bonus} с">+${tune.timeout_bonus} с</button>` : ''}`;
+}
+// ---- How long to the plant: the conditional time shown while the player picks the tactics ----
+/** How many hiding places a checking fighter stops at on a path (the same rule as in the fight). */
+function checksOn(path) {
+  if (path.checks !== undefined) return path.checks; const done = new Set(); let y = path[0].y;
+  for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 1));
+    for (let k = 0; k < n; k++) { const x = a.x + (b.x - a.x) * k / n, z = a.z + (b.z - a.z) * k / n; y = groundY(x, z, b.layer ? BR[5] : bridgeCell[cellIdx(x, z)] ? BR[4] : y);
+      for (const s of slots) if (!done.has(s.name) && Math.hypot(s.x - x, s.z - z) < tune.check_range && levelSee({ x, y, z }, s) && los({ x, y: y + 1.6, z }, { x: s.x, y: s.y + 1, z: s.z })) done.add(s.name); } }
+  return path.checks = done.size;
+}
+/** Seconds along a path for a fighter in his stance and the squad's tempo, with nobody in the way. */
+function etaPath(p, f, path, runLen, checks) {
+  const L = legacy(f, p), len = pathLen(path), run = Math.min(len, Math.max(0, runLen));
+  return run / tune.knife_speed + (len - run) / (tune.knife_speed * W(f.weapon).speed / 250 * (L.move === 'walk' ? tune.walk_ratio : 1) * (L.check ? tune.check_ratio : 1)) + (L.check ? checks * tune.check_time : 0);
+}
+const etaZone = (p, f, zone) => { const r = routeFor({ zone }, f.i); return legacy(f, p).wait + etaPath(p, f, r, r.runLen, checksOn(r)); };
+/** The line under a fighter's orders: seconds to the plant from the start, or from where he stands now. */
+function etaLine(p, f, u) {
+  if (u && !u.alive) return '';
+  if (f.side === 'def') { const s = slots.find(s => s.name === f.slot), at = u || s; return at ? `до плента ≈ ${(distToBomb(at) / (tune.knife_speed * W(f.weapon).speed / 250)).toFixed(0)} с` : 'выберите позицию'; }
+  if (!u) return f.zone ? `до плента ≈ ${etaZone(p, f, f.zone).toFixed(0)} с` : 'выберите направление';
+  if (Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.guard_radius + 1) return 'на пленте';
+  const path = u.mode === 'route' && u.path ? [{ x: u.x, y: u.y, z: u.z }, ...u.path.slice(u.pi)] : null;
+  return `до плента ≈ ${(path ? Math.max(0, u.wait - state.t) + etaPath(p, f, path, u.runLeft, Math.max(0, checksOn(u.path) - state.cleared.size)) : distToBomb(u) / tune.knife_speed).toFixed(0)} с`;
 }
 /** The bottom dock (ТЗ 7.1): buy presets, five cards (weapon, armour, one grenade, stance, place), READY. */
 function dockHTML() {
   const p = me(), atk = p.side === 'atk';
-  if (planStep === 'buy') return buyDockHTML(p);
+  const pz = paused(); if (!pz && planStep === 'buy') return buyDockHTML(p);
   const cards = p.squad.map((f, i) => {
-    const w = W(f.weapon), u = f.util, z = MAPDATA.zones.find(z => z.id === f.zone), s = f.slot && slots.find(s => s.name === f.slot);
-    return `<div class="fcard ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
-      <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? 'направление' : 'позиция'}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
-      <div class="gear"><button class="wbtn" data-wpick="${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
-        <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${f.armor === 2 ? ICON.helmet : f.armor ? ICON.vest : ICON.novest}</span></button>
-        <button class="ubtn ${u && !f.utilTarget ? 'warn' : ''}" data-util="${i}" data-ndrag="${i}" title="${u ? esc(NADE(u).name) + ': нажмите — сменить, перетащите на карту — цель' : 'Граната: нажмите, чтобы купить'}">${u ? `<span class="ic">${ICON[u]}</span>` : '<span class="plus">+</span>'}</button></div>
+    const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), un = pz ? unitOf(p.k, i) : null, u = un ? (nadeOf(un) || {}).type : f.util, dead = un && !un.alive;
+    return `<div class="fcard ${i === sel ? 'sel' : ''} ${dead ? 'dead' : ''}" style="--c:${f.color}" data-f="${i}">
+      <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? 'направление' : 'позиция'}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${un ? (dead ? 'погиб' : '♥ ' + un.hp) : costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
+      <div class="gear"><button class="wbtn" ${pz ? '' : `data-wpick="${i}"`} data-gdrag="w:${p.k}:${i}" aria-pressed="${!pz && wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
+        <button class="abtn" ${pz ? 'disabled' : `data-armor="${i}"`} title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button>
+        <button class="ubtn" ${pz ? '' : `data-util="${i}"`} data-gdrag="u:${p.k}:${i}" title="${u ? esc(NADE(u).name) + (pz ? ': перетащите на карту, чтобы бросить, или на другого бойца' : ': нажмите — сменить, перетащите — отдать другому') : 'Граната: нажмите, чтобы купить'}">${u ? `<span class="ic">${ICON[u]}</span>` : `<span class="plus">${pz ? '' : '+'}</span>`}</button></div>
       <div class="seg st">${STANCES.map(([id, n, sh, da, dd]) => `<button data-stance="${i}:${id}" aria-pressed="${f.stance === id}" title="${esc(n + ': ' + (atk ? da : dd))}">${sh}</button>`).join('')}</div>
-      <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" style="--zc:${zn.color}">${zn.name}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? esc(s.label) : 'Позиция: на карте'}</button>`}</div>
+      <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" style="--zc:${zn.color}">${zn.name}${pz ? '' : `<small>${Math.round(etaZone(p, f, zn.id))} с</small>`}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? esc(s.label) : 'Позиция: на карте'}</button>`}</div>
+      <div class="eta" title="Условное время без боя: пауза на старте, бег до зоны, шаг и проверка укрытий">${etaLine(p, f, un)}</div>
     </div>`; }).join('');
+  if (pz) return `<div class="cards">${cards}</div><div class="gocol"><button class="big go" data-pause="${p.k}">В БОЙ</button></div>`;
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}" class="${k === 'full' && state.planLeft < tune.freeze_time - 8 && !spentOf(p) ? 'nudge' : ''}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><div class="gocol"><button data-step="buy" title="Вернуться к закупке">← Закуп</button><button class="big go" data-ready>ГОТОВ</button></div>`;
 }
@@ -2082,9 +2176,9 @@ function buyDockHTML(p) {
   const cards = p.squad.map((f, i) => { const w = W(f.weapon), u = f.util;
     return `<div class="fcard buy ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
       <div class="fh"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
-      <div class="gear"><button class="wbtn" data-wpick="${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
-        <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${f.armor === 2 ? ICON.helmet : f.armor ? ICON.vest : ICON.novest}</span></button>
-        <button class="ubtn" data-util="${i}" title="${u ? esc(NADE(u).name) + ': нажмите — сменить' : 'Граната: нажмите, чтобы купить'}">${u ? `<span class="ic">${ICON[u]}</span>` : '<span class="plus">+</span>'}</button></div>
+      <div class="gear"><button class="wbtn" data-wpick="${i}" data-gdrag="w:${p.k}:${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
+        <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button>
+        <button class="ubtn" data-util="${i}" data-gdrag="u:${p.k}:${i}" title="${u ? esc(NADE(u).name) + ': нажмите — сменить, перетащите — отдать другому' : 'Граната: нажмите, чтобы купить'}">${u ? `<span class="ic">${ICON[u]}</span>` : '<span class="plus">+</span>'}</button></div>
     </div>`; }).join('');
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><button class="big go" data-step="plan">К ПЛАНУ →</button>`;
@@ -2097,19 +2191,15 @@ function draftHTML() {
   const p = me(), b = draftPick && BUFF(draftPick), key = match.round + ':' + p.k, fresh = draftShown !== key; draftShown = key;
   const deck = `<div class="deck" aria-label="Колода: осталось ${p.deck.length}"><i></i><i></i><i></i><i></i><span class="back"></span><small>В колоде ${p.deck.length}</small></div>`;
   if (b) return `<h2>${esc(b.name)}: ${b.pick === 'foe' ? 'с кого снять?' : 'кому отдать?'}</h2><div class="table">${deck}<div class="give">${cardHTML(b, 'div', '')}
-    <div class="who">${b.pick === 'foe' ? foeOf(p).squad.map((f, i) => `<button class="foe1" data-give="${i}" style="--c:${foeOf(p).side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><small>${esc(foeOf(p).known[i] || 'бафов нет')}</small></button>`).join('') : p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}${b.id === 'killer' ? `<em>убийств ${p.stats[i].kills}</em>` : b.id === 'support' ? `<em>смертей ${p.stats[i].deaths}</em>` : ''}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
+    <div class="who">${b.pick === 'foe' ? foeOf(p).squad.map((f, i) => `<button class="foe1" data-give="${i}" style="--c:${foeOf(p).side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><small>убийств ${foeOf(p).stats[i].kills} · смертей ${foeOf(p).stats[i].deaths}</small></button>`).join('') : p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}${b.id === 'killer' ? `<em>убийств ${p.stats[i].kills}</em>` : b.id === 'support' ? `<em>смертей ${p.stats[i].deaths}</em>` : ''}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
     <button class="bk" data-unpick>← Другая карта</button>`;
   return `<h2>Раунд ${match.round + 1}: выбери одну карту</h2><div class="table ${fresh ? 'fresh' : ''}">${deck}<div class="open">${p.hand.map((id, k) => cardHTML(BUFF(id), 'button', `data-buff="${id}"`, k)).join('')}</div></div>`;
 }
-/** The cards working for a player now, as small pictures for the top bar. */
+/** The player's own cards working now, as small pictures for the top bar. The enemy's stay hidden (the person's rule, 2026-12-22). */
 function buffChips(p) {
-  const foe = foeOf(p), live = state.phase !== 'plan';
   const list = Object.keys(p.perm).map(id => [BUFF(id), p.perm[id]]);
   if (p.buff && BUFF(p.buff.id).lasts !== 'match') list.push([BUFF(p.buff.id), 1]);
-  // what frightens this squad: the enemy's "Мандраж", this round's one only once the fight is on
-  const fears = BUFFS.filter(b => b.kind === 'curse' && b.lasts === 'match').map(b => [b, permOf(foe, b.id) - (!live && hasBuff(foe, b.id) ? 1 : 0)]).filter(([, n]) => n > 0);
-  const bad = fears.map(([b, n]) => `<span class="bchip bad" title="${esc('Соперник: ' + b.name + ' ' + buffText(b, n, b.sum) + ' нам')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}"><i>${n > 1 ? '×' + n : '!'}</i></span>`).join('');
-  return list.length || bad ? `<div class="chips">${list.map(([b, n]) => `<span class="bchip k-${b.kind}" title="${esc(b.name + ': ' + (buffNow(p, b) || buffText(b)) + ' (' + BUFF_LASTS[b.lasts] + ')')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}">${b.id === 'killer' ? `<i>+${Math.max(...Object.values(p.killer).map(k => k.points))}</i>` : n > 1 ? `<i>×${n}</i>` : ''}</span>`).join('')}${bad}</div>` : '';
+  return list.length ? `<div class="chips">${list.map(([b, n]) => `<span class="bchip k-${b.kind}" title="${esc(b.name + ': ' + (buffNow(p, b) || buffText(b)) + ' (' + BUFF_LASTS[b.lasts] + ')')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}">${b.id === 'killer' ? `<i>+${Math.max(...Object.values(p.killer).map(k => k.points))}</i>` : n > 1 ? `<i>×${n}</i>` : ''}</span>`).join('')}</div>` : '';
 }
 const buffLine = p => p.buff ? `карта «${esc(BUFF(p.buff.id).name)}»${p.buff.f !== null ? ' (' + esc((BUFF(p.buff.id).pick === 'foe' ? foeOf(p) : p).squad[p.buff.f].name) + ')' : ''}` : '';
 function chooseBuff(id) {
@@ -2127,7 +2217,7 @@ function wpopHTML() {
   const p = me(), f = p.squad[wpick]; if (!f) return '';
   if (gunFor !== wpick || !gunShow) { gunShow = f.weapon; gunFor = wpick; } const gw = W(gunShow);
   return `<div class="shead"><b>${esc(f.name)}: оружие · банк ${fmt$(bankLeft(p))}</b><button class="x" data-wpick="${wpick}" aria-label="Закрыть">✕</button></div>
-    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · ${gw.card ? 'с карты' : gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.filter(([cls]) => ARMORY.weapons.some(w => w.cls === cls && (!w.card || f.own.weapon === w.id))).map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls && (!w.card || f.own.weapon === w.id)).map(w => {
+    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · ${gw.card ? 'с карты' : gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.filter(([cls]) => ARMORY.weapons.some(w => w.cls === cls && sells(f, w))).map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls && sells(f, w)).map(w => {
     const own = f.own.weapon === w.id, cur = f.weapon === w.id, pr = own || w.starter ? 0 : price(f.side, w.price), old = f.weapon; f.weapon = w.id; const can = cur || bankLeft(p) >= 0; f.weapon = old;
     return `<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" data-gshow="${w.id}" ${can ? '' : 'disabled'}><span class="gthumb">${wImg(w)}</span><span>${w.name}</span><span class="pr">${pr ? fmt$(pr) : 'бесплатно'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
 }
@@ -2199,10 +2289,12 @@ function updateFire(dt) {
 const radar = { base: null, k: 1, w: 0, h: 0 };
 /** Paint the radar's map once from the nav grid: floors shaded by level, walls dark, sand around. */
 function buildRadarBase() {
-  const W = NX * R, D = NZ * R, c = document.createElement('canvas'); c.width = NX; c.height = NZ; const x = c.getContext('2d'), im = x.createImageData(NX, NZ);
-  for (let i = 0; i < NX * NZ; i++) { const h = NAV.h[i] / 10, see = NAV.sight[i] === '1';
-    const col = !see ? [52, 40, 28] : h > 1.5 ? [214, 190, 150] : h < -1 ? [120, 104, 84] : [176, 152, 116];
-    im.data.set([...col, see ? 235 : 210], i * 4); }
+  const W = NX * R, D = NZ * R, K = 5, w = NX * K, h = NZ * K, c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h);
+  const layer = f => { const a = Float32Array.from({ length: NX * NZ }, (_, i) => f(i) ? 1 : 0); blurCells(a, new Float32Array(NX * NZ), 1); // soft cells, cut again at a finer scale: smooth outlines
+    return (px, pz) => { const gx = Math.max(0, Math.min(NX - 1.001, px / K - 0.5)), gz = Math.max(0, Math.min(NZ - 1.001, pz / K - 0.5)), ix = gx | 0, iz = gz | 0, fx = gx - ix, fz = gz - iz, i = iz * NX + ix; return (a[i] * (1 - fx) + a[i + 1] * fx) * (1 - fz) + (a[i + NX] * (1 - fx) + a[i + NX + 1] * fx) * fz; }; };
+  const see = layer(i => NAV.sight[i] === '1'), up = layer(i => NAV.h[i] > 15), low = layer(i => NAV.h[i] < -10);
+  for (let pz = 0; pz < h; pz++) for (let px = 0; px < w; px++) { const v = Math.max(0, Math.min(1, (see(px, pz) - 0.5) * 6 + 0.5)), col = up(px, pz) > 0.5 ? [214, 190, 150] : low(px, pz) > 0.5 ? [120, 104, 84] : [176, 152, 116];
+    im.data.set([52 + (col[0] - 52) * v, 40 + (col[1] - 40) * v, 28 + (col[2] - 28) * v, 235], (pz * w + px) * 4); }
   x.putImageData(im, 0, 0); radar.base = c; radar.W = W; radar.D = D;
 }
 function drawRadar() {
@@ -2211,10 +2303,10 @@ function drawRadar() {
   const css = cv.clientWidth, dpr = Math.min(devicePixelRatio, 2), pw = Math.round(css * dpr), ph = Math.round(cv.clientHeight * dpr);
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
   const x = cv.getContext('2d'), k = Math.min(pw / radar.W, ph / radar.D), ox = (pw - radar.W * k) / 2, oz = (ph - radar.D * k) / 2, P = (px, pz) => [ox + px * k, oz + pz * k];
-  x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = false; x.drawImage(radar.base, ox, oz, radar.W * k, radar.D * k);
+  x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(radar.base, ox, oz, radar.W * k, radar.D * k);
   // plant
-  x.fillStyle = 'rgba(229,48,42,.45)'; for (const p of plantCells) { const [a, b] = P(p.x - R / 2, p.z - R / 2); x.fillRect(a, b, R * k + 0.5, R * k + 0.5); }
-  const [bx, bz] = P(bomb.x, bomb.z); x.fillStyle = bomb.exploded ? '#555' : '#ff3030'; x.fillRect(bx - 3 * dpr, bz - 3 * dpr, 6 * dpr, 6 * dpr);
+  x.fillStyle = 'rgba(229,48,42,.45)'; { const X = plantCells.map(p => p.x), Z = plantCells.map(p => p.z), [a, b] = P(Math.min(...X) - R / 2, Math.min(...Z) - R / 2), [c, d] = P(Math.max(...X) + R / 2, Math.max(...Z) + R / 2); x.fillRect(a, b, c - a, d - b); }
+  const [bx, bz] = P(bomb.x, bomb.z); if (bomb.planted) { x.fillStyle = bomb.exploded ? '#555' : '#ff3030'; x.fillRect(bx - 3 * dpr, bz - 3 * dpr, 6 * dpr, 6 * dpr); }
   // camera view centre
   const [cx, cz] = P(controls.target.x, controls.target.z); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = dpr; x.strokeRect(cx - 8 * dpr, cz - 8 * dpr, 16 * dpr, 16 * dpr);
   const live = state.phase !== 'plan', dot = (u, col, r) => { const [a, b] = P(u.x, u.z); x.beginPath(); x.arc(a, b, r * dpr, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#120c07'; x.stroke();
@@ -2294,7 +2386,7 @@ function musicNote(t, n, dur, type, vol, cut) {
 }
 function musicTick() {
   if (!music.on || !audio) return; const ac = audio.ac, spb = 60 / 96 / 4; // sixteenth notes
-  music.bus.gain.value = muted ? 0 : tune.music_volume * (state && state.phase === 'live' && tune.round_time - state.t < 10 ? 1.5 : 1);
+  music.bus.gain.value = muted ? 0 : tune.music_volume * (state && state.phase === 'live' && bombLeft() < 10 ? 1.5 : 1);
   while (music.next < ac.currentTime + 0.25) {
     const s = music.step, bar = Math.floor(s / 16) % 4, ch = CHORDS[bar], t = music.next;
     if (s % 16 === 0) for (const n of ch) { musicNote(t, n - 12, spb * 16, 'sawtooth', 0.035, 700); musicNote(t, n, spb * 16, 'triangle', 0.03, 1400); }
@@ -2318,21 +2410,21 @@ function applySheet() { const b = document.body.classList; b.toggle('sheet-left'
 /** Which panel the phone opens by itself on a step: the shop and orders show, zones and the live round leave the map clear. */
 function buildUI() {
   $('#ui').hidden = false;
-  const live = state.phase !== 'plan';
-  document.body.classList.toggle('planning', !live); document.body.classList.toggle('buying', !live && planStep !== 'plan'); document.body.classList.toggle('drafting', !live && planStep === 'buff');
+  const pz = paused(), live = state.phase !== 'plan' && !pz;
+  document.body.classList.toggle('planning', !live); document.body.classList.toggle('paused', pz); document.body.classList.toggle('buying', !live && !pz && planStep !== 'plan'); document.body.classList.toggle('drafting', !live && !pz && planStep === 'buff');
   $('#gname').textContent = GAME.name;
   const tb = $('#topbar'); tb.hidden = false; tb.innerHTML = topbarHTML();
-  const draft = !live && planStep === 'buff', df = $('#draft'); df.hidden = !draft; df.innerHTML = draft ? draftHTML() : ''; tb.hidden = draft;
+  const draft = !live && !pz && planStep === 'buff', df = $('#draft'); df.hidden = !draft; df.innerHTML = draft ? draftHTML() : ''; tb.hidden = draft;
   const dk = $('#dock'); dk.hidden = live || draft; dk.innerHTML = dk.hidden ? '' : dockHTML();
-  const wp = $('#wpop'); wp.hidden = live || wpick < 0; wp.innerHTML = wp.hidden ? '' : wpopHTML();
+  const wp = $('#wpop'); wp.hidden = live || pz || wpick < 0; wp.innerHTML = wp.hidden ? '' : wpopHTML();
   $('#mtabs').innerHTML = ''; $('#steps').innerHTML = ''; $('#topbtns').innerHTML = '';
   if (live) {
     const p1 = match.players[0], mine = units.filter(u => u.side === p1.side), foes = units.filter(u => u.side !== p1.side);
     $('#avatars').innerHTML = `<div class="cnt ${p1.side}" title="${esc(p1.name)}: в живых">${mine.filter(u => u.alive).length}</div><div class="arow">${mine.map((u, i) => avatar(u.ref, i, true)).join('')}</div>
       <div class="cnt ${foeOf(p1).side}" title="${esc(foeOf(p1).name)}: в живых">${foes.filter(u => u.alive).length}</div><div class="arow foes">${foes.map(t => foeCard(t, true)).join('')}</div>`;
   } else $('#avatars').innerHTML = '';
-  $('#right').innerHTML = '';
-  $('#foot').innerHTML = live ? `${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button><button data-speed="0" aria-pressed="${simSpeed === 0}">Пауза</button><button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button></div>` : '';
+  $('#right').innerHTML = ''; if (statsOpen) drawStats();
+  $('#foot').innerHTML = live ? `${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button>${(match.mode === 'hotseat' ? [0, 1] : [0]).map(k => `<button data-pause="${k}" ${state.pauseLeft[k] < 0.05 || state.phase !== 'live' ? 'disabled' : ''} title="${k ? 'O' : 'P'}: бой стоит, можно бросать гранаты, меняться оружием и менять тактику">Пауза${match.mode === 'hotseat' ? ' ' + (k + 1) : ''} · ${state.pauseLeft[k].toFixed(1)} с</button>`).join('')}<button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button></div>` : '';
   setHint(); applyView();
 }
 const placed = f => f.side === 'def' ? !!f.slot : !!f.zone;
@@ -2341,9 +2433,20 @@ function setHint() {
   if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: «Камера» внизу вернёт слежение' : 'Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'; return; }
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
   if (planStep === 'buff') { h.textContent = ''; return; }
-  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и граната — кнопки на карточке. Дальше «К ПЛАНУ».`; return; }
-  h.textContent = atk ? `Закуп в один клик, стойки и направления на карточках. Перетащите бойца или его карточку на карту, гранату — на цель. Потом «ГОТОВ».`
-    : `${tap} зелёный круг: туда встанет ${f.name}. Перетащите гранату с карточки на карту. Потом «ГОТОВ».`;
+  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и граната — кнопки на карточке; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
+  h.textContent = atk ? `Стойки и направления на карточках, под ними время до плента. Оружие и гранату можно перетащить другому бойцу. Гранаты бросаете вы сами, в бою.`
+    : `${tap} зелёный круг: туда встанет ${f.name}. Оружие и гранату можно перетащить другому бойцу. Гранаты бросаете вы сами, в бою.`;
+}
+// ---- TAB: every fighter's own numbers ----
+let statsOpen = false;
+function showStats(on) { if (on && (!match || !state || scene === 'title' || scene === 'curtain')) return; statsOpen = on; $('#stats').hidden = !on; if (on) drawStats(); }
+/** Both squads, fighter by fighter. The enemy's cards stay hidden; the player's own fighters also show what his cards made of them. */
+function drawStats() {
+  const mine = me(), n = Math.max(1, match.round + (state.phase === 'plan' ? 0 : 1)), pc = v => (Math.round(v * 1000) / 10).toLocaleString('ru-RU') + '%', open = p => p === mine && (match.mode === 'bot' || state.phase === 'plan');
+  const sq = p => { const own = open(p), foe = foeOf(p);
+    return `<table><caption class="${p.side}">${esc(p.name)} · ${SIDE_NAME[p.side].toLowerCase()}</caption><thead><tr><th>Боец</th><th>Убийства</th><th>Смерти</th><th>Урон</th><th class="adr">Урон за раунд</th><th>В голову</th>${own ? '<th>Реакция</th><th>Точность</th><th>Крит</th>' : ''}</tr></thead><tbody>${p.squad.map((f, i) => { const s = p.stats[i], b = own && buffMods(p, f), u = state.phase !== 'plan' && unitOf(p.k, i);
+      return `<tr class="${u && !u.alive ? 'dead' : ''}"><th style="--c:${f.color}">${esc(f.name)}</th><td>${s.kills}</td><td>${s.deaths}</td><td>${Math.round(s.dmg)}</td><td class="adr">${Math.round(s.dmg / n)}</td><td>${s.kills ? Math.round(s.heads / s.kills * 100) + '%' : '—'}</td>${own ? `<td>${Math.max(0.03, tune.react_base - b.bReact - permOf(foe, 'fearreact') * tune.buff_fear_react).toFixed(2).replace('.', ',')} с</td><td>+${pc(b.bAcc + permOf(foe, 'fearaim') * tune.buff_fear_aim)}</td><td>${pc(tune.headshot_chance + b.bHead + permOf(foe, 'fearcrit') * tune.buff_fear_head)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`; };
+  $('#stats').innerHTML = `<div class="sbox">${sq(mine)}${sq(foeOf(mine))}<p>За весь матч. Реакция, точность и крит — с вашими картами. Карты соперника скрыты.</p><button data-stats>Закрыть</button></div>`;
 }
 function renderFeed() {
   $('#feed').innerHTML = state.kills.slice(-5).map(k => `<div><b class="${k.byAtk ? 'atk' : 'def'}">${esc(k.by || '✹')}</b> ${esc(k.what)}${k.head ? ' ⦿' : ''} <b class="${k.whoAtk ? 'atk' : 'def'}">${esc(k.who)}</b></div>`).join('');
@@ -2360,7 +2463,7 @@ function showResults() {
   $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${wp.human && match.mode === 'bot' || match.mode === 'hotseat' ? '#5fd36a' : '#ff5a4a'}">${match.mode === 'bot' ? (wp.human ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(wp.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${match.mode === 'hotseat' || wp.human ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
     <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
-    <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
+    <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff && p.human && match.mode === 'bot' ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
     <div class="kd">${match.players.map(p => `<span class="${p.side}">Убийства/смерти за матч</span> ${p.squad.map((f, i) => `${esc(f.name)} <b>${p.stats[i].kills}/${p.stats[i].deaths}</b>`).join(' · ')}`).join('<br>')}</div>
     <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * 5) + '.' : ''}</p>
     <div class="row">${match.over ? `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-menu>В меню</button>`}</div>`;
@@ -2373,11 +2476,17 @@ function nextRound() {
   if (match.round === tune.half_rounds) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
   goPlan();
 }
-function toTitle() { $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; musicStop(); setScene('title'); }
+function toTitle() { showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; musicStop(); setScene('title'); }
 const UTILS = [null, 'flash', 'smoke', 'molotov'];
 // clicks
 let suppressClick = false;
-document.addEventListener('click', e => {
+// Some touch browsers drop the click of the first tap after a drag: then the release of the finger counts as the click.
+let tapDown = null, tapT = 0, tapDone = 0;
+addEventListener('pointerdown', e => { tapDown = e.pointerType === 'touch' ? { b: e.target.closest && e.target.closest('button'), x: e.clientX, y: e.clientY } : null; }, true);
+addEventListener('pointerup', e => { const t = tapDown; tapDown = null; if (!t || !t.b || t.b.disabled || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
+  clearTimeout(tapT); tapT = setTimeout(() => { tapT = 0; tapDone = performance.now(); onClick({ target: t.b }); }, 150); }, true);
+document.addEventListener('click', e => { if (tapT) { clearTimeout(tapT); tapT = 0; } else if (performance.now() - tapDone < 500) return; onClick(e); });
+function onClick(e) {
   if (suppressClick) return;
   const b = e.target.closest('button');
   if (!b) { if (planStep === 'buff') return; const c = e.target.closest('.fcard'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
@@ -2388,8 +2497,18 @@ document.addEventListener('click', e => {
   if ('next' in d) return nextRound();
   if ('menu' in d) return toTitle();
   if (d.call) { const [side, t] = d.call.split(':'); if (callCaptain(side, t)) toast(`Колл: ${CALLS[side].find(c => c[0] === t)[1]}`); buildUI(); return; }
+  if ('stats' in d) { showStats(!statsOpen); return; }
+  if (d.pause !== undefined) { togglePause(+d.pause); return; }
   if (d.speed) { simSpeed = +d.speed; buildUI(); return; }
   if ('cam' in d) { follow = !follow; followIdx = -1; buildUI(); return; }
+  if (paused()) {
+    const p = me(); if (d.tempo) p.tempo = d.tempo; else if (d.rule) p.rule = d.rule;
+    else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; }
+    else if (d.zone) { const [i, z] = d.zone.split(':'); sel = +i; orderZone(unitOf(p.k, +i), z); }
+    else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите зелёный круг на карте: туда перейдёт ${p.squad[sel].name}`); }
+    else return;
+    reorder(p); tone(660, 0.05, 'triangle', 0.1); drawOrders(); buildUI(); return;
+  }
   if (scene !== 'plan' || state.phase !== 'plan') return;
   const p = me();
   if (d.buff) return chooseBuff(d.buff);
@@ -2400,18 +2519,18 @@ document.addEventListener('click', e => {
   else if (d.rule) p.rule = d.rule;
   else if ('ghosts' in d) match.showGhosts = !match.showGhosts;
   else if ('timeout' in d) { if (!p.timeout) { p.timeout = true; state.planLeft += tune.timeout_bonus; toast(`ТАЙМ-АУТ: ${p.name}, +${tune.timeout_bonus} с`); events.push({ type: 'timeout', k: p.k }); } }
-  else if (d.step) { planStep = d.step; aimNade = null; showStep(); return; }
+  else if (d.step) { planStep = d.step; showStep(); return; }
   else if ('ready' in d) return ready();
   else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i ? -1 : i; sel = i; }
   else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); setGear(p, p.squad[+i], 'weapon', id); gunShow = p.squad[+i].weapon; wpick = planStep === 'buy' ? +i : -1; }
-  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; for (let k = 1; k <= 3; k++) if (setGear(p, f, 'armor', (f.armor + k) % 3)) break; }
+  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; setGear(p, f, 'armor', f.armor ? 0 : 1); }
   else if (d.util !== undefined) { const f = p.squad[+d.util]; sel = f.i; let k = UTILS.indexOf(f.util); for (let n = 0; n < 4; n++) { k = (k + 1) % 4; if (setGear(p, f, 'util', UTILS[k])) break; } }
   else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
-  else if (d.zone) { const [i, z] = d.zone.split(':'), f = p.squad[+i]; const wasDefault = f.util && f.utilTarget && Math.hypot(f.utilTarget.x - defaultTarget(f, f.util).x, f.utilTarget.z - defaultTarget(f, f.util).z) < 0.5; f.zone = z; if (wasDefault) f.utilTarget = defaultTarget(f, f.util); sel = +i; tone(700, 0.07, 'triangle', 0.15); }
+  else if (d.zone) { const [i, z] = d.zone.split(':'), f = p.squad[+i]; f.zone = z; sel = +i; tone(700, 0.07, 'triangle', 0.15); }
   else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите зелёный круг на карте: туда встанет ${p.squad[sel].name}`); }
   else return;
   drawPlan(); buildUI();
-});
+}
 /** READY: fill what is left open, then the next player plans (hotseat) or the round starts. */
 function ready() {
   if (!me().buff) autoBuff(me());
@@ -2428,7 +2547,7 @@ let drag = null, downAt = null;
 function startDrag(i, ev) { drag = { i }; const g = $('#ghost'); g.textContent = state.fighters[i].name; g.style.display = 'block'; moveGhost(ev); controls.enabled = false; }
 function moveGhost(ev) {
   const g = $('#ghost'); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
-  const h = ev.target === canvas ? pick(ev, floorMeshes) : null;
+  const h = under(ev) === canvas ? pick(ev, floorMeshes) : null;
   if (state.side === 'def') { drag.slot = h ? slotAt(h.point) : null; slotGfx.children.forEach((r, k) => r.scale.setScalar(slots[k] === drag.slot ? 1.6 : 1)); g.style.background = drag.slot ? '#3f9a4a' : 'var(--orange)'; return; }
   const zn = h ? zoneAt(h.point.x, h.point.z) : null;
   for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = zn === z ? 0.75 : 0.45;
@@ -2447,40 +2566,116 @@ function putOnSlot(i, s) {
   for (const f of state.fighters) if (f.slot === s.name) f.slot = null; // one fighter per spot
   state.fighters[i].slot = s.name; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'slot', f: i, slot: s.name });
 }
-let nadeDrag = null;
+// ---- Gear by hand: a weapon or a grenade dragged from one fighter to another, a grenade thrown at the map ----
+let gear = null, aim = null, ptrDown = false; // gear: what is being dragged {kind 'w'|'u', k: player, i: fighter}; aim: a fighter {k, i} whose grenade waits for a point on the map
+const under = e => document.elementFromPoint(e.clientX, e.clientY); // a finger keeps its first target, so ask the page what lies under it
+const paused = () => !!state && state.phase === 'live' && state.paused !== null && state.paused !== undefined;
+const pauseText = () => 'ПАУЗА ' + Math.max(0, state.pauseLeft[state.paused]).toFixed(1);
+/** Swap the weapons ('w') or grenades ('u') of two fighters of one squad, with what was already paid for them. */
+function swapGear(k, i, j, kind) {
+  const p = match.players[k], a = p.squad[i], b = p.squad[j]; if (!a || !b || a === b) return false;
+  const live = state.phase === 'live', ua = live && unitOf(k, i), ub = live && unitOf(k, j); if (live && !(paused() && ua.alive && ub.alive)) return false;
+  const sw = (x, y, key) => { [x[key], y[key]] = [y[key], x[key]]; };
+  if (kind === 'w') {
+    sw(a, b, 'weapon'); sw(a.own, b.own, 'weapon'); sw(a, b, 'gift');
+    if (p.buff && BUFF(p.buff.id).weapon) p.buff.f = p.buff.f === i ? j : p.buff.f === j ? i : p.buff.f;
+    if (live) { sw(ua, ub, 'primary'); sw(ua, ub, 'pistol'); for (const u of [ua, ub]) { u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(p, u.ref)); } }
+  } else { sw(a, b, 'util'); sw(a.own, b.own, 'util'); a.utilTarget = b.utilTarget = null; if (live) sw(ua, ub, 'nades'); }
+  tone(740, 0.07, 'triangle', 0.15); events.push({ type: 'swap', kind, k, i, j }); return true;
+}
+const aimGfx = new THREE.Group(); scene3.add(aimGfx);
+/** Rings while a grenade is aimed: how far the fighter throws, and how much ground it covers (red: out of range). */
+function drawAim(at) {
+  for (const c of [...aimGfx.children]) { aimGfx.remove(c); c.geometry.dispose(); }
+  const g = gear && gear.moved && gear.kind === 'u' ? gear : aim, u = g && state.phase === 'live' && unitOf(g.k, g.i), n = nadeOf(u); if (!n) return;
+  const R0 = nadeRange(n.type), ok = !at || Math.hypot(at.x - u.x, at.z - u.z) <= R0, ring = (r, col, w, op, p) => { const m = ringMesh(r, col, w, op); m.position.set(p.x, p.y + 0.15, p.z); aimGfx.add(m); };
+  ring(R0, 0xfff1c0, 0.3, 0.55, u); ring(0.9, 0xffffff, 0.2, 0.9, u);
+  if (at) { ring(nadeSize(n.type), ok ? 0x6fe07a : 0xff4030, 0.25, 0.95, at); aimGfx.add(lineMesh([u, at], ok ? 0x6fe07a : 0xff4030, true, 0.6)); }
+}
+const floorAt = e => { const h = under(e) === canvas && pick(e, floorMeshes); return h ? { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z } : null; };
+/** A tactical pause: each side has pause_time seconds a round, spent in pieces. The fight stands still, orders and grenades do not. */
+function togglePause(k) {
+  if (!state || state.phase !== 'live') return;
+  if (paused()) { if (state.paused === k) resume(); return; }
+  if (state.pauseLeft[k] < 0.05) { toast('Пауза на этот раунд закончилась'); return; }
+  const p = match.players[k]; state.paused = k; state.viewSide = state.side; state.planner = k; state.side = p.side; state.fighters = p.squad; if (!p.squad[sel] || !unitOf(k, sel).alive) sel = Math.max(0, p.squad.findIndex(f => unitOf(k, f.i).alive));
+  events.push({ t: state.t, type: 'pause', k }); tone(440, 0.12, 'sine', 0.2); drawOrders(); buildUI();
+}
+function resume() {
+  state.paused = null; state.planner = 0; state.side = state.viewSide; state.fighters = match.players[0].squad; if (gear && gear.kind === 'w') gear = null; if (drag) { drag = null; $('#ghost').style.display = 'none'; controls.enabled = true; }
+  overlay.visible = false; tone(620, 0.12, 'sine', 0.2); buildUI();
+}
+/** While the fight stands still the map shows where the squad is going, and the spots to choose from. */
+function drawOrders() {
+  overlay.visible = true; slotGfx.visible = state.side === 'def'; planGfx.visible = true; spawnSheet.visible = spawnLab.visible = false;
+  for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
+  for (const u of units) if (u.owner === state.paused && u.alive && u.path && u.pi < u.path.length) planGfx.add(lineMesh([u, ...u.path.slice(u.pi)], u.color, false, 0.3 + u.i * 0.02));
+}
+/** A new stance, tempo or rule for fighters already on the move. */
+function reorder(p) {
+  if (p.side === 'def') state.defRule = p.rule;
+  for (const u of units) { if (u.owner !== p.k || !u.alive) continue;
+    const L = legacy(u.ref, p); u.stance = u.ref.stance; for (const key of ['move', 'check', 'task', 'style', 'hear']) u[key] = L[key];
+    if (!u.check) u.checking = null; if (state.t < u.wait) u.wait = L.wait; }
+}
+function orderZone(u, z) {
+  if (u.zone === z && u.mode === 'route') return; u.zone = u.ref.zone = z;
+  if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; }
+  const path = routePath({ x: u.x, y: u.y, z: u.z }, MAPDATA.zones.find(q => q.id === z));
+  Object.assign(u, { path, pi: 1, runLeft: path.runLen, knifeLeft: path.runLen, mode: 'route', reached: false, defusing: false, crouch: false, checking: null });
+}
+/** Send a defender to a spot; the teammate who held it takes his. */
+function orderSpot(u, s) {
+  if (bomb.planter === u && !bomb.planted) { toast(`${u.name} идёт закладывать бомбу`); return; }
+  const move = (d, name) => { d.slot = d.ref.slot = name; const t = slots.find(q => q.name === name); if (!t) return; d.mode = 'relocate'; d.retook = true; d.hidden = false; setPath(d, { x: t.x, z: t.z }, t.y); };
+  const mate = units.find(d => d !== u && d.owner === u.owner && d.alive && d.slot === s.name), old = u.slot; move(u, s.name); if (mate) move(mate, old);
+  tone(700, 0.07, 'triangle', 0.15);
+}
 addEventListener('pointerdown', e => {
-  if (!state || state.phase !== 'plan' || scene !== 'plan') return;
-  const hd = planStep !== 'buy' && e.target.closest && e.target.closest('[data-drag]'); if (hd) { sel = +hd.dataset.drag; startDrag(sel, e); return; }
-  const nd = e.target.closest && e.target.closest('[data-ndrag]'); if (nd && me().squad[+nd.dataset.ndrag].util) { nadeDrag = { i: +nd.dataset.ndrag, x: e.clientX, y: e.clientY, moved: false }; return; }
-  if (e.target === canvas && e.button === 0) {
-    if (planStep === 'map' && !aimNade) { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); panelOpen = true; startDrag(sel, e); return; } }
+  ptrDown = true; if (!state) return;
+  const pz = paused(), plan = state.phase === 'plan' && scene === 'plan'; if (!plan && scene !== 'play') return;
+  const gd = e.target.closest && e.target.closest('[data-gdrag]');
+  if (gd) { const [kind, k, i] = gd.dataset.gdrag.split(':'); gear = { kind, k: +k, i: +i, x: e.clientX, y: e.clientY, moved: false }; return; }
+  if (!plan && e.target === canvas && e.button === 0) downAt = { x: e.clientX, y: e.clientY };
+  if (!plan && !pz) return;
+  const hd = (pz || planStep !== 'buy') && e.target.closest && e.target.closest('[data-drag]'); if (hd && !(pz && !unitOf(state.paused, +hd.dataset.drag).alive)) { sel = +hd.dataset.drag; startDrag(sel, e); return; }
+  if (plan && e.target === canvas && e.button === 0) {
+    if (planStep === 'map') { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); panelOpen = true; startDrag(sel, e); return; } }
     downAt = { x: e.clientX, y: e.clientY };
   }
 });
+/** The fighter's card under the pointer that can take what is being dragged. */
+function dropCard(e) { const c = under(e), f = c && c.closest('.fcard'); return f && +f.dataset.f !== gear.i && gear.k === state.planner && !f.classList.contains('dead') ? f : null; }
+addEventListener('pointercancel', () => { ptrDown = false; gear = drag = downAt = null; $('#ghost').style.display = 'none'; controls.enabled = true; drawAim(null); });
 addEventListener('pointermove', e => {
   if (drag) moveGhost(e);
-  if (nadeDrag) { if (!nadeDrag.moved && Math.hypot(e.clientX - nadeDrag.x, e.clientY - nadeDrag.y) > 6) { nadeDrag.moved = true; controls.enabled = false; const f = me().squad[nadeDrag.i], g = $('#ghost'); g.textContent = NADE(f.util).name + ' → цель'; g.style.background = '#6b6250'; g.style.display = 'block'; }
-    if (nadeDrag.moved) { const g = $('#ghost'); g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; } }
+  if (gear) {
+    const g = $('#ghost'), p = match.players[gear.k], f = p.squad[gear.i], what = gear.kind === 'w' ? W(f.weapon) : f.util && NADE(f.util);
+    if (!gear.moved && what && Math.hypot(e.clientX - gear.x, e.clientY - gear.y) > 6 && (gear.kind === 'u' && state.phase === 'live' ? nadeOf(unitOf(gear.k, gear.i)) : state.phase === 'plan' || paused())) { gear.moved = true; aim = null; controls.enabled = false; g.innerHTML = `<span class="gthumb">${gear.kind === 'w' ? wImg(what) : ICON[f.util]}</span>${esc(what.name)}`; g.style.background = '#6b6250'; g.style.display = 'flex'; }
+    if (gear.moved) { g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; const c = dropCard(e); document.querySelectorAll('.fcard').forEach(x => x.classList.toggle('drop', x === c)); if (gear.kind === 'u' && state.phase === 'live') drawAim(floorAt(e)); }
+  } else if (aim) drawAim(floorAt(e));
 });
 addEventListener('pointerup', e => {
-  if (nadeDrag) {
-    const nd = nadeDrag; nadeDrag = null; $('#ghost').style.display = 'none'; controls.enabled = true;
-    if (nd.moved && e.target === canvas) { const h = pick(e, floorMeshes), f = me().squad[nd.i];
-      if (h) { f.utilTarget = { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z }; sel = nd.i; tone(600, 0.06, 'triangle', 0.12); events.push({ type: 'nade_target', f: nd.i }); drawPlan(); buildUI(); } }
-    if (nd.moved) { e.preventDefault(); suppressClick = true; setTimeout(() => suppressClick = false, 0); }
-    return;
+  ptrDown = false; if (!state) return;
+  if (gear) {
+    const g = gear, c = g.moved && dropCard(e), at = g.moved && g.kind === 'u' && state.phase === 'live' && floorAt(e);
+    if (g.moved && g.kind === 'u' && state.phase === 'live' && !c && !at && under(e) === canvas) toast('Сюда не бросить: выберите место на полу');
+    if (g.moved) { $('#ghost').style.display = 'none'; controls.enabled = true; suppressClick = true; setTimeout(() => suppressClick = false, 0); if (c) { if (swapGear(g.k, g.i, +c.dataset.f, g.kind)) { sel = +c.dataset.f; gunFor = -1; } } else if (at) throwAt(g.k, g.i, at); }
+    else if (g.kind === 'u' && state.phase === 'live' && nadeOf(unitOf(g.k, g.i))) { aim = aim && aim.k === g.k && aim.i === g.i ? null : { k: g.k, i: g.i }; if (aim) toast(`${match.players[g.k].squad[g.i].name}: ${TOUCH ? 'нажмите' : 'кликните'} точку на карте`); }
+    gear = null; drawAim(null); if (g.moved || state.phase === 'live') { if (state.phase === 'plan') drawPlan(); buildUI(); } return;
   }
+  if (aim && downAt && under(e) === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) { const at = floorAt(e); if (!at) toast('Сюда не бросить: выберите место на полу'); else if (throwAt(aim.k, aim.i, at)) aim = null; drawAim(null); downAt = null; buildUI(); return; }
   if (drag) {
     $('#ghost').style.display = 'none'; controls.enabled = true;
-    if (drag.zone) { const f = state.fighters[drag.i]; if (f.util && f.utilTarget) { const d0 = defaultTarget(f, f.util); if (Math.hypot(f.utilTarget.x - d0.x, f.utilTarget.z - d0.z) < 0.5) { f.zone = drag.zone.id; f.utilTarget = defaultTarget(f, f.util); } } f.zone = drag.zone.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: drag.i, zone: drag.zone.id }); }
+    if (paused()) { const u = unitOf(state.paused, drag.i); if (drag.zone) orderZone(u, drag.zone.id); if (drag.slot) orderSpot(u, drag.slot); drag = null; drawOrders(); buildUI(); return; }
+    if (drag.zone) { state.fighters[drag.i].zone = drag.zone.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: drag.i, zone: drag.zone.id }); }
     if (drag.slot) putOnSlot(drag.i, drag.slot);
     for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = 0.45; slotGfx.children.forEach(r => r.scale.setScalar(1));
     drag = null; drawPlan(); buildUI(); return;
   }
   if (downAt && e.target === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) {
-    if (aimNade) {
-      const h = pick(e, floorMeshes);
-      if (h) { aimNade.target = { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z }; const f = state.fighters[sel]; aimNade = f.nades.find(n => !n.target) || null; tone(600, 0.06, 'triangle', 0.12); drawPlan(); buildUI(); }
+    if (paused()) { const f = state.side === 'def' && pick(e, floorMeshes), s = f && slotAt(f.point), u = unitOf(state.paused, sel); if (s && u.alive) { orderSpot(u, s); drawOrders(); buildUI(); }
+    } else if (scene === 'play') { /* a tap on the map in the fight does nothing */
     } else { const h = pick(e, units.map(u => u.view.hitbox));
       if (h) { const i = units.indexOf(h.object.userData.unit); sel = i; panelOpen = true; if (planStep === 'buy') wpick = i; drawPlan(); buildUI(); }
       else if (planStep === 'map' && state.side === 'def') { const f = pick(e, floorMeshes), s = f && slotAt(f.point); if (s) { putOnSlot(sel, s); panelOpen = true; drawPlan(); buildUI(); } }
@@ -2494,9 +2689,9 @@ addEventListener('pointerup', e => {
 // ---- Scenes ----------------------------------------------------------------------------------
 /** A new round's planning: the bot plans at once, each human in turn (behind the curtain in hotseat). */
 function goPlan() {
-  scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; aimNade = null; wpick = -1; panelOpen = true; $('#overlay').hidden = true; $('#feed').innerHTML = '';
+  scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; wpick = -1; panelOpen = true; $('#overlay').hidden = true; $('#feed').innerHTML = '';
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
-  clearReview(); overlay.visible = true;
+  clearReview(); overlay.visible = spawnSheet.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
   for (const p of match.players) dealBuffs(p);
   for (const p of match.players) if (!p.human) botPlan(p);
@@ -2529,7 +2724,7 @@ function showStep() {
 }
 function goPlay() {
   const p1 = match.players[0]; state.planner = 0; state.side = p1.side; state.fighters = p1.squad;
-  panelOpen = false; wpick = -1; aimNade = null; updateFire(0); squadLook(false);
+  panelOpen = false; wpick = -1; updateFire(0); squadLook(false);
   scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); $('#feed').innerHTML = ''; musicStart();
   const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
 }
@@ -2551,9 +2746,9 @@ const scenes = {
   title: {
     enter() {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
-        <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. Заряд уже стоит на точке: <b class="atk">атака</b> должна обезвредить его за ${tune.round_time} с, <b class="def">защита</b> — не дать.</p>
+        <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
         <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
-        <p>На бойца три решения: <b>место</b> (перетащить на карту), <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>граната</b> (перетащить на цель). Общий банк и закуп в один клик. В бою — один колл капитана.</p>
+        <p>На бойца три решения: <b>место</b>, <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>снаряжение</b>. Гранаты в бою бросаете вы: перетащите гранату бойца на карту. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
@@ -2586,14 +2781,17 @@ const scenes = {
   },
   play: {
     update(dt) {
-      if (pressed('KeyP') || pressed('Escape')) simSpeed = simSpeed ? 0 : 1;
+      if (pressed('Escape') && aim) { aim = null; drawAim(null); buildUI(); } else if (pressed('KeyP') || pressed('Escape')) togglePause(paused() ? state.paused : 0);
+      if (pressed('KeyO') && match.mode === 'hotseat') togglePause(paused() ? state.paused : 1);
+      if (paused()) { const k = state.paused; state.pauseLeft[k] -= dt; const el = $('#pz'); if (el) el.textContent = pauseText(); if (state.pauseLeft[k] <= 0) { state.pauseLeft[k] = 0; resume(); toast('Пауза на этот раунд закончилась'); } }
       if (pressed('KeyX')) simSpeed = simSpeed === 2 ? 1 : 2;
       DIGITS.forEach((c, i) => { if (pressed(c)) { follow = true; followIdx = i; } }); if (pressed('Digit0')) { follow = true; followIdx = -1; }
-      for (let k = 0; k < simSpeed && scene === 'play'; k++) simStep(dt);
+      for (let k = 0; k < simSpeed && scene === 'play' && !paused(); k++) simStep(dt);
       if (scene !== 'play') return;
-      const sd = dt * simSpeed; syncUnits(sd); drawFx(sd); followCam(dt);
-      uiTimer -= dt; if (uiTimer <= 0) { uiTimer = 0.2; buildUI(); }
-      const left = Math.max(0, tune.round_time - state.t); const tm = $('#timer'); tm.textContent = '⏱ ' + left.toFixed(1); tm.className = left < 10 ? 'hot' : '';
+      const sd = paused() ? 0 : dt * simSpeed; syncUnits(sd); drawFx(sd); followCam(dt);
+      uiTimer -= dt; if (uiTimer <= 0 && !ptrDown) { uiTimer = 0.2; buildUI(); } // never under a finger: a button must live from press to release
+      const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = tune.plant_at - state.t;
+      tm.innerHTML = bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>закладывают' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`; tm.className = bomb.planted && left < 10 ? 'hot' : '';
     },
     draw() {},
   },

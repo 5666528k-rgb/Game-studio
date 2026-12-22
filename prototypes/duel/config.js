@@ -11,7 +11,11 @@ window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.4, min: 0, max: 1, step: 0.05 },
   // ---- Round ----
-  round_time: { value: 60, min: 20, max: 90, step: 1 },        // s: bomb timer when the round starts (bomb already planted)
+  plant_at: { value: 20, min: 0, max: 60, step: 1 },           // s: a defender starts to plant the bomb at this second of the round (the person's rule, 2026-12-22)
+  plant_time: { value: 2, min: 0.5, max: 10, step: 0.5 },      // s to plant it
+  bomb_time: { value: 40, min: 10, max: 90, step: 1 },         // s from the plant to the blast: 20 + 2 + 40 keeps the round at about the 60 s the person asked for
+  round_time: { value: 60, min: 20, max: 120, step: 1 },       // s: not planted by then, the attack wins the round
+  pause_time: { value: 10, min: 0, max: 60, step: 1 },         // s of tactical pause per side and round, in as many pieces as it likes
   // ---- Match (ТЗ 2026-12-21: MR6, first to 7, sides swap after 6 rounds) ----
   wins_needed: { value: 7, min: 1, max: 16, step: 1 },
   half_rounds: { value: 6, min: 1, max: 15, step: 1 },        // rounds before the sides swap
@@ -134,6 +138,7 @@ window.CONFIG = {
 // Weapons: four tiers (ТЗ 5.5), every name our own. dmg: per bullet (per pellet for shotguns).
 // pen: share of damage kept against armour. rpm: rounds per minute. rm: range modifier per 12.7 m.
 // speed: move speed (250 = with a knife). acc: chance a stationary shot hits at close range.
+// side: only this side may buy it (the person's rule, 2026-12-22); a card can still give it to anyone.
 // range: m where that chance falls to almost nothing. kill: $ into the bank for a kill with it.
 window.ARMORY = {
   tiers: [['pistol', 'Пистолеты'], ['smg', 'ПП и дробовики'], ['rifle', 'Винтовки'], ['sniper', 'Снайперская']],
@@ -142,8 +147,8 @@ window.ARMORY = {
     { id: 'p_heavy', name: 'M1911', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
     { id: 'smg', name: 'PP-91', cls: 'smg', price: 1200, dmg: 28, pen: 0.6, rpm: 820, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 600 },
     { id: 'shotgun', name: 'KS-23', cls: 'smg', price: 1100, dmg: 26, pen: 0.5, rpm: 68, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 900 },
-    { id: 'rifle_a', name: 'AK-47', cls: 'rifle', price: 2700, dmg: 36, pen: 0.775, rpm: 600, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
-    { id: 'rifle_b', name: 'M4A1', cls: 'rifle', price: 3000, dmg: 34, pen: 0.7, rpm: 640, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
+    { id: 'rifle_a', name: 'AK-47', cls: 'rifle', side: 'def', price: 2700, dmg: 36, pen: 0.775, rpm: 600, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
+    { id: 'rifle_b', name: 'M4A1', cls: 'rifle', side: 'atk', price: 3000, dmg: 34, pen: 0.7, rpm: 640, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
     { id: 'sniper', name: 'M24', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100, card: true }, // card: not sold, only its buff card gives it (the person's rule)
   ],
   // how a weapon sits in the hands: length in metres (a little over life size, to read from above), the grip under the
@@ -159,8 +164,7 @@ window.ARMORY = {
   },
   armor: [ // index = armour level on a fighter
     { id: 'none', name: 'Без брони', price: 0 },
-    { id: 'vest', name: 'Бронежилет', price: 650 },
-    { id: 'helmet', name: 'Броня + шлем', price: 1000 },
+    { id: 'helmet', name: 'Броня со шлемом', price: 1000 }, // one kind only (the person's rule, 2026-12-22); CS2 sells the vest with a helmet for the same $1000
   ],
   grenades: [ // one slot per fighter (ТЗ 5.6)
     { id: 'flash', name: 'Флеш', price: 200, rangeKey: 'flash_range_cells' },
