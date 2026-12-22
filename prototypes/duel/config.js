@@ -130,6 +130,17 @@ window.ARMORY = {
     { id: 'rifle_b', name: 'M4A1', cls: 'rifle', price: 3000, dmg: 34, pen: 0.7, rpm: 640, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
     { id: 'sniper', name: 'M24', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100 },
   ],
+  // how a weapon sits in the hands: length in metres (a little over life size, to read from above), the grip under the
+  // slide and the forend for the left hand, both in the model's own units (x along the barrel from the centre, y up)
+  hold: {
+    p_std: { len: 0.32, grip: [-0.33, 0.31] },
+    p_heavy: { len: 0.34, grip: [-0.37, 0.26] },
+    smg: { len: 0.46, grip: [-0.34, 0.19], fore: [0.3, -0.15] },
+    shotgun: { len: 1.1, grip: [-0.33, 0.09], fore: [0.2, -0.02] },
+    rifle_a: { len: 0.98, grip: [-0.24, 0.04], fore: [0.22, 0.05] },
+    rifle_b: { len: 0.94, grip: [-0.28, -0.05], fore: [0.22, 0.04] },
+    sniper: { len: 1.25, grip: [-0.52, -0.1], fore: [-0.05, -0.1] },
+  },
   armor: [ // index = armour level on a fighter
     { id: 'none', name: 'Без брони', price: 0 },
     { id: 'vest', name: 'Бронежилет', price: 650 },

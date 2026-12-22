@@ -339,6 +339,32 @@ header{border:none;border-radius:4px;background:linear-gradient(to bottom,rgba(2
 header h1{color:#4a2508;text-shadow:0 1px 0 rgba(255,240,215,.6)}header #timer{color:#2b1b0b;text-shadow:0 1px 0 rgba(255,240,215,.6)}
 .ava,.foes .foe{border-top:0;border-right:0;border-bottom:0;border-radius:5px;color:#fff1da;background:linear-gradient(rgba(22,13,6,.6),rgba(18,10,4,.74)),var(--wood) 0 0/190px;box-shadow:inset 0 3px 8px rgba(0,0,0,.6),0 1px 0 rgba(255,240,210,.45)}
 .ava .wp{color:#e8d2ae}
+/* phone held upright: the dock in two rows (presets and the next step, then the squad), all five in sight when buying */
+@media (orientation:portrait){
+body.m #topbar{left:8px;right:8px;transform:none;max-width:none;white-space:nowrap}
+body.m #topbar .stepname{font-size:15px}
+body.m.planning #radar{top:calc(max(8px,env(safe-area-inset-top)) + 84px)}
+body.m #dock{display:grid;grid-template-columns:1fr auto;gap:8px}
+body.m #dock .presets{flex-direction:row;align-items:center;justify-content:flex-start;padding:0;gap:6px}
+body.m #dock .presets button{min-height:40px;padding:0 10px;font-size:14px}
+body.m #dock .cards{grid-column:1/-1;grid-row:2;order:3}
+body.m #dock>.go{min-height:44px;padding:0 16px;white-space:nowrap}
+body.m #dock .gocol{flex-direction:row}body.m #dock .gocol .go{min-height:40px}body.m #dock .gocol>button:first-child{min-height:40px;white-space:nowrap}
+body.m.buying #dock .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+body.m .fcard.buy{width:auto}
+body.m .fcard.buy .fh{flex-wrap:wrap;gap:0 4px;font-size:12px;min-height:34px;align-content:flex-start}
+body.m .fcard.buy .fh .dot{display:none}body.m .fcard.buy .fh .cost{margin:0;font-size:11px;flex-basis:100%}
+body.m .fcard.buy .gear{grid-template-columns:1fr 1fr}
+body.m .fcard.buy .gear .wbtn{grid-column:1/-1;min-height:56px}body.m .fcard.buy .gear .abtn,body.m .fcard.buy .gear .ubtn{min-height:40px}
+body.m #wpop{top:calc(max(8px,env(safe-area-inset-top)) + 78px);max-height:calc(100dvh - 330px)}
+body.m.planning:not(.buying) #dock .presets{display:none}body.m #dock .gocol{grid-column:1/-1}
+body.m #wpop .item{grid-template-columns:1fr auto;padding:6px 8px}
+body.m #wpop .item .gthumb{grid-column:1/-1;width:100%;height:38px}
+body.m #wpop .item>span:nth-child(2){font-size:15px}
+}
+body.m .fcard .fh b{white-space:nowrap}body.m .fcard .fh .cost{white-space:nowrap;font-size:11px}
+@media (orientation:portrait){body.m.planning #mid{padding-bottom:0;margin:78px 0 200px}}
+@media (orientation:portrait){body.m.buying #radar{display:none}body.m:not(.planning) #timer{position:fixed;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 46px);padding:5px 10px;border-radius:4px;background:linear-gradient(rgba(255,244,222,.12),rgba(40,24,10,.35)),var(--stone) 0 0/230px;box-shadow:0 3px 10px rgba(0,0,0,.4)}}
 </style>
 </head>
 <body>
@@ -721,7 +747,8 @@ function makeModel(side) {
   const wrap = new THREE.Group(), body = new THREE.Group(); body.add(o); wrap.add(body);
   const mixer = new THREE.AnimationMixer(o), actions = {};
   for (const clip of g.animations) actions[clip.name] = mixer.clipAction(clip);
-  return { wrap, body, mixer, actions, cur: null, curName: '' };
+  const B = n => o.getObjectByName(n), v = { side, wrap, body, mixer, actions, cur: null, curName: '', bones: { hand: B('RightHand'), arm: B('LeftArm'), elbow: B('LeftForeArm'), left: B('LeftHand') } };
+  armHold(v); return v;
 }
 function prepModel(g) {
   g.scene.updateMatrixWorld(true);
@@ -1030,7 +1057,7 @@ const plantPts = [];
 const startPts = side => side === 'atk' ? spawnPts : plantPts;
 function makeUnitView(u) {
   const m = makeModel(u.side === 'atk' ? 'attack' : 'defense');
-  u.view = m; scene3.add(m.wrap);
+  u.view = m; scene3.add(m.wrap); m.gunOf = () => u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
   const ring = ringMesh(0.55, u.color, 0.14, 0.95); ring.position.y = 0.05; m.wrap.add(ring); m.ring = ring;
   const lab = document.createElement('canvas'); lab.width = 256; lab.height = 72;
   const tex = new THREE.CanvasTexture(lab); tex.colorSpace = THREE.SRGBColorSpace;
@@ -1748,15 +1775,58 @@ function worldSkin(root) {
       document.documentElement.style.setProperty(v, `url(${c.toDataURL('image/jpeg', 0.85)})`); done[v] = 1; } catch (e) { /* stays on the plain colours */ } } });
 }
 // ---- 3D weapons: one textured model per weapon id (Meshy, 2026-12-22), from assets/guns.glb.js ----
-const gunModels = {};
-/** Load the weapon models: centred on the origin, muzzle toward +x. A model that fails to load leaves its drawn icon. */
+const gunModels = {}, gunHeld = {}; // the shop's model and the light one for the hands (same textures)
+/** Centre a loaded weapon on the origin with the muzzle toward +x. */
+function centreGun(o) {
+  const box = new THREE.Box3().setFromObject(o); o.position.sub(box.getCenter(new THREE.Vector3()));
+  const turn = new THREE.Group(), g = new THREE.Group(); turn.add(o); turn.rotation.y = Math.PI; g.add(turn); g.userData.size = box.getSize(new THREE.Vector3()); return g;
+}
+/** Load the weapon models. One that fails to load leaves its drawn icon and the old gun in the hands. */
 async function loadGuns(tick) {
+  const get = async key => { const o = (await loader.parseAsync(b64buf(window.GLB[key]), '')).scene; delete window.GLB[key]; return o; };
   for (const w of ARMORY.weapons) {
-    const key = 'gun_' + w.id; if (!window.GLB[key]) continue; tick();
-    try { const o = (await loader.parseAsync(b64buf(window.GLB[key]), '')).scene, box = new THREE.Box3().setFromObject(o); o.position.sub(box.getCenter(new THREE.Vector3()));
-      const turn = new THREE.Group(), g = new THREE.Group(); turn.add(o); turn.rotation.y = Math.PI; g.add(turn); g.userData.size = box.getSize(new THREE.Vector3()); gunModels[w.id] = g; } catch (e) { console.warn('weapon model', w.id, e); }
-    delete window.GLB[key];
+    if (!window.GLB['gun_' + w.id]) continue; tick();
+    try { const o = await get('gun_' + w.id); let mat = null; o.traverse(m => { if (m.isMesh) mat = m.material; }); gunModels[w.id] = centreGun(o);
+      const l = await get('gunlod_' + w.id); l.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = true; } }); gunHeld[w.id] = centreGun(l); } catch (e) { console.warn('weapon model', w.id, e); }
   }
+}
+const _v = Array.from({ length: 8 }, () => new THREE.Vector3()), _q = Array.from({ length: 5 }, () => new THREE.Quaternion());
+/** Where the fighter's hand holds a gun: a frame at the grip (x along the barrel, y up) in the right hand's space, read from the aimed idle pose. */
+function gripFrame(side) {
+  const m = makeModel(side), hand = m.wrap.getObjectByName('RightHand'); play(m, 'idle', 0); m.mixer.update(0); m.wrap.updateMatrixWorld(true);
+  const p = hand.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.04, 0.1));
+  const f = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)).setPosition(p);
+  models[side].grip = hand.matrixWorld.clone().invert().multiply(f);
+}
+/** Put a weapon into the right hand, replacing the one held before. */
+function holdGun(v, id) {
+  if (v.gunId === id) return; const side = v.side, h = ARMORY.hold[id]; v.gunId = id;
+  if (v.gun) { v.gun.removeFromParent(); v.gun = null; }
+  const ok = gunHeld[id] && h && models[side].grip; v.wrap.traverse(n => { if (n.name === 'SMG') n.visible = !ok; }); if (!ok) return;
+  const g = new THREE.Group(), k = h.len / gunHeld[id].userData.size.x, c = gunHeld[id].clone(); c.position.set(-h.grip[0], -h.grip[1], 0); g.add(c); g.applyMatrix4(models[side].grip.clone().multiply(new THREE.Matrix4().makeScale(k, k, k)));
+  if (h.fore) { v.fore = new THREE.Object3D(); v.fore.position.set(h.fore[0] - h.grip[0], h.fore[1] - h.grip[1], 0); g.add(v.fore); } else v.fore = null;
+  v.bones.hand.add(g); v.gun = g;
+}
+/** Bend the left arm so its hand reaches the forend of a long gun (two-bone IK, after the clip has posed the body). */
+function reachFore(v) {
+  const { arm, elbow, left } = v.bones; v.wrap.updateMatrixWorld(true);
+  const [a, b, c, t, ab, ac, at, ax] = _v, [qa, qb, qc, r0, r1] = _q, ang = (x, y) => Math.acos(THREE.MathUtils.clamp(x.dot(y), -1, 1));
+  arm.getWorldPosition(a); elbow.getWorldPosition(b); left.getWorldPosition(c); v.fore.getWorldPosition(t); arm.getWorldQuaternion(qa); elbow.getWorldQuaternion(qb); left.getWorldQuaternion(qc);
+  const lab = a.distanceTo(b), lcb = b.distanceTo(c), lat = THREE.MathUtils.clamp(a.distanceTo(t), 0.05, (lab + lcb) * 0.995);
+  ab.subVectors(b, a).normalize(); ac.subVectors(c, a).normalize(); at.subVectors(t, a).normalize();
+  const a0 = ang(ac, ab), b0 = Math.PI - ang(ab, c.clone().sub(b).normalize()), t0 = ang(ac, at);
+  const law = (p, q, r) => Math.acos(THREE.MathUtils.clamp((p * p + q * q - r * r) / (2 * p * q), -1, 1)), a1 = law(lab, lat, lcb), b1 = law(lab, lcb, lat);
+  ax.crossVectors(ac, ab); if (ax.lengthSq() < 1e-8) return; ax.normalize();
+  const swing = ac.clone().cross(at); qa.invert(); qb.invert();
+  r0.setFromAxisAngle(ax.clone().applyQuaternion(qa), a1 - a0); r1.setFromAxisAngle(ax.applyQuaternion(qb), b1 - b0);
+  if (swing.lengthSq() > 1e-10) { _q[1].setFromAxisAngle(swing.normalize().applyQuaternion(qa), t0); r0.premultiply(_q[1]); }
+  arm.quaternion.multiply(r0); elbow.quaternion.multiply(r1); arm.updateMatrixWorld(true);
+  elbow.getWorldQuaternion(qb); left.quaternion.copy(qb.invert().multiply(qc));
+}
+/** Keep the left hand on the gun: every animation step poses the body first, then the arm is bent. */
+function armHold(v) {
+  const step = v.mixer.update.bind(v.mixer), B = v.bones, L = [B.arm, B.elbow, B.left], raw = L.map(b => b.quaternion.clone()); let bent = false;
+  v.mixer.update = dt => { if (bent) L.forEach((b, i) => b.quaternion.copy(raw[i])); step(dt); if (v.gunOf) holdGun(v, v.gunOf()); bent = !!v.fore; if (bent) { L.forEach((b, i) => raw[i].copy(b.quaternion)); reachFore(v); } return v.mixer; };
 }
 /** A small lit room for the gun metal to reflect. */
 function gunRoom(r) {
@@ -1908,7 +1978,7 @@ glowMat.onBeforeCompile = sh => { sh.uniforms.glowW = { value: 0 }; glowMat.user
 function addGlow(u) {
   if (u.view.glow) return u.view.glow;
   const k = models[u.side === 'atk' ? 'attack' : 'defense'].k, list = [];
-  u.view.body.traverse(n => { if (!n.isSkinnedMesh) return; const g = new THREE.SkinnedMesh(n.geometry, glowMat); g.bind(n.skeleton, n.bindMatrix); g.position.copy(n.position); g.quaternion.copy(n.quaternion); g.scale.copy(n.scale); g.frustumCulled = false; g.renderOrder = 4; list.push([n.parent, g]); });
+  u.view.body.traverse(n => { if (!n.isSkinnedMesh || !n.visible) return; const g = new THREE.SkinnedMesh(n.geometry, glowMat); g.bind(n.skeleton, n.bindMatrix); g.position.copy(n.position); g.quaternion.copy(n.quaternion); g.scale.copy(n.scale); g.frustumCulled = false; g.renderOrder = 4; list.push([n.parent, g]); });
   for (const [p, g] of list) p.add(g);
   glowMat.userData.w = 0.035 / k; u.view.glow = list.map(l => l[1]); return u.view.glow;
 }
@@ -2394,7 +2464,7 @@ async function boot() {
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
-  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); if (!CHEAP) makePortraits(); worldSkin(mapRoot); makeGunThumbs();
+  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); gripFrame('attack'); gripFrame('defense'); if (!CHEAP) makePortraits(); worldSkin(mapRoot); makeGunThumbs();
   slots = NAV.slots.map(([name, x, y, z, label, code, def]) => ({ name, x, y, z, label: label || name, code: code || '', def: !!def }));
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
