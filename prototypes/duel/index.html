@@ -802,7 +802,7 @@ function slotPath(from, s) {
 
 // ---- 3D -------------------------------------------------------------------------------
 const view = $('#view');
-const renderer = new THREE.WebGLRenderer({ antialias: !CHEAP });
+const renderer = new THREE.WebGLRenderer({ antialias: !CHEAP, stencil: true });
 renderer.setPixelRatio(CHEAP ? 0.5 : Math.min(devicePixelRatio, TOUCH ? 1.5 : 2)); // a phone draws at 1.5x: sharp enough, and keeps it smooth
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -892,18 +892,25 @@ function play(m, name, fade = 0.2, speed = 1) {
 // Map overlays: zones, routes, markers.
 const overlay = new THREE.Group(); scene3.add(overlay);
 let spotGeo = null;
-const spotMat = new THREE.MeshBasicMaterial({ color: 0xc8220a, transparent: true, opacity: 0.7, depthTest: false });
-/** One light still figure of a crouching defender for all the hiding places: the skinned model posed once, its vertices merged on a 5 cm grid. */
+const spotMat = new THREE.MeshBasicMaterial({ color: 0xa8a8a8, transparent: true, opacity: 0.6, depthTest: false,
+  stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }); // the stencil paints every pixel once: an even see-through grey
+/** One light still figure of a standing defender for all the hiding places: the skinned model posed once, its vertices merged on a 5 cm grid. */
 function buildSpotFigure() {
-  const m = makeModel('defense'); play(m, 'crouch_idle', 0); m.mixer.update(0.3); m.wrap.updateMatrixWorld(true);
+  const m = makeModel('defense'); play(m, 'idle', 0); m.mixer.update(0.3); m.wrap.updateMatrixWorld(true);
   const pos = [], idx = [], at = new Map(), v = new THREE.Vector3(), C = 0.05;
   m.wrap.traverse(o => { if (!o.isSkinnedMesh) return; o.skeleton.update(); const g = o.geometry, n = g.attributes.position.count, id = new Int32Array(n);
     for (let i = 0; i < n; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const k = Math.round(v.x / C) + ',' + Math.round(v.y / C) + ',' + Math.round(v.z / C); if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(v.x, v.y, v.z); } id[i] = at.get(k); }
     const ix = g.index; for (let i = 0; i < (ix ? ix.count : n); i += 3) { const [a, b, c] = [0, 1, 2].map(q => id[ix ? ix.getX(i + q) : i + q]); if (a !== b && b !== c && a !== c) idx.push(a, b, c); } });
   spotGeo = new THREE.BufferGeometry(); spotGeo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); spotGeo.setIndex(idx);
 }
-/** From high above the figures are drawn larger than life, so they read on the whole map. */
-function sizeSpots() { const k = Math.max(1, Math.min(2, cam.position.y / 55)); for (const g of slotGfx.children) { g.children[0].scale.setScalar(0.6 + k * 0.35); g.children[1].scale.setScalar(k); } }
+const _u = new THREE.Vector3(), _f = new THREE.Vector3(), _r = new THREE.Vector3(), _m = new THREE.Matrix4();
+/** From high above the figures are larger than life and lean back to the camera, so they still read as standing men; low down they stand upright. */
+function sizeSpots() {
+  const k = Math.max(1, Math.min(2.4, cam.position.y / 50)); cam.updateMatrixWorld(); cam.getWorldDirection(_f).negate();
+  const t = THREE.MathUtils.smoothstep(_f.y, 0.6, 0.95); _u.setFromMatrixColumn(cam.matrixWorld, 1).multiplyScalar(t); _u.y += 1 - t; _u.normalize();
+  _r.crossVectors(_u, _f).normalize(); _f.crossVectors(_r, _u); _m.makeBasis(_r, _u, _f);
+  for (const g of slotGfx.children) { const [fig, q] = g.children; fig.quaternion.setFromRotationMatrix(_m); fig.scale.setScalar(k); fig.position.copy(_u).multiplyScalar(-0.9 * k * t); q.position.copy(fig.position).addScaledVector(_u, 2.35 * k); q.scale.set(4.4 * k, 1.1 * k, 1); }
+}
 /** A figure gives way to the player's own fighter who stands there. */
 function drawSpots() { slotGfx.children.forEach((g, k) => { const s = slots[k]; g.visible = state.side !== 'def' || !(state.phase === 'plan' ? state.fighters.some(f => f.slot === s.name) : units.some(u => u.alive && u.side === 'def' && u.slot === s.name && Math.hypot(u.x - s.x, u.z - s.z) < 1.5)); }); }
 const zoneMeshes = {}, slotGfx = new THREE.Group(); overlay.add(slotGfx);
@@ -938,10 +945,9 @@ function buildZones() {
     plantCells = cells.map(c => ({ x: c[0], y: c[1] - 0.05, z: c[2] }));
     scene3.add(sheet(cells, pl.color, 0.5));
     const g = areaCentre(pl.area), lab = textSprite(pl.name.toUpperCase(), '#ff6b5e', 80); lab.position.set(g.x, 4.6, g.z - 3); lab.scale.set(8, 2, 1); scene3.add(lab); plantLab = lab; }
-  // the defence's hiding places: see-through crouching figures, shown to both sides while they plan (the person's rule, 2026-12-22)
+  // the defence's hiding places: see-through grey standing figures with a faint red question mark above, shown to both sides while they plan (the person's rule, 2026-12-22)
   for (const s of slots) { const g = new THREE.Group(); g.position.set(s.x, s.y, s.z);
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(1.25, 28), new THREE.MeshBasicMaterial({ color: 0xffe0b0, transparent: true, opacity: 0.55, depthWrite: false, depthTest: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.08; disc.renderOrder = 4; g.add(disc);
-    const m = new THREE.Mesh(spotGeo, spotMat); m.rotation.y = Math.atan2(s.x - 38, s.z - 18); m.renderOrder = 5; g.add(m); slotGfx.add(g); }
+    const m = new THREE.Mesh(spotGeo, spotMat), q = textSprite('?', '#ff3b2f', 120, 'rgba(0,0,0,0)'); q.material.opacity = 0.5; m.renderOrder = 5; g.add(m, q); slotGfx.add(g); }
   // the attackers' spawn
   const sp = MAPDATA.spawn, cells = [];
   for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
