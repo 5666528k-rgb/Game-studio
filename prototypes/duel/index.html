@@ -2129,7 +2129,7 @@ document.addEventListener('click', e => {
   else if ('timeout' in d) { if (!p.timeout) { p.timeout = true; state.planLeft += tune.timeout_bonus; toast(`ТАЙМ-АУТ: ${p.name}, +${tune.timeout_bonus} с`); events.push({ type: 'timeout', k: p.k }); } }
   else if (d.step) { planStep = d.step; aimNade = null; showStep(); return; }
   else if ('ready' in d) return ready();
-  else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i && planStep !== 'buy' ? -1 : i; sel = i; }
+  else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i ? -1 : i; sel = i; }
   else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); setGear(p, p.squad[+i], 'weapon', id); gunShow = p.squad[+i].weapon; wpick = planStep === 'buy' ? +i : -1; }
   else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; for (let k = 1; k <= 3; k++) if (setGear(p, f, 'armor', (f.armor + k) % 3)) break; }
   else if (d.util !== undefined) { const f = p.squad[+d.util]; sel = f.i; let k = UTILS.indexOf(f.util); for (let n = 0; n < 4; n++) { k = (k + 1) % 4; if (setGear(p, f, 'util', UTILS[k])) break; } }
