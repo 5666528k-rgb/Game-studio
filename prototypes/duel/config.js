@@ -122,13 +122,13 @@ window.CONFIG = {
 window.ARMORY = {
   tiers: [['pistol', 'Пистолеты'], ['smg', 'ПП и дробовики'], ['rifle', 'Винтовки'], ['sniper', 'Снайперская']],
   weapons: [
-    { id: 'p_std', name: 'Шершень', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 300, starter: true },
-    { id: 'p_heavy', name: 'Кондор', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
-    { id: 'smg', name: 'Оса-9', cls: 'smg', price: 1200, dmg: 28, pen: 0.6, rpm: 820, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 600 },
-    { id: 'shotgun', name: 'Бульдог', cls: 'smg', price: 1100, dmg: 26, pen: 0.5, rpm: 68, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 900 },
-    { id: 'rifle_a', name: 'Вихрь', cls: 'rifle', price: 2700, dmg: 36, pen: 0.775, rpm: 600, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
-    { id: 'rifle_b', name: 'Сирин', cls: 'rifle', price: 3000, dmg: 34, pen: 0.7, rpm: 640, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
-    { id: 'sniper', name: 'Беркут', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100 },
+    { id: 'p_std', name: 'M9', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 300, starter: true },
+    { id: 'p_heavy', name: 'M1911', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
+    { id: 'smg', name: 'PP-91', cls: 'smg', price: 1200, dmg: 28, pen: 0.6, rpm: 820, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 600 },
+    { id: 'shotgun', name: 'KS-23', cls: 'smg', price: 1100, dmg: 26, pen: 0.5, rpm: 68, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 900 },
+    { id: 'rifle_a', name: 'AK-47', cls: 'rifle', price: 2700, dmg: 36, pen: 0.775, rpm: 600, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
+    { id: 'rifle_b', name: 'M4A1', cls: 'rifle', price: 3000, dmg: 34, pen: 0.7, rpm: 640, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
+    { id: 'sniper', name: 'M24', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100 },
   ],
   armor: [ // index = armour level on a fighter
     { id: 'none', name: 'Без брони', price: 0 },

@@ -40,3 +40,9 @@
   model: claude-opus-5-5
   date: 2026-12-16
   ships: true
+- path: assets/guns.glb.js
+  origin: ai
+  tool: "Meshy text-to-3d preview + refine (7 weapons, 210 credits), simplified and 1024 webp via gltf-transform 4.5.1; originals and task ids in the project files, art/weapons"
+  model: meshy
+  date: 2026-12-22
+  ships: true
