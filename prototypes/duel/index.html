@@ -2633,6 +2633,7 @@ async function boot() {
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
   $('#load').remove();
+  for (const b of BUFFS) new Image().src = cardArt(b.id); // ready before the first cards turn over
   const want = params.get('scene') || 'title';
   if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else setScene(scenes[want] ? want : 'title');
   last = clock.now();
