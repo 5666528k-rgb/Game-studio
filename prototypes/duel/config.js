@@ -97,6 +97,8 @@ window.CONFIG = {
   change_range: { value: 30, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
   t_nade_trigger: { value: 12, min: 2, max: 20, step: 1 },      // m: a defender throws when an attacker is this close to the target
   // ---- Smoke, fire and falling back (the person's rules, 2026-12-23) ----
+  plan_light: { value: 5, min: 0, max: 30, step: 1 },           // m around each own fighter the fog of war leaves lit while the round is planned
+  full_keep: { value: 8000, min: 0, max: 20000, step: 500 },     // $ the squad's bank keeps when the full buy adds more grenades past the first one each
   smoke_depth: { value: 3, min: 0, max: 9, step: 0.5 },        // m of smoke a fighter standing in it sees through; past that, and across a cloud, nothing
   smoke_hit: { value: 0.6, min: 0.1, max: 1, step: 0.05 },     // x hit chance for a shooter who stands in smoke
   smoke_react: { value: 0.1, min: 0, max: 0.5, step: 0.01 },   // s slower to react while in smoke; first-look bonuses are lost too
@@ -174,10 +176,10 @@ window.ARMORY = {
     { id: 'none', name: 'Без брони', price: 0 },
     { id: 'helmet', name: 'Броня со шлемом', price: 1000 }, // one kind only (the person's rule, 2026-12-22); CS2 sells the vest with a helmet for the same $1000
   ],
-  grenades: [ // one slot per fighter (ТЗ 5.6)
+  grenades: [ // a slot of its own for every kind on each fighter (the person's rule, 2026-12-23); CS2 prices, where the attackers' fire grenade costs $500 since May 2024
     { id: 'flash', name: 'Флеш', price: 200, rangeKey: 'flash_range_cells' },
     { id: 'smoke', name: 'Дым', price: 300, rangeKey: 'smoke_range_cells' },
-    { id: 'molotov', name: 'Молотов', price: 400, fire: true, rangeKey: 'fire_range_cells' },
+    { id: 'molotov', name: 'Молотов', price: 400, by: { atk: { name: 'Зажигательная', price: 500 } }, fire: true, rangeKey: 'fire_range_cells' },
   ],
 };
 
