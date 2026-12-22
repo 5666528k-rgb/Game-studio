@@ -726,15 +726,27 @@ function zoneAt(x, z, y) {
 }
 /** Path from a point through a zone's route to the bomb. */
 function routePath(from, zone) {
-  const pts = [from]; let cur = snap(from.x, from.z, from.y), knifeLen = 0;
-  { const c = areaCentre(zone.areas[0]), nz = snap(c.x, c.z, 0); const seg = astar(cur, nz); if (seg) { pts.push(...seg.slice(1)); cur = nz; knifeLen = pathLen(smooth(pts.slice())); } }
+  const pts = [from]; let cur = snap(from.x, from.z, from.y);
+  { const c = areaCentre(zone.areas[0]), nz = snap(c.x, c.z, 0); const seg = astar(cur, nz); if (seg) { pts.push(...seg.slice(1)); cur = nz; } }
   for (const [cell, lvl] of zone.route) {
     const c = cellPos(cell), nx = snap(c.x, c.z, LVLY(lvl));
     const seg = astar(cur, nx); if (!seg) continue;
     pts.push(...seg.slice(1)); cur = nx;
   }
   const bseg = astar(cur, bomb.node); if (bseg) pts.push(...bseg.slice(1));
-  const out = smooth(pts); out.knifeLen = knifeLen; return out; // knife out until the zone, then the gun
+  const out = smooth(pts); out.knifeLen = out.runLen = lenTo(out, zone.runTo); // everyone runs this far with the knife out, whatever his stance (the person's rule)
+  return out;
+}
+/** Metres along a path to its point nearest to [x, z]. */
+function lenTo(path, [x, z]) {
+  let best = 1e9, at = 0, L = 0;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (!d) continue;
+    const k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (d * d))), far = Math.hypot(a.x + dx * k - x, a.z + dz * k - z);
+    if (far < best) { best = far; at = L + d * k; }
+    L += d;
+  }
+  return at;
 }
 /** Path from a point to a defender's spot; the whole of it is run with the knife. */
 function slotPath(from, s) {
@@ -965,10 +977,10 @@ const SIDE_NAME = { atk: 'Атака', def: 'Защита' };
 /** The three stances (ТЗ 5.2): [id, name, short, what it does in attack, what it does in defence]. */
 const STANCES = [
   ['assault', 'Штурм', 'Штурм', 'Бегом, первым на размен, сразу к заряду.', 'Первым выглядывает и стреляет первым, стоя.'],
-  ['control', 'Контроль', 'Контр.', 'Шагом, проверяет укрытия: первый выстрел за ним.', 'Сидит в укрытии до конца, бонус первого выстрела.'],
+  ['control', 'Контроль', 'Контр.', 'Бежит до зоны, дальше шагом. Проверяет укрытия: первый выстрел за ним.', 'Сидит в укрытии до конца, бонус первого выстрела.'],
   ['support', 'Поддержка', 'Подд.', 'Идёт за ведущим, проверяет углы, мгновенно меняет погибшего.', 'После убийства перебегает, мгновенно меняет погибшего.'],
 ];
-const TEMPOS = [['blitz', 'Блиц', 'Раш с первой секунды'], ['default', 'Дефолт', 'Пауза на старте, потом выход'], ['slow', 'Затяжка', 'Долгая пауза, все идут шагом и тихо']];
+const TEMPOS = [['blitz', 'Блиц', 'Раш с первой секунды'], ['default', 'Дефолт', 'Пауза на старте, потом выход'], ['slow', 'Затяжка', 'Долгая пауза, бег до зоны, дальше все тихо шагом']];
 const RULES = [['hold', 'Держать зоны', 'Никто не бросает позицию'], ['rotate', 'Перетяжка по шуму', 'Свободные бегут на первый шум'], ['retake', 'На ретейк', 'Все стягиваются к заряду, когда атака на точке']];
 const CALLS = {
   atk: [['push', 'Дожать', 'Все бегут к заряду и обезвреживают'], ['save', 'Сейв', 'Все отходят назад и сохраняют оружие'], ['switch', 'Разворот', 'Появится вместе со второй точкой карты']],
@@ -1152,11 +1164,11 @@ function defaultTarget(f, type) {
 function legacy(f, p) {
   const w = W(f.weapon), st = f.stance;
   const o = { primary: w.cls === 'pistol' ? null : f.weapon, pistol: w.cls === 'pistol' ? f.weapon : STARTER, armor: f.armor ? 100 : 0, helmet: f.armor === 2,
-    nades: f.util ? [{ type: f.util, target: f.utilTarget }] : [], quiet: false, wait: 0, ...buffMods(p, f) };
+    nades: f.util ? [{ type: f.util, target: f.utilTarget }] : [], wait: 0, ...buffMods(p, f) };
   if (f.side === 'atk') {
     Object.assign(o, st === 'assault' ? { move: 'run', check: false, task: 'defuse' } : st === 'control' ? { move: 'walk', check: true, task: 'kill' } : { move: 'run', check: true, task: 'kill' });
     o.wait = p.tempo === 'blitz' ? 0 : p.tempo === 'slow' ? tune.tempo_slow_wait : tune.tempo_default_wait;
-    if (p.tempo === 'slow') { o.move = 'walk'; o.quiet = true; }
+    if (p.tempo === 'slow') o.move = 'walk'; // quiet only after the run to the zone
     if (st === 'support') o.wait += tune.support_lag;
   } else Object.assign(o, st === 'assault' ? { style: 'kill', hear: 'peek' } : st === 'control' ? { style: 'stay', hear: 'sit' } : { style: 'change', hear: 'peek' });
   return o;
@@ -1305,10 +1317,10 @@ function startRound() {
     const i = f.i, L = legacy(f, p);
     // defenders start on their spots (the person's rule); attackers start on their spawn
     const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor(f, i).slice();
-    path.knifeLen = f.side === 'def' ? 0 : routeFor(f, i).knifeLen;
+    path.knifeLen = f.side === 'def' ? 0 : routeFor(f, i).knifeLen; path.runLen = f.side === 'def' ? 0 : routeFor(f, i).runLen;
     const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
       nades: L.nades.map(n => ({ ...n, thrown: false })), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
-      knife: f.side === 'atk', knifeLeft: path.knifeLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: false, spotted: false, killsSeen: 0, quietT: 0, heard: new Map(), trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
+      knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: false, spotted: false, killsSeen: 0, quietT: 0, heard: new Map(), trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
   }
   for (const u of units) { u.view.wrap.position.set(u.x, u.y, u.z); u.view.wrap.rotation.y = u.face; u.view.wrap.visible = u.side === state.side || match.spectate; }
@@ -1358,11 +1370,13 @@ function reactionFor(u, e) {
   r -= u.bReact; // the reaction coach and the killer
   return Math.max(0.03, r + (rng() * 2 - 1) * tune.react_jitter);
 }
+/** Is he walking now? He runs to the end of his zone's run first. */
+const walks = u => u.move === 'walk' && u.runLeft <= 0;
 function moveSpeed(u) {
-  if (u.knife) return tune.knife_speed * (u.quiet ? tune.walk_ratio : 1); // to the zone everyone goes with the knife (on Slow, walking)
+  if (u.knife) return tune.knife_speed;
   const w = weaponOf(u), base = tune.knife_speed * w.speed / 250;
   if (u.side === 'def') return base;
-  return base * (u.move === 'walk' ? tune.walk_ratio : 1) * (u.check ? tune.check_ratio : 1);
+  return base * (walks(u) ? tune.walk_ratio : 1) * (u.check ? tune.check_ratio : 1);
 }
 function addTracer(a, b, col) {
   const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x, a.y, a.z), new THREE.Vector3(b.x, b.y, b.z)]);
@@ -1568,7 +1582,7 @@ function simStep(dt) {
   // the defenders hear runners and the defuse
   for (const t of units) {
     if (t.side !== 'def' || !t.alive) continue;
-    for (const c of units) if (c.side === 'atk' && c.alive && c.moving && !c.quiet && (c.knife || c.move === 'run') && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
+    for (const c of units) if (c.side === 'atk' && c.alive && c.moving && (c.knife || !walks(c)) && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
   rotateOnNoise(); runCalls();
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
@@ -1661,7 +1675,7 @@ function think(u, dt) {
       else { const t = units.find(t => t.side === 'def' && t.alive); if (t) { u.mode = 'hunt'; setPath(u, { x: t.x, z: t.z }, t.y); } }
     }
   }
-  if (u.path && u.pi < u.path.length) followPath(u, dt, u.move === 'walk' && !u.knife ? (u.check ? 'crouch_walk' : 'walk') : 'run');
+  if (u.path && u.pi < u.path.length) followPath(u, dt, walks(u) && !u.knife ? (u.check ? 'crouch_walk' : 'walk') : 'run');
   else anim(u, 'idle');
 }
 /** A defender with no enemy in sight: get to the spot, hold it in his style, throw, change, retake. */
@@ -1689,6 +1703,7 @@ function followPath(u, dt, clip) {
     const p = u.path[u.pi], dx = p.x - u.x, dz = p.z - u.z, d = Math.hypot(dx, dz);
     if (d < 1e-4) { u.pi++; continue; }
     u.face = Math.atan2(dx, dz); u.moving = true; u.movedT = state.t; u.gait = clip === 'run' ? 'run' : 'walk';
+    u.runLeft -= Math.min(d, step);
     if (u.knife && (u.knifeLeft -= Math.min(d, step)) <= 0) u.knife = false;
     if (d <= step) { u.x = p.x; u.z = p.z; u.y = p.y; u.pi++; step -= d; }
     else { u.x += dx / d * step; u.z += dz / d * step; step = 0; u.y = groundY(u.x, u.z, p.layer ? BR[5] : (bridgeCell[cellIdx(u.x, u.z)] ? BR[4] : u.y)); }
@@ -1729,7 +1744,7 @@ function runCalls() {
   for (const c of state.calls) {
     if (c.done || state.t < c.at) continue; c.done = true;
     const mine = units.filter(u => u.alive && u.side === c.side);
-    if (c.side === 'atk' && c.type === 'push') for (const u of mine) { Object.assign(u, { task: 'defuse', move: 'run', check: false, quiet: false, wait: 0, checking: null, reached: true, mode: 'arrived', path: null }); }
+    if (c.side === 'atk' && c.type === 'push') for (const u of mine) { Object.assign(u, { task: 'defuse', move: 'run', check: false, wait: 0, checking: null, reached: true, mode: 'arrived', path: null }); }
     if (c.side === 'atk' && c.type === 'save') for (const u of mine) { u.mode = 'save'; u.wait = 0; u.defusing = false; if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; } setPath(u, { x: spawnPts[u.i].x, z: spawnPts[u.i].z }, 0); }
     if (c.side === 'def' && c.type === 'retake') state.plantAlarm = true;
     if (c.side === 'def' && c.type === 'collapse') { const at = state.contact.def || { x: bomb.x, y: bomb.y, z: bomb.z };

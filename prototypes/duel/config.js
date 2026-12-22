@@ -47,7 +47,7 @@ window.CONFIG = {
   walk_ratio: { value: 0.52, min: 0.3, max: 0.9, step: 0.02 }, // walking speed / running speed
   check_ratio: { value: 0.85, min: 0.5, max: 1, step: 0.05 },  // extra slow-down while checking spots
   check_range: { value: 27, min: 5, max: 40, step: 1 },        // m: a spot this close and in sight gets checked
-  check_time: { value: 0.45, min: 0.1, max: 2, step: 0.05 },   // s spent aiming into each spot
+  check_time: { value: 0.25, min: 0.1, max: 2, step: 0.05 },   // s spent aiming into each spot
   // ---- Fighting ----
   sight_range: { value: 65, min: 15, max: 80, step: 1 },       // m
   hear_run_range: { value: 33, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
@@ -181,14 +181,15 @@ window.MAPDATA = {
   // there, our F/G 2.9–3.9 on the upper floor). The bomb lies in it; defenders start on it.
   plant: { name: 'Плент', color: '#ff3b2f', area: [5.73, 2.88, 6.92, 3.88] },
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
+  // runTo: [x, z] where the run ends (the person's marks, 2026-12-22): long: the mouth of the lane before the doors; short: where the open yard ends; mid: level with short
   zones: [
-    { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.12, 8.6, 0.88, 10.3]],
+    { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.12, 8.6, 0.88, 10.3]], runTo: [4.3, 59.8],
       route: [['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
       note: 'Вниз по миду, через двери и под мостиком в туннель, выход на лонг и на точку' },
-    { id: 'short', name: 'Шорт', color: '#35d0bd', areas: [[1.02, 10.3, 1.42, 11.5], [1.2, 10.9, 2.7, 11.5]],
+    { id: 'short', name: 'Шорт', color: '#35d0bd', areas: [[1.02, 10.3, 1.42, 11.5], [1.2, 10.9, 2.7, 11.5]], runTo: [7.8, 59.3],
       route: [['B8', 0], ['C7', 0], ['D6', 0], ['D5', 1], ['D4', 1], ['D3', 1], ['E2', 1]],
       note: 'Коридор шорта, лестница и мостик над туннелем на точку' },
-    { id: 'long', name: 'Лонг', color: '#ff5a4a', areas: [[3.1, 11.8, 4.95, 13.2]],
+    { id: 'long', name: 'Лонг', color: '#ff5a4a', areas: [[3.1, 11.8, 4.95, 13.2]], runTo: [26.8, 66],
       route: [['E12', 0], ['E9', 0], ['G9', 0], ['H7', 0], ['H4', 0], ['H3', 1], ['G2', 1]],
       note: 'Через деревянный проход E10, мимо машины и по пандусу на точку' },
   ],
