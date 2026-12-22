@@ -970,7 +970,7 @@ const CALLS = {
   def: [['collapse', 'Стянуться', 'Все бегут к месту последнего контакта'], ['retake', 'Ретейк', 'Все к заряду'], ['save', 'Сейв', 'Все прячутся и не стреляют первыми']],
 };
 const nadeRange = id => tune[NADE(id).rangeKey] * CELL_M; // cells to metres
-const price = (side, n) => { const v = side === 'atk' ? Math.round(n * tune.atk_price / 50) * 50 : n, off = permOf(sideOwner(side), 'sale') * tune.buff_sale; return off ? Math.round(v * (1 - Math.min(0.9, off)) / 10) * 10 : v; };
+const price = (side, n) => side === 'atk' ? Math.round(n * tune.atk_price / 50) * 50 : n;
 const nadePrice = (side, id) => hasBuff(sideOwner(side), 'nades') ? 0 : price(side, NADE(id).price);
 const fmt$ = n => '$' + Math.round(n).toLocaleString('ru-RU');
 
@@ -1008,7 +1008,7 @@ const sideOwner = side => match.players.find(p => p.side === side);
 /** A match the player starts gets a seed of its own, so the cards differ every time (?seed= in the address repeats one). */
 const rollSeed = () => 1 + Math.floor(Math.random() * 1e9);
 
-// ---- Buff cards: every round each player opens three from his own deck of 20 and keeps one (the person's rule, 2026-12-22) ----
+// ---- Buff cards: every round each player opens three from his own deck and keeps one (the person's rule, 2026-12-22) ----
 const BUFF = id => BUFFS.find(b => b.id === id);
 const hasBuff = (p, id) => !!p && !!p.buff && p.buff.id === id;
 const permOf = (p, id) => p && p.perm[id] || 0;
@@ -1018,7 +1018,7 @@ const deckRand = p => { let a = (match.seed * 31 + match.round * 1013 + p.k * 77
 /** Open this round's cards. A card is not dealt again until the deck runs out; cards of the other side are passed over. */
 function dealBuffs(p) {
   const rand = deckRand(p), fits = id => !BUFF(id).side || BUFF(id).side === p.side;
-  p.buff = null; p.hand = []; p.bank = Math.min(tune.max_bank, p.bank + permOf(p, 'sponsor') * tune.buff_sponsor);
+  p.buff = null; p.hand = [];
   while (p.hand.length < tune.buff_choices) {
     let k = p.deck.findIndex(fits);
     if (k < 0) { // shuffle everything that is not on the table back in
@@ -1038,7 +1038,6 @@ function takeBuff(p, id, i = null) {
   if (b.lasts === 'match') p.perm[id] = permOf(p, id) + 1;
   if (b.weapon) giveGun(p.squad[i], { weapon: b.weapon, card: id });
   if (id === 'cash') p.bank = Math.min(tune.max_bank, p.bank + tune.buff_cash);
-  if (id === 'sponsor') p.bank = Math.min(tune.max_bank, p.bank + tune.buff_sponsor);
   events.push({ type: 'buff', k: p.k, round: match.round, id, f: p.buff.f }); return true;
 }
 /** Who a card for one fighter suits best: a weapon goes to the cheapest gun, luck to the dearest. */
@@ -1047,20 +1046,18 @@ function buffTarget(p, b) {
 }
 /** The bot (or a player who pressed READY without choosing) takes the card worth most to it, with some chance in it. */
 function autoBuff(p) {
-  const rand = deckRand(p), bare = p.squad.filter(f => !f.armor).length;
-  const worth = b => b.bot + rand() * 4 - (b.weapon && W(p.squad[buffTarget(p, b)].weapon).price >= W(b.weapon).price ? 6 : 0) - (b.id === 'vests' ? 5 - bare : 0) - (b.lasts === 'match' ? match.round / 3 : 0);
+  const rand = deckRand(p);
+  const worth = b => b.bot + rand() * 4 - (b.weapon && W(p.squad[buffTarget(p, b)].weapon).price >= W(b.weapon).price ? 6 : 0) - (b.lasts === 'match' ? match.round / 3 : 0);
   const best = p.hand.map(BUFF).map(b => [worth(b), b]).sort((x, y) => y[0] - x[0])[0][1];
   takeBuff(p, best.id, best.pick ? buffTarget(p, best) : null);
 }
 /** What the cards change in one fighter for this round. */
 function buffMods(p, f) {
   const gun = f.gift && f.gift.card === 'm1911' && f.weapon === f.gift.weapon;
-  return { bAcc: hasBuff(p, 'inspire') ? tune.buff_accuracy : 0, bReact: hasBuff(p, 'reflex') ? tune.buff_react : 0, bFlash: hasBuff(p, 'shades') ? tune.buff_flash_mult : 1,
-    bHead: permOf(p, 'coach') * tune.buff_coach_head + (gun ? tune.buff_pistol_head : 0) + (hasBuff(p, 'luck') && p.buff.f === f.i ? tune.buff_luck_head : 0),
-    silent: hasBuff(p, 'quiet'), hp: 100 + permOf(p, 'tough') * tune.buff_hp };
+  return { bAcc: hasBuff(p, 'inspire') ? tune.buff_accuracy : 0,
+    bHead: permOf(p, 'coach') * tune.buff_coach_head + (gun ? tune.buff_pistol_head : 0) + (hasBuff(p, 'luck') && p.buff.f === f.i ? tune.buff_luck_head : 0) };
 }
-const defuseTime = () => tune.defuse_time * (hasBuff(sideOwner('atk'), 'kit') ? tune.buff_kit_mult : 1) + (hasBuff(sideOwner('def'), 'lock') ? tune.buff_lock_time : 0);
-const hearRange = () => tune.hear_run_range * (hasBuff(sideOwner('def'), 'ears') ? tune.buff_hear_mult : 1);
+const defuseTime = () => tune.defuse_time * (hasBuff(sideOwner('atk'), 'kit') ? tune.buff_kit_mult : 1);
 
 // ---- Economy: one bank per squad (ТЗ 5.5) -------------------------------------------------------
 /** What this fighter's loadout costs on top of what he already owns. */
@@ -1125,7 +1122,6 @@ function legacy(f, p) {
   const w = W(f.weapon), st = f.stance;
   const o = { primary: w.cls === 'pistol' ? null : f.weapon, pistol: w.cls === 'pistol' ? f.weapon : STARTER, armor: f.armor ? 100 : 0, helmet: f.armor === 2,
     nades: f.util ? [{ type: f.util, target: f.utilTarget }] : [], quiet: false, wait: 0, ...buffMods(p, f) };
-  if (hasBuff(p, 'vests')) o.armor = 100;
   if (f.side === 'atk') {
     Object.assign(o, st === 'assault' ? { move: 'run', check: false, task: 'defuse' } : st === 'control' ? { move: 'walk', check: true, task: 'kill' } : { move: 'run', check: true, task: 'kill' });
     o.wait = p.tempo === 'blitz' ? 0 : p.tempo === 'slow' ? tune.tempo_slow_wait : tune.tempo_default_wait;
@@ -1278,7 +1274,7 @@ function startRound() {
     // defenders start on their spots (the person's rule); attackers start on their spawn
     const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor(f, i).slice();
     path.knifeLen = f.side === 'def' ? 0 : routeFor(f, i).knifeLen;
-    const u = { ...f, ...L, ref: f, owner: p.k, i, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
+    const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
       nades: L.nades.map(n => ({ ...n, thrown: false })), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
       knife: f.side === 'atk', knifeLeft: path.knifeLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: false, spotted: false, killsSeen: 0, quietT: 0, heard: new Map(), trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
@@ -1327,7 +1323,6 @@ function reactionFor(u, e) {
   else r = e.mode === 'hold' ? tune.react_surprised : tune.react_base;
   if (e.side === 'def' && e.style === 'kill' && e.mode === 'hold') r += tune.peek_advantage; // he peeks first
   if (u.tradeOn === e && state.t - u.tradeT < 4) r -= tune.trade_bonus; // Support trades a fallen teammate at once
-  r -= u.bReact;
   return Math.max(0.03, r + (rng() * 2 - 1) * tune.react_jitter);
 }
 function moveSpeed(u) {
@@ -1412,7 +1407,7 @@ function popNade(g) {
     for (const u of units) {
       if (!u.alive) continue; const d = Math.hypot(u.x - p.x, u.z - p.z);
       if (d > tune.flash_radius || !los(eye(u), p)) continue;
-      const b = (tune.flash_max * (1 - d / tune.flash_radius) * (u.side === g.by.side ? 0.5 : 1) + 0.3) * u.bFlash;
+      const b = tune.flash_max * (1 - d / tune.flash_radius) * (u.side === g.by.side ? 0.5 : 1) + 0.3;
       u.blind = Math.max(u.blind, b); u.target = null;
     }
     addBoom(p, 0xffffff, 2.4, 0.35); tone(2400, 0.4, 'sine', 0.12);
@@ -1539,7 +1534,7 @@ function simStep(dt) {
   // the defenders hear runners and the defuse
   for (const t of units) {
     if (t.side !== 'def' || !t.alive) continue;
-    for (const c of units) if (c.side === 'atk' && c.alive && c.moving && !c.quiet && !c.silent && (c.knife || c.move === 'run') && Math.hypot(c.x - t.x, c.z - t.z) < hearRange()) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
+    for (const c of units) if (c.side === 'atk' && c.alive && c.moving && !c.quiet && (c.knife || c.move === 'run') && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
   rotateOnNoise(); runCalls();
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
@@ -1728,8 +1723,8 @@ function settle(winner, how) {
   lose.loss = Math.min(4, lose.loss + 1); win.loss = Math.max(0, win.loss - 1);
   for (const u of units) {
     const f = u.ref;
-    const kept = !u.alive && hasBuff(match.players[u.owner], 'insure'); if (!u.alive && !kept) f.gift = null;
-    f.own = u.alive || kept ? { weapon: f.weapon, armor: kept || u.armor > 0 ? f.armor : 0, util: u.nades.some(n => !n.thrown) ? f.util : null } : { weapon: STARTER, armor: 0, util: null };
+    if (!u.alive) f.gift = null;
+    f.own = u.alive ? { weapon: f.weapon, armor: u.armor > 0 ? f.armor : 0, util: u.nades.some(n => !n.thrown) ? f.util : null } : { weapon: STARTER, armor: 0, util: null };
     f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = f.own.util; if (!f.util) f.utilTarget = null;
   }
   for (const p of match.players) { p.ghosts.unshift([...state.spotted[p.side].values()]); p.ghosts.length = Math.min(2, p.ghosts.length); }
@@ -1986,12 +1981,12 @@ const portrait = f => portraits[f.side === 'atk' ? 'attack' : 'defense'] || '';
 const STANCE_NAME = id => (STANCES.find(s => s[0] === id) || [, '—'])[1];
 /** One portrait on the top row: money (plan) or health (round), frags, armour and the weapon in hand. */
 function avatar(f, i, live) {
-  const u = live ? units.find(u => u.id === f.id) : null, w = u ? weaponOf(u) : W(f.weapon), ar = u && !f.armor && u.armor > 0 ? { armor: 1 } : f, dead = u && !u.alive;
+  const u = live ? units.find(u => u.id === f.id) : null, w = u ? weaponOf(u) : W(f.weapon), dead = u && !u.alive;
   return `<button class="ava ${i === sel && panelOpen && !live ? 'sel' : ''} ${dead ? 'dead' : ''}" data-pick="${i}" style="--c:${f.color}" aria-label="${esc(f.name)}">
     <span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span>
     <span class="nm">${esc(f.name)}</span>
     <span class="st">${live ? `<i class="hpb"><i style="width:${u.hp}%"></i></i>` : `<b class="money">${esc(STANCE_NAME(f.stance))}</b>`}</span>
-    <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${ar.armor ? '' : 'off'}" title="${ar.armor === 2 ? 'броня и шлем' : ar.armor ? 'броня' : 'без брони'}">${armorIcon(ar)}</span></span>
+    <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${f.armor ? '' : 'off'}" title="${f.armor === 2 ? 'броня и шлем' : f.armor ? 'броня' : 'без брони'}">${armorIcon(f)}</span></span>
     <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span></button>`;
 }
 /** An enemy card under the portraits: name, what is known of him, crossed out once dead. */
@@ -2502,7 +2497,7 @@ const scenes = {
     enter() {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. Заряд уже стоит на точке: <b class="atk">атака</b> должна обезвредить его за ${tune.round_time} с, <b class="def">защита</b> — не дать.</p>
-        <p>Раунд начинается с карт: открываются три из колоды в ${BUFFS.length} бафов, оставь одну.</p>
+        <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
         <p>На бойца три решения: <b>место</b> (перетащить на карту), <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>граната</b> (перетащить на цель). Общий банк и закуп в один клик. В бою — один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>

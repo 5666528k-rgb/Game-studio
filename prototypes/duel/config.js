@@ -31,7 +31,7 @@ window.CONFIG = {
   loss_max: { value: 3400, min: 0, max: 6000, step: 50 },
   atk_price: { value: 1, min: 0.5, max: 1.5, step: 0.05 },     // price multiplier for the attack (ТЗ: lower it if the defence is too strong)
   defenders: { value: 5, min: 1, max: 5, step: 1 },            // defence bots on the map
-  defuse_time: { value: 4, min: 1, max: 15, step: 0.5 },       // s; the cards "Сапёрный набор" and "Сложный замок" change it for a round
+  defuse_time: { value: 4, min: 1, max: 15, step: 0.5 },       // s; the card "Сапёрный набор" changes it for a round
   full_cover_h: { value: 1.75, min: 1, max: 3, step: 0.05 },  // m: a prop at least this tall (the blue container) blocks sight fully; lower ones (car, barrels) are low cover
   head_only_hit: { value: 0.4, min: 0.1, max: 1, step: 0.05 },  // x hit chance when low cover hides the body and only the head shows; such hits are headshots
   music_volume: { value: 0.5, min: 0, max: 1, step: 0.05 },  // the round theme, under the effects
@@ -119,14 +119,7 @@ window.CONFIG = {
   buff_luck_head: { value: 0.1, min: 0, max: 0.5, step: 0.01 },  // "Удача": the same for one fighter
   buff_coach_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер": the same for all five, adds up to the end of the match
   buff_kit_mult: { value: 0.5, min: 0.1, max: 1, step: 0.05 },   // x defuse time with "Сапёрный набор"
-  buff_lock_time: { value: 2, min: 0, max: 10, step: 0.5 },      // s added to the defuse by "Сложный замок"
   buff_cash: { value: 3000, min: 0, max: 20000, step: 250 },     // $ into the bank at once
-  buff_sponsor: { value: 600, min: 0, max: 5000, step: 50 },     // $ into the bank every round to the end of the match
-  buff_sale: { value: 0.05, min: 0, max: 0.5, step: 0.01 },      // off every price to the end of the match, adds up
-  buff_hear_mult: { value: 1.5, min: 1, max: 3, step: 0.1 },     // x how far the defence hears runners
-  buff_flash_mult: { value: 0.3, min: 0, max: 1, step: 0.05 },   // x time blind with "Тёмные очки"
-  buff_react: { value: 0.05, min: 0, max: 0.2, step: 0.01 },     // s off the reaction with "Рефлексы"
-  buff_hp: { value: 3, min: 0, max: 50, step: 1 },               // health added by "Закалка" to the end of the match, adds up
   fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
 };
 
@@ -193,7 +186,7 @@ window.MAPDATA = {
   ],
 };
 
-// The deck of 20 buff cards (the person's idea, 2026-12-22; the first eight are theirs). Each round both players open three
+// The deck of 10 buff cards (the person's idea and first eight cards; of the added ones they kept only money and grenades, 2026-12-22). Each round both players open three
 // and keep one. lasts: 'round' (this round), 'match' (to the end, adds up), 'death' (a weapon, until its fighter dies), 'now' (at once).
 // side: dealt to that side only. pick: the player then chooses one fighter. bot: how much the bot wants it (0–10).
 // {name} in a text is the tuning value of that name above, {name%} the same in per cent.
@@ -206,17 +199,7 @@ window.BUFFS = [
   { id: 'kit', name: 'Сапёрный набор', kind: 'bomb', lasts: 'round', side: 'atk', bot: 6, text: 'Заряд обезвреживается в 2 раза быстрее.' },
   { id: 'luck', name: 'Удача', kind: 'fight', lasts: 'round', pick: true, bot: 5, text: 'Шанс в голову +{buff_luck_head%} у одного бойца.' },
   { id: 'coach', name: 'Тренер', kind: 'fight', lasts: 'match', bot: 6, text: 'Шанс в голову +{buff_coach_head%} у всех бойцов.' },
-  { id: 'vests', name: 'Склад брони', kind: 'fight', lasts: 'round', bot: 7, text: 'Каждый боец без брони получает бронежилет.' },
   { id: 'cash', name: 'Чемодан денег', kind: 'money', lasts: 'now', bot: 6, text: '+${buff_cash} в банк отряда.' },
-  { id: 'sponsor', name: 'Спонсор', kind: 'money', lasts: 'match', bot: 5, text: '+${buff_sponsor} в банк каждый раунд.' },
-  { id: 'sale', name: 'Оптовик', kind: 'money', lasts: 'match', bot: 4, text: 'Всё в магазине дешевле на {buff_sale%}.' },
   { id: 'nades', name: 'Ящик гранат', kind: 'money', lasts: 'round', bot: 5, text: 'Гранаты в магазине бесплатны.' },
-  { id: 'quiet', name: 'Тихий шаг', kind: 'fight', lasts: 'round', side: 'atk', bot: 6, text: 'Защита не слышит, как бегут твои бойцы.' },
-  { id: 'ears', name: 'Острый слух', kind: 'fight', lasts: 'round', side: 'def', bot: 4, text: 'Бойцы слышат бегущих в 1,5 раза дальше.' },
-  { id: 'lock', name: 'Сложный замок', kind: 'bomb', lasts: 'round', side: 'def', bot: 5, text: 'Атака обезвреживает заряд на {buff_lock_time} с дольше.' },
-  { id: 'shades', name: 'Тёмные очки', kind: 'fight', lasts: 'round', bot: 3, text: 'Флеш слепит твоих бойцов в 3 раза слабее.' },
-  { id: 'reflex', name: 'Рефлексы', kind: 'fight', lasts: 'round', bot: 7, text: 'Все бойцы стреляют на {buff_react} с раньше.' },
-  { id: 'tough', name: 'Закалка', kind: 'fight', lasts: 'match', bot: 6, text: '+{buff_hp} к здоровью каждого бойца.' },
-  { id: 'insure', name: 'Страховка', kind: 'money', lasts: 'round', bot: 4, text: 'Погибшие бойцы не теряют оружие и броню.' },
 ];
 window.BUFF_LASTS = { round: 'на 1 раунд', match: 'до конца игры', death: 'до смерти бойца', now: 'сразу' };

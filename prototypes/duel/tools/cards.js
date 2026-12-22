@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Draws the 20 buff-card pictures (not part of the game). Each is a small 3D still life lit in headless Chromium, built from
+// Draws the buff-card pictures (not part of the game). Each is a small 3D still life lit in headless Chromium, built from
 // our own weapon and fighter models and simple shapes made here, over a painted sky, then turned into brush strokes (Kuwahara).
 // Usage: node tools/cards.js [out=assets/cards] [id,id…]
 const { chromium } = require('playwright');
@@ -63,7 +63,7 @@ function paint(only) {
   const cross = (x, cx, cy, r, col, w = 9) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { x.beginPath(); x.moveTo(cx + a * r * 0.45, cy + b * r * 0.45); x.lineTo(cx + a * r * 1.22, cy + b * r * 1.22); x.stroke(); } };
   const headShape = (x, cx, cy, k, col) => { x.fillStyle = col; x.beginPath(); x.ellipse(cx, cy, 46 * k, 58 * k, 0, 0, 7); x.fill(); x.fillRect(cx - 20 * k, cy + 40 * k, 40 * k, 40 * k); x.beginPath(); x.moveTo(cx - 130 * k, cy + 190 * k); x.quadraticCurveTo(cx - 120 * k, cy + 70 * k, cx, cy + 68 * k); x.quadraticCurveTo(cx + 120 * k, cy + 70 * k, cx + 130 * k, cy + 190 * k); x.fill(); };
   const arcs = (x, cx, cy, a0, a1, col, n = 3, r0 = 90, dr = 62) => { x.strokeStyle = col; x.lineCap = 'round'; for (let i = 0; i < n; i++) { x.lineWidth = 24 - i * 3; x.beginPath(); x.arc(cx, cy, r0 + i * dr, a0, a1); x.stroke(); } };
-  // ---- the twenty cards: [sky kind, rays, sky extras, things, drawing over the top] ----
+  // ---- the cards (only those in the BUFFS deck are drawn; the rest are kept as recipes): [sky kind, rays, sky extras, things, drawing over the top] ----
   const C = {
     m24: () => ['gun', 0, x => { x.fillStyle = 'rgba(20,8,5,.72)'; x.fillRect(0, 0, W0, H0); x.save(); x.beginPath(); x.arc(320, 240, 212, 0, 7); x.clip(); const g = x.createLinearGradient(0, 30, 0, 450); g.addColorStop(0, '#ffd994'); g.addColorStop(0.62, '#f39a48'); g.addColorStop(0.63, '#b5642c'); g.addColorStop(1, '#8a441d'); x.fillStyle = g; x.fillRect(0, 0, W0, H0); headShape(x, 320, 210, 1.0, '#3a140c'); x.restore(); x.lineWidth = 16; x.strokeStyle = '#1b0a06'; x.beginPath(); x.arc(320, 240, 214, 0, 7); x.stroke(); x.lineWidth = 5; x.strokeStyle = '#d8261c'; x.beginPath(); x.moveTo(110, 210); x.lineTo(530, 210); x.moveTo(320, 30); x.lineTo(320, 450); x.stroke(); }, [gun('sniper', 2.7, [0, -0.5, 0.5], [0.12, 0.42, 0.24])]],
     m1911: () => ['gun', 1, x => { headShape(x, 455, 150, 1.3, 'rgba(70,18,10,.88)'); cross(x, 455, 146, 88, '#fff3c8', 11); }, [gun('p_heavy', 1.8, [-0.3, -0.36, 0.4], [0.1, 0.45, 0.2])]],
@@ -114,7 +114,7 @@ function paint(only) {
     for (let j = 0; j < H0; j++) for (let i = 0; i < W0; i++) { let best = 1e18, k = (j * W0 + i) * 4; for (const [a, b] of [[-r, -r], [0, -r], [-r, 0], [0, 0]]) { const x0 = Math.max(0, i + a), y0 = Math.max(0, j + b), x1 = Math.min(W0, i + a + r + 1), y1 = Math.min(H0, j + b + r + 1), n = (x1 - x0) * (y1 - y0), sum = c => (S[c][y1 * w1 + x1] - S[c][y0 * w1 + x1] - S[c][y1 * w1 + x0] + S[c][y0 * w1 + x0]) / n, R1 = sum(0), G = sum(1), B = sum(2), l = R1 * 0.3 + G * 0.59 + B * 0.11, v = sum(3) - l * l; if (v < best) { best = v; o[k] = R1; o[k + 1] = G; o[k + 2] = B; } } o[k + 3] = 255; }
     im.data.set(o); x.putImageData(im, 0, 0); }
   const res = {};
-  for (const id of Object.keys(C)) { if (only && !only.includes(id)) continue;
+  for (const id of Object.keys(C)) { if (!BUFF(id) || only && !only.includes(id)) continue;
     const [kind, rays, extra, things, over, high] = C[id](), sc = new T.Scene(); sc.environment = env;
     const k = new T.DirectionalLight(0xfff0d0, 2.3); k.position.set(-2.5, 4, 5); const rim = new T.DirectionalLight(0xffb060, 2.6); rim.position.set(4, 2, -3); sc.add(k, rim, new T.HemisphereLight(0xfff4e0, 0x4a3020, 0.35)); things.forEach(o => sc.add(o));
     const cm = new T.PerspectiveCamera(20, W0 / H0, 0.1, 50); cm.position.set(0, (high || 0) * 6, 7.4); cm.lookAt(0, 0, 0); R.setClearColor(0, 0); R.render(sc, cm);
