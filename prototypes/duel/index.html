@@ -251,7 +251,7 @@ body.m .verdict{font-size:34px}
 .fcard .fh .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 .fcard .fh .cost{margin-inline-start:auto;color:#ffb45e;font-size:12px}
 .fcard .gear{display:grid;grid-template-columns:1fr 34px;gap:4px}
-.ncells{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.ncells .ubtn{min-height:28px;height:28px;padding:0 3px;display:flex;align-items:center;justify-content:center;gap:3px}.ncells .ubtn .ic svg{width:18px;height:18px}.fcard:not(.buy) .ncells .ubtn{gap:1px;padding:0}.fcard:not(.buy) .ncells .ubtn .ic svg{width:15px;height:15px}.fcard:not(.buy) .ncells .ubtn small{font-size:10.5px;letter-spacing:-.02em}
+.ncells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.ncells .ubtn{min-height:28px;height:28px;padding:0 3px;display:flex;align-items:center;justify-content:center;gap:3px}.ncells .ubtn .ic svg{width:18px;height:18px}.fcard:not(.buy) .ncells .ubtn{gap:1px;padding:0}.fcard:not(.buy) .ncells .ubtn small{display:none}
 .ncells .ubtn small{font-size:11px;font-variant-numeric:tabular-nums}
 .ncells .ubtn:not(.has) .ic{opacity:.45}.fcard.buy .ncells .ubtn{height:46px;flex-direction:column;gap:0}
 .fcard .gear button{min-height:38px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
@@ -295,7 +295,7 @@ body.buying:not(.m) #wpop{left:auto;right:10px;top:64px;bottom:200px;transform:n
 body.buying:not(.m) #wpop .tiers{grid-template-columns:1fr 1fr}
 body.m .fcard{width:128px;padding:3px;gap:3px}
 body.m .fcard .fh{font-size:11.5px}
-body.m .fcard .gear{grid-template-columns:1fr 26px;gap:3px}body.m .ncells{gap:2px}body.m .ncells .ubtn{padding:0}body.m .fcard:not(.buy) .ncells .ubtn small{display:none}body.m .fcard:not(.buy) .ncells .ubtn .ic svg{width:18px;height:18px}.eta i{font-style:normal}body.m .fcard.buy .ncells .ubtn small{font-size:10px;letter-spacing:-.02em}
+body.m .fcard .gear{grid-template-columns:1fr 26px;gap:3px}body.m .ncells{gap:2px}body.m .ncells .ubtn{padding:0}.eta i{font-style:normal}body.m .fcard.buy .ncells .ubtn small{font-size:10px;letter-spacing:-.02em}
 body.m .fcard .gear button{min-height:30px}
 body.m .fcard .seg button{font-size:10px;min-height:24px}
 body.m #dock .presets button{min-height:26px;font-size:12px;padding:0 6px}
@@ -358,7 +358,7 @@ body.m .fcard.buy{width:auto}
 body.m .fcard.buy .fh{flex-wrap:wrap;gap:0 4px;font-size:12px;min-height:34px;align-content:flex-start}
 body.m .fcard.buy .fh .dot{display:none}body.m .fcard.buy .fh .cost{margin:0;font-size:11px;flex-basis:100%}
 body.m .fcard.buy{display:grid;grid-template-columns:1fr 1fr;gap:3px}body.m .fcard.buy .fh{grid-column:1/-1}body.m .fcard.buy .gear,body.m .fcard.buy .ncells{display:contents}
-body.m .fcard.buy .gear .wbtn{grid-column:1/-1;min-height:56px}body.m .fcard.buy .gear .abtn,body.m .fcard.buy .ncells .ubtn{height:40px;min-height:40px}
+body.m .fcard.buy .gear .wbtn{grid-column:1/-1;min-height:56px}body.m .fcard.buy .gear .abtn{grid-column:1/-1;height:30px;min-height:30px}body.m .fcard.buy .ncells .ubtn{height:38px;min-height:38px}
 body.m #wpop{top:calc(max(8px,env(safe-area-inset-top)) + 78px);max-height:calc(100dvh - 330px)}
 body.m.planning:not(.buying) #dock .presets{display:none}body.m #dock .gocol{grid-column:1/-1}
 body.m #wpop .item{grid-template-columns:1fr auto;padding:6px 8px}
@@ -429,7 +429,7 @@ body.m #draft .who button{min-height:44px;grid-template-columns:32px 1fr 56px;ga
 @keyframes dealup{0%{transform:translate(calc(var(--n)*-100%),-110%) rotateY(180deg) scale(.72)}55%{transform:rotateY(180deg)}100%{transform:none}}
 /* the grenade button in the fight, the pause dock, the time to the plant */
 .ava{border:1px solid #2c1a0a;border-left:4px solid var(--c)}
-.nbs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:3px}.nbtn:disabled{opacity:.3;border-color:#6b5a45}
+.nbs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:3px}.nbtn:disabled{opacity:.3;border-color:#6b5a45}
 .nbtn{width:100%;height:30px;min-height:0;padding:0;display:grid;place-items:center;touch-action:none;color:#fff1da;border:1px solid #f0b862;border-radius:5px;background:linear-gradient(rgba(120,80,30,.6),rgba(50,28,8,.75)),var(--wood) 0 0/150px}
 .nbtn .ic svg{width:22px;height:22px}.nbtn[aria-pressed=true]{background:#f0b862;color:#1a0e04}
 .foe .nbtn{height:24px}
@@ -453,7 +453,7 @@ body.m #stats table{font-size:12px}body.m #stats th,body.m #stats td{padding:4px
 body.m.planning:not(.buying) #topbar .lab,body.m.paused #topbar .lab,body.m.planning:not(.buying) #radar,body.m.paused #radar{display:none}body.m.planning:not(.buying) #topbar button,body.m.paused #topbar button{min-height:26px;font-size:11px;padding:0 5px;white-space:nowrap}
 body.m:not(.buying) .fcard{position:relative;gap:2px}body.m:not(.buying) .fcard .wbtn small{display:none}body.m:not(.buying) .fcard .gear button{min-height:26px;height:26px}body.m:not(.buying) .fcard .gthumb{height:20px}body.m:not(.buying) .fcard .seg button{min-height:23px;height:23px}body.m:not(.buying) .fcard .pos button small{display:none}body.m.planning:not(.buying) #topbar>*,body.m.paused #topbar>*{flex:none;white-space:nowrap}body.m.planning:not(.buying) .score small,body.m.paused .score small{display:none}body.m.planning:not(.buying):not(.paused) .fcard .eta.no{display:none}body.m.planning:not(.buying):not(.paused) .fcard .eta{position:absolute;right:6px;top:4px;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px}body.m.planning:not(.buying):not(.paused) .fcard .eta i{display:none}body.m.paused .fcard .eta{font-size:10px;line-height:12px}body.m.planning:not(.buying):not(.paused) .fcard .cost{display:none}body.m:not(.buying) .fcard .ncells .ubtn{height:24px;min-height:24px}}
 @media (orientation:landscape){body.m .ava{max-width:none;flex:0 1 104px;grid-template-columns:34px 1fr;justify-items:stretch;gap:0 4px}body.m .ava .pic{width:34px;height:34px;grid-area:1/1}body.m .ava .nbtn{height:30px}body.m .ava .nm,body.m .ava .st{grid-column:1/-1}body.m .ava .wp{display:none}}
-@media (orientation:portrait){body.m .ava .nbs{grid-template-columns:1fr}body.m .ava .nbtn{height:26px}body.m .ava .nbtn .ic svg{width:19px;height:19px}body.m #stats .adr{display:none}body.m .ava{align-content:start}}
+@media (orientation:portrait){body.m .ava .nbs{grid-template-columns:1fr 1fr}body.m .ava .nbtn{height:32px}body.m .ava .nbtn .ic svg{width:19px;height:19px}body.m #stats .adr{display:none}body.m .ava{align-content:start}}
 body.m.paused #dock{grid-template-columns:1fr}body.m .fcard .eta{font-size:11px}
 </style>
 </head>
@@ -1222,7 +1222,7 @@ function applyPreset(p, kind) {
     for (const f of p.squad) tryBuy(f, p.side === 'atk' ? 'rifle_b' : 'rifle_a', 1) || tryBuy(f, 'smg', 1) || tryBuy(f, null, 1);
     const bare = f => !NADES.some(t => f.util[t]);
     for (const f of p.squad) if (bare(f)) tryBuy(f, null, 0, UTIL_PATTERN[f.i]);
-    for (const t of ['flash', 'smoke', 'molotov']) for (const f of p.squad) if (!f.util[t] && bankLeft(p) - nadePrice(p.side, t) >= tune.full_keep) tryBuy(f, null, 0, t); // a rich squad fills the other slots
+    for (const t of ['flash', 'smoke', 'he', 'molotov']) for (const f of p.squad) if (!f.util[t] && bankLeft(p) - nadePrice(p.side, t) >= tune.full_keep) tryBuy(f, null, 0, t); // a rich squad fills the other slots
   } else if (kind === 'force') {
     // everyone gets armour first, then the best gun the rest of the bank allows, then two flashes
     for (const f of p.squad) tryBuy(f, null, 1);
@@ -1528,6 +1528,7 @@ function throwAt(k, i, t, at) {
   n.target = at; u.face = Math.atan2(at.x - u.x, at.z - u.z); throwNade(u, n); return true;
 }
 function popNade(g) {
+  if (g.type !== 'smoke') scareHens(g.to.x, g.to.z, tune.hen_noise * 1.4);
   scene3.remove(g.m);
   const p = { x: g.to.x, y: g.to.y + 0.3, z: g.to.z };
   if (g.type === 'smoke') {
@@ -1608,6 +1609,10 @@ function fogInit(root) {
   FOG.data = new Uint8Array(NX * NZ * 4).fill(255); FOG.seen = new Uint8Array(NX * NZ); FOG.val = new Float32Array(NX * NZ); FOG.tmp = new Float32Array(NX * NZ); FOG.now = new Float32Array(NX * NZ);
   FOG.tex = new THREE.DataTexture(FOG.data, NX, NZ, THREE.RGBAFormat); FOG.tex.magFilter = FOG.tex.minFilter = THREE.LinearFilter; FOG.tex.needsUpdate = true;
   FOG.u.fogTex.value = FOG.tex; FOG.u.fogSize.value.set(NX * R, NZ * R);
+  fogMats(root);
+}
+/** Let the materials under root darken with the fog. */
+function fogMats(root) {
   root.traverse(m => { if (!m.isMesh) return; for (const mat of [].concat(m.material)) { if (mat.userData.fog) continue; mat.userData.fog = true;
     mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, FOG.u);
       sh.vertexShader = 'varying vec3 vFogW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vFogW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -1637,6 +1642,77 @@ function updateFog() {
   blurCells(FOG.val, FOG.tmp, 3); blurCells(FOG.val, FOG.tmp, 2); // no steps along the edge of sight, only a soft shade
   const fresh = plan || state.t < 0.2; for (let i = 0; i < NX * NZ; i++) { FOG.now[i] += (FOG.val[i] - FOG.now[i]) * (fresh ? 1 : 0.45); FOG.data[i * 4] = FOG.data[i * 4 + 1] = FOG.data[i * 4 + 2] = FOG.now[i]; }
   FOG.tex.needsUpdate = true;
+}
+// ---- Hens (the person's idea, 2026-12-23): they wander, peck and run from fighters, shots and blasts. The round never reads them. ----
+const hens = [], HEN = { coats: null, mat: null, seed: 1, noise: [] };
+const henRnd = () => { HEN.seed = (HEN.seed * 48271) % 2147483647; return HEN.seed / 2147483647; }; // a chain of its own, so hens never shift the round's dice
+/** Shapes of a hen facing +z, feet at y 0, in metres: each part is one mesh with colours in its vertices; plume is the colour of her feathers. */
+function henParts(plume) {
+  const bake = list => { const pos = [], nor = [], col = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), c = new THREE.Color();
+    for (const [g0, hex, p, rot = [0, 0, 0], sc = [1, 1, 1]] of list) { const g = g0.index ? g0.toNonIndexed() : g0.clone(); g.applyMatrix4(M.compose(new THREE.Vector3(...p), Q.setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...sc)));
+      pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); c.set(hex); for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b); }
+    const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); o.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return o; };
+  const ball = new THREE.SphereGeometry(1, 14, 10), cone = new THREE.ConeGeometry(1, 1, 8), rod = new THREE.CylinderGeometry(1, 1, 1, 6), W0 = plume, SH = new THREE.Color(plume).multiplyScalar(0.72), RED = 0xc8281e, YEL = 0xe0a032, BLK = 0x15110d;
+  const leg = [[ball, W0, [0, -0.02, 0], [0, 0, 0], [0.034, 0.045, 0.04]], [rod, YEL, [0, -0.085, 0], [0, 0, 0], [0.008, 0.1, 0.008]], ...[-0.45, 0, 0.45].map(a => [rod, YEL, [Math.sin(a) * 0.025, -0.134, Math.cos(a) * 0.025], [Math.PI / 2, 0, -a], [0.006, 0.055, 0.006]]), [rod, YEL, [0, -0.134, -0.015], [Math.PI / 2, 0, 0], [0.006, 0.03, 0.006]]];
+  return {
+    body: bake([[ball, W0, [0, 0.235, -0.01], [-0.12, 0, 0], [0.092, 0.09, 0.14]], [ball, W0, [0, 0.25, 0.075], [0, 0, 0], [0.072, 0.082, 0.078]], [ball, SH, [0, 0.195, -0.03], [0, 0, 0], [0.075, 0.065, 0.105]],
+      ...[-0.5, -0.25, 0, 0.25, 0.5].map(a => [ball, a ? W0 : SH, [Math.sin(a) * 0.05, 0.33, -0.165], [-0.75, 0, -a * 0.7], [0.018, 0.085, 0.034]])]),
+    head: bake([[ball, W0, [0, 0.045, 0.012], [0.3, 0, 0], [0.043, 0.088, 0.045]], [ball, W0, [0, 0.12, 0.036], [0, 0, 0], [0.037, 0.038, 0.042]], [cone, YEL, [0, 0.114, 0.092], [Math.PI / 2, 0, 0], [0.013, 0.042, 0.013]],
+      ...[0, 1, 2].map(k => [ball, RED, [0, 0.163 - Math.abs(k - 1) * 0.006, 0.058 - k * 0.022], [0, 0, 0], [0.007, 0.02, 0.014]]), ...[-1, 1].flatMap(d => [[ball, RED, [d * 0.01, 0.086, 0.074], [0, 0, 0], [0.008, 0.018, 0.01]], [ball, BLK, [d * 0.033, 0.126, 0.05], [0, 0, 0], [0.006, 0.007, 0.007]]])]),
+    wing: bake([[ball, W0, [0, -0.03, -0.045], [-0.2, 0, 0], [0.018, 0.055, 0.098]], [ball, SH, [0, -0.035, -0.105], [-0.35, 0, 0], [0.012, 0.03, 0.055]]]),
+    leg: bake(leg) };
+}
+/** A new brood for the round: where they live comes from MAPDATA.hens. */
+function placeHens() {
+  if (!HEN.coats) { HEN.coats = [0xf4efe4, 0x9a5228, 0x4a3a30, 0xd8b070].map(henParts); HEN.mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }); }
+  for (const h of hens) scene3.remove(h.g); hens.length = 0; HEN.noise.length = 0; HEN.seed = 1 + (match.seed * 31 + match.round * 7919) % 2147483646;
+  for (const nest of MAPDATA.hens) {
+    const c = nest.at === 'spawn' ? { ...spawnPts[2] } : nest.at === 'plant' ? { x: bomb.x, y: bomb.y, z: bomb.z } : nest;
+    for (let k = nest.min + Math.floor(henRnd() * (nest.max - nest.min + 1)); k > 0; k--) {
+      let at = null; for (let n = 0; n < 60 && !at; n++) { const a = henRnd() * 6.283, d = 1 + henRnd() * tune.hen_roam, x = c.x + Math.sin(a) * d, z = c.z + Math.cos(a) * d; if (henFree(x, z, c.y) && !hens.some(h => Math.hypot(h.x - x, h.z - z) < 0.8)) at = { x, z }; }
+      if (!at) { const p = nodePos(snap(c.x, c.z, c.y)); at = { x: p.x, z: p.z }; }
+      const g = new THREE.Group(), mat = HEN.mat, coat = HEN.coats[(hens.length + match.round) % HEN.coats.length], add = (geo, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+      const h = { g, x: at.x, z: at.z, y: groundY(at.x, at.z, c.y), home: { x: c.x, z: c.z }, face: henRnd() * 6.283, to: null, wait: henRnd() * 3, fear: 0, step: 0, peck: 0, t: henRnd() * 9,
+        body: add(coat.body, 0, 0, 0), head: add(coat.head, 0, 0.285, 0.105), wings: [-1, 1].map(d => add(coat.wing, d * 0.088, 0.275, 0.03)), legs: [-1, 1].map(d => add(coat.leg, d * 0.042, 0.142, 0)) };
+      g.scale.setScalar(tune.hen_size); scene3.add(g); fogMats(g); hens.push(h);
+    }
+  }
+  moveHens(0);
+}
+/** Floor a hen can stand on: walkable round her, and no step up or down from y. */
+const henFree = (x, z, y) => [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].every(([a, b]) => { const i = cellIdx(x + a, z + b); return i >= 0 && walkable(i) && Math.abs(groundY(x + a, z + b, y) - y) < 0.35; });
+const scareHens = (x, z, r) => HEN.noise.push({ x, z, r });
+/** One frame of the hens: read the fighters and noises, never write to them. */
+function moveHens(dt) {
+  if (!hens.length) return; const live = scene === 'play' && state.phase === 'live';
+  if (live) for (const u of units) if (u.alive && state.t - u.lastShot < 0.1 && u.lastShot >= 0) scareHens(u.x, u.z, tune.hen_noise);
+  for (const h of hens) {
+    h.t += dt; h.fear = Math.max(0, h.fear - dt);
+    let from = null; if (dt && live) for (const u of units) if (u.alive && u.moving && Math.abs(u.y - h.y) < 1.5 && Math.hypot(u.x - h.x, u.z - h.z) < tune.hen_scare) from = u;
+    for (const n of HEN.noise) if (Math.hypot(n.x - h.x, n.z - h.z) < n.r) from = from || n;
+    if (from && h.fear < 0.9) { // off she goes: the freest way that leads away
+      const away = Math.atan2(h.x - from.x, h.z - from.z); h.to = null;
+      for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4]) { const a = away + turn + (henRnd() - 0.5) * 0.4; let d = 0; while (d < 5 && henFree(h.x + Math.sin(a) * (d + 0.3), h.z + Math.cos(a) * (d + 0.3), h.y)) d += 0.3; if (d > 1.2) { h.to = { x: h.x + Math.sin(a) * d, z: h.z + Math.cos(a) * d }; break; } }
+      if (h.fear === 0 && h.g.visible && live && !simFast()) for (const [k, f] of [[0, 900], [90, 1150], [190, 820]]) setTimeout(() => tone(f, 0.07, 'sawtooth', 0.025), k);
+      h.fear = 1.6; h.peck = 0;
+    }
+    if (h.to) {
+      const dx = h.to.x - h.x, dz = h.to.z - h.z, d = Math.hypot(dx, dz), v = (h.fear > 0 ? tune.hen_run : tune.hen_walk) * dt, k = d ? Math.min(1, v / d) : 1, nx = h.x + dx * k, nz = h.z + dz * k;
+      let turn = Math.atan2(dx, dz) - h.face; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); h.face += turn * Math.min(1, dt * 9);
+      if (d < 0.05 || dt && !henFree(nx, nz, h.y)) { h.to = null; h.wait = h.fear > 0 ? 0.1 : 1 + henRnd() * 4; } else { h.x = nx; h.z = nz; h.y = groundY(nx, nz, h.y); h.step += v * 17; }
+    } else if ((h.wait -= dt) <= 0) { // peck at the ground, or stroll on; far from home she turns back
+      const far = Math.hypot(h.x - h.home.x, h.z - h.home.z) > tune.hen_roam;
+      if (!far && h.peck <= 0 && henRnd() < 0.5) { h.peck = 1.4; h.wait = 1.6 + henRnd() * 2; }
+      else { h.wait = 0.5; for (let n = 0; n < 6 && !h.to; n++) { const a = far ? Math.atan2(h.home.x - h.x, h.home.z - h.z) + (henRnd() - 0.5) * 2 : henRnd() * 6.283, d = 0.6 + henRnd() * 1.8; let ok = true; for (let q = 0.3; q <= d; q += 0.3) ok = ok && henFree(h.x + Math.sin(a) * q, h.z + Math.cos(a) * q, h.y); if (ok) h.to = { x: h.x + Math.sin(a) * d, z: h.z + Math.cos(a) * d }; } }
+    }
+    h.peck = Math.max(0, h.peck - dt); const run = h.fear > 0 && !!h.to, sw = h.to ? Math.sin(h.step) : 0, dip = h.peck > 0 ? Math.max(0, Math.sin((1.4 - h.peck) * 9)) ** 0.6 : 0;
+    h.g.position.set(h.x, h.y + (run ? Math.abs(sw) * 0.03 : 0), h.z); h.g.rotation.y = h.face; h.body.rotation.x = run ? 0.16 : dip * 0.2;
+    h.legs[0].rotation.x = sw * 0.75; h.legs[1].rotation.x = -sw * 0.75;
+    h.head.rotation.x = run ? 0.35 : dip * 2.05; h.head.position.z = 0.105 + (h.to ? Math.cos(h.step * 2) * 0.014 : 0); h.head.rotation.y = h.to || dip ? 0 : Math.sin(h.t * 0.9) * 0.6 * (Math.sin(h.t * 0.37) > 0 ? 1 : 0.3);
+    h.wings.forEach((w, k) => { w.rotation.z = (k ? 1 : -1) * (run ? 0.55 + Math.sin(h.t * 34) * 0.55 : 0.06); });
+    h.g.visible = !(FOG.u.fogOn.value && scene === 'play') || FOG.now[cellIdx(h.x, h.z)] > 90; // in the fight a hen out of sight would give an unseen enemy away
+  }
+  HEN.noise.length = 0;
 }
 function addBoom(p, col, r, t) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthWrite: false }));
@@ -2007,7 +2083,7 @@ function drawQMarks() {
   for (const g of qGfx.children) g.visible = scene === 'plan'; // in the fight the map is clean: only ghosts where an enemy was seen (the person's rule)
 }
 function drawFx(dt) {
-  drawQMarks(); drawBodies(state.t); drawFires(state.t); updateFog(); if (scene === 'play') stepSounds(dt);
+  drawQMarks(); drawBodies(state.t); drawFires(state.t); updateFog(); moveHens(dt); if (scene === 'play') stepSounds(dt);
   for (let k = tracers.length - 1; k >= 0; k--) { const t = tracers[k]; t.t -= dt; t.m.material.opacity = Math.max(0, t.t / 0.08); if (t.t <= 0) { scene3.remove(t.m); t.m.geometry.dispose(); tracers.splice(k, 1); } }
   for (let k = booms.length - 1; k >= 0; k--) { const b = booms[k]; b.t -= dt; const s = 1 - b.t / b.t0; b.m.scale.setScalar(0.2 + s * b.r); b.m.material.opacity = 0.9 * (1 - s); if (b.t <= 0) { scene3.remove(b.m); booms.splice(k, 1); } }
   if (bombMesh) { bombMesh.visible = !!bomb.planted && !bomb.exploded; bombLight.material.color.set(Math.floor(state.t * (bomb.defuser ? 6 : 2)) % 2 ? 0x400000 : 0xff2020); }
@@ -2553,7 +2629,7 @@ function setHint() {
   if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: «Камера» внизу вернёт слежение' : 'Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'; return; }
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
   if (planStep === 'buff') { h.textContent = ''; return; }
-  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и три гранаты — кнопки на карточке; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
+  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и четыре гранаты — кнопки на карточке; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
   h.textContent = atk ? `Стойки и направления на карточках, под ними время до плента. Оружие и гранату можно перетащить другому бойцу. Гранаты бросаете вы сами, в бою.`
     : `${tap} силуэт: туда встанет ${f.name}. Оружие и гранату можно перетащить другому бойцу. Гранаты бросаете вы сами, в бою.`;
 }
@@ -2817,6 +2893,7 @@ function goPlan() {
   for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
   clearReview(); overlay.visible = spawnSheet.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
+  placeHens();
   for (const p of match.players) dealBuffs(p);
   for (const p of match.players) if (!p.human) botPlan(p);
   match.queue = match.players.filter(p => p.human).map(p => p.k);
@@ -2872,7 +2949,7 @@ const scenes = {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
         <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
-        <p>На бойца три решения: <b>место</b>, <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>снаряжение</b>. У бойца три ячейки: флеш, дым и огонь. В бою и на паузе нажмите нужную гранату, потом точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
+        <p>На бойца три решения: <b>место</b>, <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>снаряжение</b>. У бойца четыре ячейки: флеш, дым, осколочная и огонь. В бою и на паузе нажмите нужную гранату, потом точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
@@ -2884,7 +2961,7 @@ const scenes = {
   curtain: { update() { if (pressed('Enter')) openPlan(); }, draw() {} },
   plan: {
     update(dt) {
-      updateFog();
+      updateFog(); moveHens(dt);
       if (planStep === 'buff') { // 1–3 take a card, then 1–5 the fighter it goes to
         DIGITS.forEach((c, i) => { if (!pressed(c) || planStep !== 'buff') return; hit.delete(c); if (draftPick) giveBuff(draftPick, i); else if (me().hand[i]) chooseBuff(me().hand[i]); });
         if (draftPick && pressed('Escape')) { draftPick = null; buildUI(); }

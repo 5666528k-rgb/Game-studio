@@ -1,1 +1,2 @@
 Bots, 2026-12-23, three grenade slots and CS2 prices, seeds 1000 7000 20000 33000, 50 s each: attack won 60 of 131 rounds (45.8%)
+Same day, with the $300 frag grenade as the fourth slot, same seeds: attack won 64 of 116 rounds (55.2%)

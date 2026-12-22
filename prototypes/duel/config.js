@@ -122,10 +122,21 @@ window.CONFIG = {
   smoke_radius: { value: 5, min: 1, max: 9, step: 0.1 },       // m
   flash_radius: { value: 16, min: 4, max: 30, step: 1 },         // m
   flash_max: { value: 3.2, min: 0.5, max: 6, step: 0.1 },        // s blind right next to it
+  he_range_cells: { value: 6, min: 2, max: 20, step: 1 },
+  he_damage: { value: 98, min: 20, max: 150, step: 1 },          // hp at the centre, less towards the edge
+  he_radius: { value: 8.9, min: 2, max: 15, step: 0.1 },         // m
+  he_armor_pen: { value: 0.575, min: 0, max: 1, step: 0.025 },   // share of the damage that goes through armour
   // fire bottle (both sides): fire on the ground
   fire_range_cells: { value: 6, min: 2, max: 20, step: 1 },
   fire_duration: { value: 7, min: 2, max: 15, step: 0.5 },       // s
   fire_radius: { value: 3, min: 1, max: 6, step: 0.1 },          // m
+  // ---- Hens: only for the look, they change nothing in the round (where they live: MAPDATA.hens) ----
+  hen_size: { value: 1.35, min: 0.8, max: 3, step: 0.05 },       // times a real hen (0.4 m), so they can be made out from above
+  hen_walk: { value: 0.55, min: 0.1, max: 2, step: 0.05 },       // m/s
+  hen_run: { value: 3.4, min: 1, max: 7, step: 0.1 },            // m/s when scared
+  hen_roam: { value: 3.5, min: 1, max: 10, step: 0.5 },          // m from home a calm hen wanders
+  hen_scare: { value: 2.6, min: 0.5, max: 8, step: 0.1 },        // m: a fighter moving this near scares her
+  hen_noise: { value: 11, min: 2, max: 40, step: 1 },            // m: a shot or an explosion this near scares her
   // ---- Buff cards (the person's rule, 2026-12-22): three cards to choose from at the start of every round; the deck is BUFFS below ----
   buff_choices: { value: 3, min: 1, max: 5, step: 1 },           // cards opened each round
   buff_coach_aim: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер: точность": added to every shot's hit chance (+1 percentage point) to the end of the match, adds up
@@ -179,6 +190,7 @@ window.ARMORY = {
   grenades: [ // a slot of its own for every kind on each fighter (the person's rule, 2026-12-23); CS2 prices, where the attackers' fire grenade costs $500 since May 2024
     { id: 'flash', name: 'Флеш', price: 200, rangeKey: 'flash_range_cells' },
     { id: 'smoke', name: 'Дым', price: 300, rangeKey: 'smoke_range_cells' },
+    { id: 'he', name: 'Осколочная', price: 300, rangeKey: 'he_range_cells' },
     { id: 'molotov', name: 'Молотов', price: 400, by: { atk: { name: 'Зажигательная', price: 500 } }, fire: true, rangeKey: 'fire_range_cells' },
   ],
 };
@@ -193,6 +205,8 @@ window.MAPDATA = {
   spawn: { name: 'Старт атаки', color: '#4c8fe0', area: [0.35, 15.0, 3.55, 15.7] },
   // The plant: the red patch the person marked on the reference (orange box around M2.7–N3.6
   // there, our F/G 2.9–3.9 on the upper floor). The bomb lies in it; defenders start on it.
+  // Live hens (the person's rule, 2026-12-23): one to three at the attack's start, one in the yard by the long doors box, one or two on the plant
+  hens: [{ at: 'spawn', min: 1, max: 3 }, { x: 37.5, z: 51, y: 0, min: 1, max: 1 }, { at: 'plant', min: 1, max: 2 }],
   plant: { name: 'Плент', color: '#ff3b2f', area: [5.73, 2.88, 6.92, 3.88] },
   // Hiding places of the defence, only these (the circles the person drew, 2026-12-22). x, z in metres, y: the floor there.
   spots: [
