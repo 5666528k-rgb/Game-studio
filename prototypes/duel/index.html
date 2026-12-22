@@ -300,6 +300,45 @@ body.m #dock>.go{font-size:15px;padding:0 10px}
 body.m .ptimer{font-size:20px;min-width:44px}body.m .bank{font-size:16px}body.m #topbar .score b{font-size:20px}
 body.m #topbar .seg button{min-height:26px;font-size:12px;padding:0 6px}
 body.m.planning #mid{padding-bottom:130px}body.m.planning #hint{display:none}
+/* ---- World skin (the person's rule, 2026-12-22): panels are built from the map's own sandstone and crate planks ---- */
+:root{--stone:linear-gradient(#cdb083,#a98758);--wood:linear-gradient(#8a5a30,#6b4320);--ink-stone:#2b1b0b}
+#dock{left:0;right:0;bottom:0;padding:16px 12px max(10px,env(safe-area-inset-bottom));gap:10px;pointer-events:auto;
+  background:linear-gradient(to bottom,rgba(255,244,220,.55) 0 2px,rgba(90,60,30,.55) 2px 5px,rgba(0,0,0,0) 5px),linear-gradient(rgba(70,45,20,.05),rgba(40,24,10,.5)),var(--stone) 0 0/230px;
+  box-shadow:0 -10px 24px rgba(0,0,0,.45);clip-path:polygon(0 12px,9% 12px,11% 0,89% 0,91% 12px,100% 12px,100% 100%,0 100%)}
+#dock .presets{background:none;border:none;padding:0 4px}
+#dock .lab,#dock .presets .lab{color:var(--ink-stone);text-shadow:0 1px 0 rgba(255,240,215,.6);font-weight:800}
+#dock button,#topbar button,#wpop .x,footer button{color:var(--ink-stone);text-shadow:0 1px 0 rgba(255,240,215,.55);border:1px solid #6b4e2f;
+  background:linear-gradient(rgba(255,244,222,.28),rgba(70,42,18,.28)),var(--stone) 37% 41%/170px;box-shadow:inset 0 1px 0 rgba(255,244,222,.7),0 2px 0 #4a3420,0 3px 5px rgba(0,0,0,.3)}
+#dock button:hover:not(:disabled),#topbar button:hover:not(:disabled),footer button:hover:not(:disabled){filter:brightness(1.08)}
+#dock button[aria-pressed=true],#topbar button[aria-pressed=true],footer button[aria-pressed=true]{color:#1a0e04;background:linear-gradient(#f0b862,#c27a30);border-color:#7a4614;box-shadow:inset 0 2px 4px rgba(80,35,0,.45)}
+#dock button.go,#dock .gocol .go{color:#fff;text-shadow:0 2px 2px rgba(0,0,0,.5);border:2px solid #1c3c63;background:linear-gradient(rgba(70,140,230,.86),rgba(28,74,150,.92)),var(--stone) 0 0/170px;box-shadow:inset 0 2px 0 rgba(200,230,255,.5),0 3px 0 #13294a,0 4px 10px rgba(0,0,0,.4)}
+.fcard{border:2px solid #4b2f16;border-top:4px solid var(--c);border-radius:6px;background:linear-gradient(rgba(22,13,6,.6),rgba(18,10,4,.74)),var(--wood) 0 0/190px;box-shadow:inset 0 4px 10px rgba(0,0,0,.6),0 1px 0 rgba(255,240,210,.45)}
+.fcard .fh b{color:#fff3df;text-shadow:0 1px 2px #000}
+.fcard .gear button{background:linear-gradient(rgba(20,12,5,.5),rgba(20,12,5,.65)),var(--wood) 30% 20%/150px;border-color:#2c1a0a;color:#fff1da;text-shadow:0 1px 2px #000;box-shadow:inset 0 2px 5px rgba(0,0,0,.6)}
+.fcard .gear button[aria-pressed=true]{background:linear-gradient(rgba(240,184,98,.35),rgba(120,70,20,.5)),var(--wood) 30% 20%/150px;border-color:#f0b862}
+.gthumb{display:flex;align-items:center;justify-content:center;height:30px}.gthumb .gimg{height:100%;width:auto;max-width:100%;filter:drop-shadow(0 2px 2px rgba(0,0,0,.6))}
+.fcard.buy .gthumb{height:38px}
+#topbar{border:none;border-radius:4px;padding:7px 16px;background:linear-gradient(to top,rgba(90,60,30,.6) 0 3px,rgba(0,0,0,0) 3px),linear-gradient(rgba(255,244,222,.12),rgba(40,24,10,.45)),var(--stone) 0 0/230px;box-shadow:0 6px 18px rgba(0,0,0,.45);color:var(--ink-stone)}
+#topbar .score b{color:#1e1307;text-shadow:0 1px 0 rgba(255,240,215,.6)}#topbar .score small,#topbar .lab,#topbar .intel{color:#3d2812}#topbar .intel b{color:#1e1307}
+#topbar .score .atk{color:#16488a}#topbar .score .def{color:#a2470a}#topbar .stepname{color:#5a2d08;text-shadow:0 1px 0 rgba(255,240,215,.6)}#topbar .bank{color:#1f6b22;text-shadow:0 1px 0 rgba(255,240,215,.6)}
+#wpop{border:5px solid #4a2e14;border-radius:4px;background:linear-gradient(rgba(24,14,6,.55),rgba(20,11,4,.72)),var(--wood) 0 0/260px;box-shadow:inset 0 0 30px rgba(0,0,0,.7),0 10px 30px rgba(0,0,0,.55)}
+#wpop .shead b{color:#fff1da;text-shadow:0 1px 2px #000}
+#wpop h4{color:#f0c890;text-shadow:0 1px 2px #000}
+#wpop .item{background:rgba(14,8,3,.6);border:1px solid #2c1a0a;box-shadow:inset 0 2px 6px rgba(0,0,0,.6);color:#fff1da}
+#wpop .item.owned{border-color:#f0b862;box-shadow:inset 0 0 0 1px #f0b862,inset 0 2px 6px rgba(0,0,0,.6)}
+#wpop .item .gthumb{height:34px;width:84px;grid-row:span 1}
+.gunstage{position:relative;height:150px;margin:4px 0 8px;border-radius:4px;background:radial-gradient(ellipse at 50% 60%,rgba(255,224,170,.28),rgba(0,0,0,.4) 70%);box-shadow:inset 0 2px 10px rgba(0,0,0,.7);overflow:hidden}
+.gunstage canvas{position:absolute;inset:0;width:100%;height:100%}
+.gunstage .gcap{position:absolute;left:10px;bottom:6px;z-index:1;display:flex;flex-direction:column;text-shadow:0 1px 3px #000;pointer-events:none}.gunstage .gcap b{font:900 20px/1 "Arial Narrow",sans-serif;color:#fff3df}.gunstage .gcap small{color:#f0c890}
+#radar{border:6px solid transparent;border-radius:6px;background:linear-gradient(#120c07e6,#120c07e6) padding-box,linear-gradient(rgba(255,244,222,.2),rgba(40,24,10,.4)) border-box,var(--stone) border-box 0 0/160px;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+footer .calls{border:none;border-radius:4px;background:linear-gradient(rgba(255,244,222,.12),rgba(40,24,10,.45)),var(--stone) 0 0/230px}footer .calls .lab{color:var(--ink-stone)}
+body.m #dock{padding:12px 6px max(6px,env(safe-area-inset-bottom));clip-path:none}
+body.m .gunstage{height:96px}
+#wpop .item{display:grid;grid-template-columns:84px 1fr auto;align-items:center}#wpop .item>span:nth-child(2){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+header{border:none;border-radius:4px;background:linear-gradient(to bottom,rgba(255,244,220,.55) 0 2px,rgba(90,60,30,.55) 2px 5px,rgba(0,0,0,0) 5px),linear-gradient(rgba(70,45,20,.05),rgba(40,24,10,.5)),var(--stone) 0 0/230px;box-shadow:0 -8px 22px rgba(0,0,0,.45)}
+header h1{color:#4a2508;text-shadow:0 1px 0 rgba(255,240,215,.6)}header #timer{color:#2b1b0b;text-shadow:0 1px 0 rgba(255,240,215,.6)}
+.ava,.foes .foe{border-top:0;border-right:0;border-bottom:0;border-radius:5px;color:#fff1da;background:linear-gradient(rgba(22,13,6,.6),rgba(18,10,4,.74)),var(--wood) 0 0/190px;box-shadow:inset 0 3px 8px rgba(0,0,0,.6),0 1px 0 rgba(255,240,210,.45)}
+.ava .wp{color:#e8d2ae}
 </style>
 </head>
 <body>
@@ -1699,6 +1738,70 @@ function makePortraits() {
     } catch (e) { portraits[side] = ''; }
   }
 }
+// ---- The interface wears the map's own textures (the person's rule, 2026-12-22: the bottom panel is part of the map, Dota-like) ----
+/** Copy the map's sandstone and crate textures into CSS variables, so panels are built of the same stone and planks. */
+function worldSkin(root) {
+  const want = { sandstone: '--stone', crate: '--wood' }, done = {};
+  root.traverse(m => { if (!m.isMesh) return; for (const mat of [].concat(m.material)) { const v = want[mat && mat.name]; if (!v || done[v] || !mat.map || !mat.map.image) continue;
+    try { const im = mat.map.image, c = document.createElement('canvas'), s = Math.min(512, im.width || 512); c.width = c.height = s; c.getContext('2d').drawImage(im, 0, 0, s, s);
+      document.documentElement.style.setProperty(v, `url(${c.toDataURL('image/jpeg', 0.85)})`); done[v] = 1; } catch (e) { /* stays on the plain colours */ } } });
+}
+// ---- 3D weapons: original low-poly models from boxes and tubes, one per weapon id ----
+const GUNMAT = (() => { const S = (c, m, r) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r });
+  return { steel: S(0x6a7078, 0.7, 0.35), dark: S(0x3a3c40, 0.45, 0.5), poly: S(0x45443f, 0.1, 0.7), tan: S(0xa88a5c, 0.05, 0.8), olive: S(0x5b6141, 0.05, 0.8), wood: S(0x7b4a24, 0.05, 0.62), brass: S(0xc9a04a, 0.85, 0.3), glass: S(0x2a6f8a, 0.3, 0.1) }; })();
+/** Build one weapon model, muzzle toward +x, about 0.1 m to a unit. */
+function buildGun(id) {
+  const g = new THREE.Group(), M = GUNMAT;
+  const B = (w, h, d, x, y, z, m, rz = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.rotation.z = rz; g.add(o); return o; };
+  const C = (r, l, x, y, z, m, r2 = r) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r2, r, l, 14), m); o.rotation.z = -Math.PI / 2; o.position.set(x, y, z); g.add(o); return o; };
+  const guard = (x, y, s = 1) => { const o = new THREE.Mesh(new THREE.TorusGeometry(0.17 * s, 0.03, 6, 14, Math.PI), M.dark); o.rotation.z = Math.PI; o.position.set(x, y, 0); g.add(o); };
+  if (id === 'p_std') { B(1.9, 0.32, 0.26, 0, 0.5, 0, M.steel); B(1.6, 0.18, 0.24, -0.05, 0.28, 0, M.poly); B(0.44, 1.0, 0.27, -0.62, -0.15, 0, M.poly, -0.22); guard(-0.1, 0.2); C(0.06, 0.12, 1.0, 0.5, 0, M.dark); B(0.1, 0.08, 0.06, 0.85, 0.7, 0, M.dark); for (let k = 0; k < 5; k++) B(0.03, 0.26, 0.28, -0.7 + k * 0.07, 0.5, 0, M.dark); }
+  else if (id === 'p_heavy') { B(2.5, 0.4, 0.3, 0.1, 0.52, 0, M.steel); C(0.1, 0.6, 1.6, 0.52, 0, M.steel); B(1.8, 0.2, 0.28, -0.05, 0.25, 0, M.dark); B(0.5, 1.15, 0.32, -0.75, -0.2, 0, M.wood, -0.2); guard(-0.15, 0.16, 1.1); B(0.16, 0.18, 0.12, -1.15, 0.72, 0, M.dark, 0.4); B(0.12, 0.1, 0.07, 1.6, 0.78, 0, M.dark); }
+  else if (id === 'smg') { B(2.1, 0.5, 0.32, 0, 0.42, 0, M.steel); C(0.07, 0.7, 1.4, 0.45, 0, M.dark); C(0.11, 0.5, 1.15, 0.45, 0, M.dark); B(0.38, 0.85, 0.28, -0.4, -0.18, 0, M.poly, -0.15); B(0.28, 1.2, 0.22, 0.45, -0.35, 0, M.dark, 0.05); guard(0.05, 0.12); B(0.9, 0.06, 0.06, -1.5, 0.55, 0.1, M.dark); B(0.9, 0.06, 0.06, -1.5, 0.55, -0.1, M.dark); B(0.08, 0.55, 0.26, -1.95, 0.32, 0, M.dark); B(0.1, 0.14, 0.06, 0.8, 0.74, 0, M.dark); B(0.3, 0.1, 0.12, -0.6, 0.72, 0, M.dark); }
+  else if (id === 'shotgun') { C(0.09, 3.3, 1.25, 0.58, 0, M.steel); C(0.075, 2.5, 0.85, 0.36, 0, M.dark); B(1.2, 0.55, 0.32, -0.8, 0.43, 0, M.steel); B(1.0, 0.3, 0.34, 1.0, 0.35, 0, M.wood); for (let k = 0; k < 6; k++) B(0.04, 0.32, 0.36, 0.6 + k * 0.16, 0.35, 0, M.dark); B(0.4, 0.75, 0.28, -1.3, -0.05, 0, M.wood, -0.35); B(1.7, 0.48, 0.26, -2.3, 0.24, 0, M.wood, 0.1); B(0.12, 0.62, 0.3, -3.15, 0.15, 0, M.dark, 0.1); guard(-0.95, 0.12); C(0.04, 0.1, 2.9, 0.7, 0, M.brass); }
+  else if (id === 'rifle_a') { B(1.9, 0.5, 0.3, 0, 0.45, 0, M.steel); B(1.3, 0.38, 0.34, 1.55, 0.45, 0, M.tan); for (let k = 0; k < 5; k++) B(0.08, 0.16, 0.36, 1.05 + k * 0.25, 0.45, 0, M.dark); C(0.06, 1.3, 2.85, 0.5, 0, M.dark); C(0.09, 0.3, 3.4, 0.5, 0, M.dark);
+    for (let k = 0; k < 4; k++) B(0.32, 0.36, 0.22, 0.4 + k * 0.1, 0.02 - k * 0.32, 0, M.dark, 0.12 + k * 0.1); B(0.38, 0.85, 0.28, -0.5, -0.12, 0, M.tan, -0.25); guard(-0.05, 0.14); B(1.7, 0.5, 0.26, -1.75, 0.32, 0, M.tan, 0.06); B(0.12, 0.62, 0.3, -2.6, 0.27, 0, M.dark, 0.06);
+    B(2.2, 0.07, 0.16, 0.4, 0.74, 0, M.dark); B(0.5, 0.28, 0.22, -0.1, 0.9, 0, M.dark); B(0.04, 0.2, 0.18, 0.14, 0.9, 0, M.glass); B(0.12, 0.2, 0.08, 2.1, 0.78, 0, M.dark); }
+  else if (id === 'rifle_b') { B(2.8, 0.6, 0.36, -0.2, 0.42, 0, M.olive); B(0.9, 0.42, 0.38, 1.55, 0.45, 0, M.poly); C(0.06, 0.9, 2.4, 0.48, 0, M.dark); C(0.1, 0.35, 2.95, 0.48, 0, M.dark); B(0.3, 0.85, 0.22, -0.9, -0.25, 0, M.dark, 0.06);
+    B(0.36, 0.75, 0.28, 0.45, -0.1, 0, M.poly, -0.18); guard(0.85, 0.1, 1.2); B(1.4, 0.12, 0.14, 0.2, 0.94, 0, M.dark); B(0.08, 0.26, 0.12, -0.3, 0.8, 0, M.dark); B(0.08, 0.26, 0.12, 0.7, 0.8, 0, M.dark); C(0.11, 0.7, 0.2, 1.08, 0, M.dark); B(0.14, 0.7, 0.4, -1.65, 0.38, 0, M.poly); }
+  else if (id === 'sniper') { C(0.075, 3.2, 2.6, 0.5, 0, M.steel, 0.06); C(0.11, 0.35, 4.3, 0.5, 0, M.dark); B(1.7, 0.42, 0.3, 0, 0.45, 0, M.steel); B(1.8, 0.36, 0.32, 1.6, 0.38, 0, M.olive);
+    C(0.16, 1.9, 0.15, 1.02, 0, M.dark); C(0.21, 0.4, 1.15, 1.02, 0, M.dark, 0.17); C(0.19, 0.3, -0.85, 1.02, 0, M.dark, 0.16); B(0.12, 0.3, 0.14, -0.4, 0.8, 0, M.dark); B(0.12, 0.3, 0.14, 0.6, 0.8, 0, M.dark); B(0.02, 0.3, 0.3, 1.36, 1.02, 0, M.glass);
+    const bolt = C(0.04, 0.35, -0.4, 0.42, 0.2, M.steel); bolt.rotation.set(Math.PI / 2, 0, 0); B(0.24, 0.5, 0.2, 0.2, 0.05, 0, M.dark); guard(-0.35, 0.16);
+    B(0.36, 0.8, 0.3, -0.95, -0.05, 0, M.olive, -0.4); B(2.0, 0.42, 0.3, -1.95, 0.32, 0, M.olive, 0.04); B(1.0, 0.36, 0.3, -2.2, -0.05, 0, M.olive, 0.15); B(0.14, 0.9, 0.34, -3.0, 0.2, 0, M.dark, 0.05);
+    for (const s of [-1, 1]) { const l = B(0.05, 0.9, 0.05, 2.3, 0.0, 0.1 * s, M.dark, 0.35); l.rotation.x = 0.25 * s; } }
+  else B(2, 0.4, 0.3, 0, 0.4, 0, M.steel);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  const box = new THREE.Box3().setFromObject(g), c = box.getCenter(new THREE.Vector3()); g.children.forEach(o => o.position.sub(c)); g.userData.size = box.getSize(new THREE.Vector3());
+  return g;
+}
+const gunThumbs = {};
+let gunR = null; // one small renderer for the weapon pictures and the turning model in the shop
+function gunRenderer(w, h) {
+  if (!gunR) { const c = document.createElement('canvas'); c.className = 'gunview';
+    gunR = { c, r: new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }), sc: new THREE.Scene(), cam: new THREE.PerspectiveCamera(24, 2, 0.1, 100), id: null, obj: null, t: 0 };
+    gunR.r.outputColorSpace = THREE.SRGBColorSpace; gunR.r.toneMapping = THREE.ACESFilmicToneMapping; gunR.r.toneMappingExposure = 1.35; gunR.r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    gunR.sc.add(new THREE.HemisphereLight(0xfff1d8, 0x5a3d22, 1.6)); const k = new THREE.DirectionalLight(0xffffff, 2.6); k.position.set(2, 4, 5); gunR.sc.add(k); const r = new THREE.DirectionalLight(0xffc98a, 1.4); r.position.set(-4, 1, -3); gunR.sc.add(r); }
+  if (gunR.c.width !== w * gunR.r.getPixelRatio() || gunR.c.height !== h * gunR.r.getPixelRatio()) { gunR.r.setSize(w, h, false); gunR.cam.aspect = w / h; gunR.cam.updateProjectionMatrix(); }
+  return gunR;
+}
+function showGun(R, id, yaw, pitch = 0.18) {
+  if (R.id !== id) { if (R.obj) R.sc.remove(R.obj); R.obj = buildGun(id); R.sc.add(R.obj); R.id = id; }
+  const s = R.obj.userData.size, d = Math.max(s.x / (2 * Math.tan(THREE.MathUtils.degToRad(R.cam.fov / 2)) * R.cam.aspect), s.y / (2 * Math.tan(THREE.MathUtils.degToRad(R.cam.fov / 2)))) * 1.18 + s.z;
+  R.obj.rotation.set(0, yaw, 0); R.cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); R.cam.lookAt(0, 0, 0); R.r.render(R.sc, R.cam);
+}
+/** A picture of every weapon, drawn once, used on the cards and in the shop. */
+function makeGunThumbs() {
+  try { const R = gunRenderer(240, 96); for (const w of ARMORY.weapons) { showGun(R, w.id, 0.32, 0.22); gunThumbs[w.id] = R.c.toDataURL('image/png'); } R.id = null; } catch (e) { /* the drawn icons stay */ }
+}
+const wImg = w => gunThumbs[w.id] ? `<img class="gimg" src="${gunThumbs[w.id]}" alt="">` : wIcon(w);
+let gunShow = null, gunFor = -1; // weapon id turning in the shop, and whose shop it is
+addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-gshow]'); if (!b || b.dataset.gshow === gunShow) return; gunShow = b.dataset.gshow; const w = W(gunShow), f = me().squad[wpick], cap = document.querySelector('#wpop .gcap'); if (cap && f) cap.innerHTML = `<b>${esc(w.name)}</b><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · ${w.price && !w.starter ? fmt$(price(f.side, w.price)) : 'бесплатно'}</small>`; });
+/** Put the turning model into the shop's stage and spin it while the shop is open. */
+function gunStage(dt) {
+  const st = document.querySelector('#wpop .gunstage'); if (!st || !gunR || !gunShow) return;
+  const w = st.clientWidth || 300, h = st.clientHeight || 120; const R = gunRenderer(w, h); if (R.c.parentNode !== st) st.appendChild(R.c);
+  R.t += dt; showGun(R, gunShow, 0.5 + Math.sin(R.t * 0.6) * 0.9, 0.16);
+}
 const portrait = f => portraits[f.side === 'atk' ? 'attack' : 'defense'] || '';
 const STANCE_NAME = id => (STANCES.find(s => s[0] === id) || [, '—'])[1];
 /** One portrait on the top row: money (plan) or health (round), frags, armour and the weapon in hand. */
@@ -1740,7 +1843,7 @@ function dockHTML() {
     const w = W(f.weapon), u = f.util, z = MAPDATA.zones.find(z => z.id === f.zone), s = f.slot && slots.find(s => s.name === f.slot);
     return `<div class="fcard ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
       <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? 'направление' : 'позиция'}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
-      <div class="gear"><button class="wbtn" data-wpick="${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}"><span class="ic w">${wIcon(w)}</span><small>${esc(w.name)}</small></button>
+      <div class="gear"><button class="wbtn" data-wpick="${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
         <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${f.armor === 2 ? ICON.helmet : f.armor ? ICON.vest : ICON.novest}</span></button>
         <button class="ubtn ${u && !f.utilTarget ? 'warn' : ''}" data-util="${i}" data-ndrag="${i}" title="${u ? esc(NADE(u).name) + ': нажмите — сменить, перетащите на карту — цель' : 'Граната: нажмите, чтобы купить'}">${u ? `<span class="ic">${ICON[u]}</span>` : '<span class="plus">+</span>'}</button></div>
       <div class="seg st">${STANCES.map(([id, n, sh, da, dd]) => `<button data-stance="${i}:${id}" aria-pressed="${f.stance === id}" title="${esc(n + ': ' + (atk ? da : dd))}">${sh}</button>`).join('')}</div>
@@ -1754,7 +1857,7 @@ function buyDockHTML(p) {
   const cards = p.squad.map((f, i) => { const w = W(f.weapon), u = f.util;
     return `<div class="fcard buy ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
       <div class="fh"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
-      <div class="gear"><button class="wbtn" data-wpick="${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}"><span class="ic w">${wIcon(w)}</span><small>${esc(w.name)}</small></button>
+      <div class="gear"><button class="wbtn" data-wpick="${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
         <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${f.armor === 2 ? ICON.helmet : f.armor ? ICON.vest : ICON.novest}</span></button>
         <button class="ubtn" data-util="${i}" title="${u ? esc(NADE(u).name) + ': нажмите — сменить' : 'Граната: нажмите, чтобы купить'}">${u ? `<span class="ic">${ICON[u]}</span>` : '<span class="plus">+</span>'}</button></div>
     </div>`; }).join('');
@@ -1765,9 +1868,11 @@ let wpick = -1; // the fighter whose weapon list is open
 /** The weapon list above the dock: four tiers, one click buys (survivors keep what they carry). */
 function wpopHTML() {
   const p = me(), f = p.squad[wpick]; if (!f) return '';
-  return `<div class="shead"><b>${esc(f.name)}: оружие · банк ${fmt$(bankLeft(p))}</b><button class="x" data-wpick="${wpick}" aria-label="Закрыть">✕</button></div><div class="tiers">${ARMORY.tiers.map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls).map(w => {
+  if (gunFor !== wpick || !gunShow) { gunShow = f.weapon; gunFor = wpick; } const gw = W(gunShow);
+  return `<div class="shead"><b>${esc(f.name)}: оружие · банк ${fmt$(bankLeft(p))}</b><button class="x" data-wpick="${wpick}" aria-label="Закрыть">✕</button></div>
+    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · ${gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls).map(w => {
     const own = f.own.weapon === w.id, cur = f.weapon === w.id, pr = own || w.starter ? 0 : price(f.side, w.price), old = f.weapon; f.weapon = w.id; const can = cur || bankLeft(p) >= 0; f.weapon = old;
-    return `<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" ${can ? '' : 'disabled'}><span class="ic w">${wIcon(w)}</span><span>${w.name}${own ? ' · есть' : ''}</span><span class="pr">${pr ? fmt$(pr) : 'бесплатно'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
+    return `<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" data-gshow="${w.id}" ${can ? '' : 'disabled'}><span class="gthumb">${wImg(w)}</span><span>${w.name}</span><span class="pr">${pr ? fmt$(pr) : 'бесплатно'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
 }
 /** The live bar: the captain's call buttons for whoever may call (both in hotseat). */
 function callsHTML() {
@@ -2027,7 +2132,7 @@ document.addEventListener('click', e => {
   if ('cam' in d) { follow = !follow; followIdx = -1; buildUI(); return; }
   if (scene !== 'plan' || state.phase !== 'plan') return;
   const p = me();
-  if (d.preset) applyPreset(p, d.preset);
+  if (d.preset) { applyPreset(p, d.preset); gunFor = -1; }
   else if (d.tempo) p.tempo = d.tempo;
   else if (d.rule) p.rule = d.rule;
   else if ('ghosts' in d) match.showGhosts = !match.showGhosts;
@@ -2035,7 +2140,7 @@ document.addEventListener('click', e => {
   else if (d.step) { planStep = d.step; aimNade = null; showStep(); return; }
   else if ('ready' in d) return ready();
   else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i && planStep !== 'buy' ? -1 : i; sel = i; }
-  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); setGear(p, p.squad[+i], 'weapon', id); wpick = planStep === 'buy' ? +i : -1; }
+  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); setGear(p, p.squad[+i], 'weapon', id); gunShow = p.squad[+i].weapon; wpick = planStep === 'buy' ? +i : -1; }
   else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; for (let k = 1; k <= 3; k++) if (setGear(p, f, 'armor', (f.armor + k) % 3)) break; }
   else if (d.util !== undefined) { const f = p.squad[+d.util]; sel = f.i; let k = UTILS.indexOf(f.util); for (let n = 0; n < 4; n++) { k = (k + 1) % 4; if (setGear(p, f, 'util', UTILS[k])) break; } }
   else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
@@ -2258,7 +2363,7 @@ function tick() {
   drawFrame();
 }
 let radarT = 0;
-function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); scenes[scene].draw(); renderer.render(scene3, cam); }
+function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); scenes[scene].draw(); renderer.render(scene3, cam); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
 function frame() { tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -2298,7 +2403,7 @@ async function boot() {
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
-  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); if (!CHEAP) makePortraits();
+  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); if (!CHEAP) makePortraits(); worldSkin(mapRoot); makeGunThumbs();
   slots = NAV.slots.map(([name, x, y, z, label, code, def]) => ({ name, x, y, z, label: label || name, code: code || '', def: !!def }));
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
