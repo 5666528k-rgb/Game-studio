@@ -118,13 +118,13 @@ window.CONFIG = {
   buff_pistol_head: { value: 0.1, min: 0, max: 0.5, step: 0.01 },// the M1911 card: added to the share of hits on the head
   buff_luck_head: { value: 0.1, min: 0, max: 0.5, step: 0.01 },  // "Удача": the same for one fighter
   buff_coach_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер: крит": added to all five's share of hits on the head to the end of the match, adds up
-  buff_coach_react: { value: 0.01, min: 0, max: 0.05, step: 0.005 },// s off all five's reaction with "Тренер: реакция", to the end of the match, adds up
+  buff_coach_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s off all five's reaction with "Тренер: реакция", to the end of the match, adds up
   buff_killer: { value: 0.01, min: 0, max: 0.1, step: 0.005 },   // "Киллер": added to one fighter's accuracy and crit for each enemy he kills, to the end of the match
-  buff_killer_react: { value: 0.01, min: 0, max: 0.05, step: 0.005 },// s off his reaction for each of those kills (one step of the reaction coach)
-  buff_support_react: { value: 0.02, min: 0, max: 0.1, step: 0.005 },// "Поддержка": s off one fighter's reaction for each time he has died in the match
+  buff_killer_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s off his reaction for each of those kills (one step of the reaction coach)
+  buff_support_react: { value: 0.04, min: 0, max: 0.1, step: 0.005 },// "Поддержка": s off one fighter's reaction for each time he has died in the match
   buff_fear_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Мандраж: крит": off the whole enemy squad's share of hits on the head, to the end of the match, adds up
   buff_fear_aim: { value: 0.01, min: 0, max: 0.1, step: 0.005 }, // "Мандраж: точность": off every enemy shot's hit chance
-  buff_fear_react: { value: 0.01, min: 0, max: 0.05, step: 0.005 },// s added to every enemy's reaction by "Мандраж: реакция"
+  buff_fear_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s added to every enemy's reaction by "Мандраж: реакция"
   buff_aim_floor: { value: 0.5, min: 0, max: 1, step: 0.05 },    // a shot never drops below this share of its own hit chance, however many "Мандраж" are on
   buff_kit_mult: { value: 0.5, min: 0.1, max: 1, step: 0.05 },   // x defuse time with "Сапёрный набор"
   buff_cash: { value: 3000, min: 0, max: 20000, step: 250 },     // $ into the bank at once

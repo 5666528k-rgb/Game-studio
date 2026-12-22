@@ -1018,21 +1018,15 @@ const BUFF = id => BUFFS.find(b => b.id === id);
 const hasBuff = (p, id) => !!p && !!p.buff && p.buff.id === id;
 const permOf = (p, id) => p && p.perm[id] || 0;
 const buffText = (b, n = 1, t = b.text) => t.replace(/\{(\w+)(%?)\}/g, (_, k, pc) => pc ? Math.round(tune[k] * n * 1000) / 10 + '%' : (Math.round(tune[k] * n * 1000) / 1000).toLocaleString('ru-RU'));
-const deckRand = p => { let a = (match.seed * 31 + match.round * 1013 + p.k * 7717 + p.deck.length) >>> 0; // its own stream: the cards never shift the fight's random numbers
+const deckRand = (p, salt = 0) => { let a = (match.seed * 31 + match.round * 1013 + p.k * 7717 + salt * 104729) >>> 0; // its own stream: the cards never shift the fight's random numbers
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-/** Open this round's cards. A card is not dealt again until the deck runs out; cards of the other side are passed over. */
+/** Open this round's cards from the full deck, shuffled anew each round: every card has the same chance whatever was taken before (the person's rule). */
 function dealBuffs(p) {
-  const rand = deckRand(p), fits = id => !BUFF(id).side || BUFF(id).side === p.side;
-  p.buff = null; p.stripped = null; p.known = p.squad.map((f, i) => fighterBuffs(p, i)); p.hand = [];
-  while (p.hand.length < tune.buff_choices) {
-    let k = p.deck.findIndex(fits);
-    if (k < 0) { // shuffle everything that is not on the table back in
-      p.deck = BUFFS.map(b => b.id).filter(id => !p.hand.includes(id));
-      for (let i = p.deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p.deck[i], p.deck[j]] = [p.deck[j], p.deck[i]]; }
-      k = p.deck.findIndex(fits);
-    }
-    p.hand.push(p.deck.splice(k, 1)[0]);
-  }
+  const rand = deckRand(p);
+  p.buff = null; p.stripped = null; p.known = p.squad.map((f, i) => fighterBuffs(p, i));
+  p.deck = BUFFS.filter(b => !b.side || b.side === p.side).map(b => b.id);
+  for (let i = p.deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p.deck[i], p.deck[j]] = [p.deck[j], p.deck[i]]; }
+  p.hand = p.deck.splice(0, tune.buff_choices);
 }
 /** Put a card's weapon into a fighter's hands: his own from now on, until he dies. */
 function giveGun(f, gift) { f.gift = gift; f.weapon = gift.weapon; f.own.weapon = gift.weapon; }
@@ -1055,7 +1049,7 @@ function buffTarget(p, b) {
 }
 /** The bot (or a player who pressed READY without choosing) takes the card worth most to it, with some chance in it. */
 function autoBuff(p) {
-  const rand = deckRand(p);
+  const rand = deckRand(p, 1);
   const worth = b => (b.id === 'dispel' ? Math.min(10, stripWorth(foeOf(p), buffTarget(p, b))) : b.bot) + rand() * 4 - (b.weapon && W(p.squad[buffTarget(p, b)].weapon).price >= W(b.weapon).price ? 6 : 0) - (b.lasts === 'match' ? match.round / 3 : 0);
   const best = p.hand.map(BUFF).map(b => [worth(b), b]).sort((x, y) => y[0] - x[0])[0][1];
   takeBuff(p, best.id, best.pick ? buffTarget(p, best) : null);
