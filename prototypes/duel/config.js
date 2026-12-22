@@ -11,7 +11,7 @@ window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.4, min: 0, max: 1, step: 0.05 },
   // ---- Round ----
-  round_time: { value: 40, min: 20, max: 90, step: 1 },        // s: bomb timer when the round starts (bomb already planted)
+  round_time: { value: 60, min: 20, max: 90, step: 1 },        // s: bomb timer when the round starts (bomb already planted)
   // ---- Match (ТЗ 2026-12-21: MR6, first to 7, sides swap after 6 rounds) ----
   wins_needed: { value: 7, min: 1, max: 16, step: 1 },
   half_rounds: { value: 6, min: 1, max: 15, step: 1 },        // rounds before the sides swap
@@ -97,7 +97,7 @@ window.CONFIG = {
   trade_bonus: { value: 0.1, min: 0, max: 0.3, step: 0.01 },   // s off a Support's reaction to whoever just killed a teammate
   trade_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a teammate this close counts as his to trade
   tempo_default_wait: { value: 1.5, min: 0, max: 15, step: 0.5 },// s the attack holds at the start on Default
-  tempo_slow_wait: { value: 4, min: 0, max: 20, step: 0.5 },   // s on Slow, and everyone walks (quiet)
+  tempo_slow_wait: { value: 4, min: 0, max: 20, step: 0.5 },   // s on Slow; after the run to the zone everyone walks
   rotate_range: { value: 45, min: 10, max: 80, step: 1 },      // m: on "Rotate on noise" free defenders this far from the noise move to it
   // ---- Grenades (ranges in map cells, as the person set them) ----
   smoke_range_cells: { value: 10, min: 2, max: 20, step: 1 },
