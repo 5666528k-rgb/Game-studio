@@ -96,6 +96,14 @@ window.CONFIG = {
   change_wait: { value: 0.6, min: 0, max: 3, step: 0.1 },      // s with no enemy in sight before "Чейндж" moves after a kill
   change_range: { value: 30, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
   t_nade_trigger: { value: 12, min: 2, max: 20, step: 1 },      // m: a defender throws when an attacker is this close to the target
+  // ---- Smoke, fire and falling back (the person's rules, 2026-12-23) ----
+  smoke_depth: { value: 3, min: 0, max: 9, step: 0.5 },        // m of smoke a fighter standing in it sees through; past that, and across a cloud, nothing
+  smoke_hit: { value: 0.6, min: 0.1, max: 1, step: 0.05 },     // x hit chance for a shooter who stands in smoke
+  smoke_react: { value: 0.1, min: 0, max: 0.5, step: 0.01 },   // s slower to react while in smoke; first-look bonuses are lost too
+  smoke_peek: { value: 0.1, min: 0, max: 0.5, step: 0.01 },    // s: whoever is outside sees the one in the smoke this much earlier
+  hazard_stop: { value: 1.2, min: 0.5, max: 5, step: 0.1 },    // m before smoke or fire where a fighter told to wait stops
+  fall_range: { value: 20, min: 5, max: 60, step: 1 },         // m on foot: how far the next hiding place may be; he leaves when he is hit
+  fall_pause: { value: 3, min: 0, max: 15, step: 0.5 },        // s before he may fall back again
   // ---- Stances, tempo, defence rule (ТЗ 2026-12-21) ----
   support_lag: { value: 1.5, min: 0, max: 6, step: 0.25 },     // s a Support attacker leaves after the others (he trails the lead)
   trade_bonus: { value: 0.1, min: 0, max: 0.3, step: 0.01 },   // s off a Support's reaction to whoever just killed a teammate
@@ -184,6 +192,33 @@ window.MAPDATA = {
   // The plant: the red patch the person marked on the reference (orange box around M2.7–N3.6
   // there, our F/G 2.9–3.9 on the upper floor). The bomb lies in it; defenders start on it.
   plant: { name: 'Плент', color: '#ff3b2f', area: [5.73, 2.88, 6.92, 3.88] },
+  // Hiding places of the defence, only these (the circles the person drew, 2026-12-22). x, z in metres, y: the floor there.
+  spots: [
+    { id: 'N1', label: 'Гусь', x: 36.5, z: 7.5, y: 2.7 },
+    { id: 'N2', label: 'Угол шорта', x: 18.8, z: 12.2, y: 2.7 },
+    { id: 'N3', label: 'За ящиком', x: 40.1, z: 15.1, y: 2.7 },
+    { id: 'N4', label: 'Двойной', x: 35.4, z: 18.4, y: 2.7 },
+    { id: 'N5', label: 'За машиной', x: 52.5, z: 25.6, y: 0 },
+    { id: 'N6', label: 'Икс', x: 10.4, z: 26.1, y: -3 },
+    { id: 'N7', label: 'Верх лестницы', x: 19.1, z: 31.6, y: 2.1 },
+    { id: 'N8', label: 'Угол у машины', x: 52.0, z: 31.5, y: 0 },
+    { id: 'N9', label: 'Лестница', x: 21.6, z: 33.8, y: 1.1 },
+    { id: 'N10', label: 'Двери мида', x: 1.7, z: 33.6, y: -3 },
+    { id: 'N11', label: 'Под лестницей', x: 18.9, z: 36.5, y: 0 },
+    { id: 'N12', label: 'Угол лонга', x: 42.7, z: 44.4, y: 0 },
+    { id: 'N13', label: 'Синий', x: 33.9, z: 47.1, y: 0 },
+    { id: 'N14', label: 'Ниша лонга', x: 50.4, z: 53.4, y: 0 },
+    { id: 'N15', label: 'Бокс у дверей', x: 34.0, z: 54.9, y: 0 },
+    { id: 'N16', label: 'Двери лонга', x: 25.2, z: 55.4, y: 0 },
+    { id: 'N17', label: 'Спуск в яму', x: 42.8, z: 61.5, y: -3 },
+    { id: 'N18', label: 'Тупик', x: 35.0, z: 63.7, y: 0 },
+  ],
+  // Cover added on the person's marks "1" and "2" (2026-12-22): [x0, z0, x1, z1] in metres. crate: hides a crouching fighter;
+  // wall: hides a standing one. clear: map objects that stood in its place.
+  props: [
+    { kind: 'crate', area: [31.1, 54.2, 32.7, 55.8], y: 0 },
+    { kind: 'wall', area: [26.7, 10.6, 30.1, 14.1], y: 2.7, h: 2.4, clear: ['Barrel', 'Barrel001'] },
+  ],
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
   // runTo: [x, z] where the run ends (the person's marks, 2026-12-22): long: the mouth of the lane before the doors; short: where the open yard ends; mid: level with short
   zones: [

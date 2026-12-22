@@ -1,0 +1,6 @@
+18 hiding places drawn by the author, box and high wall, "Стоять/Отступать", smoke and fire orders, smoke penalties.
+Bots, 7 seed starts, 211 rounds: 114 to the attack (54%).
+All defenders "Стоять": attack 46.2% (10 matches). All "Отступать": 55.0% (6 matches).
+Smoke on the way: "Сквозь дым" goes in at once; "Ждать" waited 14.8 s for smoke and 4.0 s for fire (100 hp left against 53).
+Reaction in the edge of smoke against an enemy outside: 0.45 s against 0.25 s.
+All 18 places taken by a real tap: desktop, phone upright, phone landscape (emulated).
