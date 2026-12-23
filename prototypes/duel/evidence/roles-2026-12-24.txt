@@ -1,0 +1,5 @@
+Roles and tactics, 2026-12-24. Bot against bot, seeds 1000 7000 20000 33000: attack won 47 of 86 rounds (55%); before the change 43 of 87 (49%).
+Walk to the plant on Long with no enemies, five alike: Rush 18.0 s (No check, Default) or 25.1 s (Careful); Control 20.6 s (25.1 s Careful); Lurker 28.7 s (33.5 s Careful); Supports alone 34.9 s.
+Support behind a rusher: 2.5 m behind on the median, never ahead of him, looks into a spot in the same steps (43 of 43, 128 of 128).
+23 rounds with roles, tactics and lines changed at random in the fight: no error, no stuck round, nobody off the floor.
+Camera before the fight: gun, buy, armour, grenade, preset, card, "to the plan", role, tactic, line and back leave it in place on a computer, a phone upright and on its side.

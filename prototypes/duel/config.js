@@ -124,12 +124,15 @@ window.CONFIG = {
   hazard_stop: { value: 1.2, min: 0.5, max: 5, step: 0.1 },    // m before smoke or fire where a fighter told to wait stops
   fall_range: { value: 20, min: 5, max: 60, step: 1 },         // m on foot: how far the next hiding place may be; he leaves when he is hit
   fall_pause: { value: 3, min: 0, max: 15, step: 0.5 },        // s before he may fall back again
-  // ---- Stances, tempo, defence rule (ТЗ 2026-12-21) ----
-  support_lag: { value: 1.5, min: 0, max: 6, step: 0.25 },     // s a Support attacker leaves after the others (he trails the lead)
+  // ---- Roles and tactics (the person's rules, 2026-12-24) ----
+  support_gap: { value: 2.5, min: 1, max: 10, step: 0.5 },     // m a Support keeps behind the one he follows
+  support_peek: { value: 0.8, min: 0.3, max: 5, step: 0.1 },   // m behind him while the first looks into a spot, comes out on one or fights: both step out together
+  support_catch: { value: 1.15, min: 1, max: 2, step: 0.05 },  // x the first one's speed while the Support catches up with him
+  past_rounds: { value: 2, min: 1, max: 5, step: 1 },          // "Дефолт" checks the spots held by the enemy in this many last rounds
+  shot_alert: { value: 3, min: 0, max: 10, step: 0.5 },        // s after being shot at, or after taking a dead man's place, that even "Без чека" looks into the called spots
+  lurk_fight: { value: 1.5, min: 0.2, max: 6, step: 0.1 },     // s: gunfire on another line this fresh sends the Lurker down his own
   trade_bonus: { value: 0.1, min: 0, max: 0.3, step: 0.01 },   // s off a Support's reaction to whoever just killed a teammate
   trade_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a teammate this close counts as his to trade
-  tempo_default_wait: { value: 1.5, min: 0, max: 15, step: 0.5 },// s the attack holds at the start on Default
-  tempo_slow_wait: { value: 4, min: 0, max: 20, step: 0.5 },   // s on Slow; after the run to the zone everyone walks
   rotate_range: { value: 45, min: 10, max: 80, step: 1 },      // m: on "Rotate on noise" free defenders this far from the noise move to it
   // ---- Grenades (ranges in map cells, as the person set them) ----
   smoke_range_cells: { value: 10, min: 2, max: 20, step: 1 },
