@@ -481,6 +481,7 @@ body.m.paused #dock{grid-template-columns:1fr}body.m .fcard .eta{font-size:11px}
 <script src="config.js"></script>
 <script src="assets/nav.js"></script>
 <script src="assets/map.glb.js"></script>
+<script src="assets/skin.js"></script>
 <script src="assets/attack.glb.js"></script>
 <script src="assets/defense.glb.js"></script>
 <script src="assets/guns.glb.js"></script>
@@ -616,7 +617,7 @@ function setCover(root) {
       COVER[i] = Math.max(COVER[i], NAV.h[i] / 10 + tune.rim_h);
     }
   }
-  const geo = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshStandardMaterial({ color: 0xc9a46e, roughness: 0.9 });
+  const geo = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshStandardMaterial({ color: LOOK.cap, roughness: 0.9 });
   const im = new THREE.InstancedMesh(geo, mat, segs.length), m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), ps = new THREE.Vector3();
   segs.forEach((g, k) => { sc.set(g.along === 'x' ? R + 0.02 : 0.16, tune.rim_h, g.along === 'z' ? R + 0.02 : 0.16); ps.set(g.x, g.y + tune.rim_h / 2, g.z); m4.compose(ps, q, sc); im.setMatrixAt(k, m4); });
   im.castShadow = im.receiveShadow = true; scene3.add(im);
@@ -822,14 +823,16 @@ controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.M
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }; // one finger slides, two fingers pinch to zoom and twist to turn
 controls.screenSpacePanning = false; controls.zoomToCursor = true;
-scene3.add(new THREE.HemisphereLight(0xfff1d8, 0x6b4a2a, 1.5));
-const sun = new THREE.DirectionalLight(0xffe2b0, 2.5);
+scene3.add(new THREE.HemisphereLight(0xeaf1ff, 0x5f6068, 1.5)); // near-white sun, cool shade: the yellow cast is gone (the person's rule, 2026-12-23)
+const sun = new THREE.DirectionalLight(0xfff4e4, 2.6);
 sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 160 }); sun.shadow.bias = -0.0006;
+Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; // no stripes on walls the sun only grazes
 scene3.add(sun, sun.target);
 function resize() { layoutMode(); const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); applyView(); }
 addEventListener('resize', resize);
 const MAPC = new THREE.Vector3(27, 0, 51);
+/** Colours of the map's rims and of the far land, and the textures of assets/skin.js once they are in. */
+const LOOK = { cap: 0xe9dfce, sky: 0x6a665f, tex: {} };
 /** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
 function openRect() { const B = document.body.classList; if (B.contains('buying') && !B.contains('m') && !$('#wpop').hidden) return { left: 190, top: 60, width: innerWidth - 690, height: innerHeight - 250 }; // desk buy screen: the shop on the right, the squad on the left
   if (B.contains('planning') && !B.contains('buying') && !$('#dock').hidden) { const t = $('#topbar').getBoundingClientRect().bottom, b = $('#dock').getBoundingClientRect().top; if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // planning: between the bar and the cards
@@ -987,13 +990,13 @@ function buildSand() {
   const W = NX * R, D = NZ * R, F = 400, y = maxLvl - 0.02; // the land around the map
   quad(-F, -F, W + F, 0, y); quad(-F, D, W + F, D + F, y); quad(-F, 0, 0, D, y); quad(W, 0, W + F, D, y);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
-  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#d2ad78'; x.fillRect(0, 0, 256, 256);
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#8c867c'; x.fillRect(0, 0, 256, 256);
   let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; // a fixed pattern, not the game's dice
-  for (let k = 0; k < 9000; k++) { const l = 62 + r() * 22; x.fillStyle = `hsla(34,${40 + r() * 20}%,${l}%,${0.25 + r() * 0.35})`; x.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
-  for (let k = 0; k < 40; k++) { x.strokeStyle = `rgba(160,120,70,${0.08 + r() * 0.08})`; x.lineWidth = 2 + r() * 3; x.beginPath(); const y0 = r() * 256; x.moveTo(0, y0); x.bezierCurveTo(85, y0 + (r() - .5) * 40, 170, y0 + (r() - .5) * 40, 256, y0); x.stroke(); }
+  for (let k = 0; k < 9000; k++) { const l = 46 + r() * 14; x.fillStyle = `hsla(36,${7 + r() * 6}%,${l}%,${0.2 + r() * 0.3})`; x.fillRect(r() * 256, r() * 256, 1 + r() * 2, 1 + r() * 2); }
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
   const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: t, roughness: 1, metalness: 0 })); m.receiveShadow = true; scene3.add(m);
-  scene3.background = new THREE.Color(0xc9a56f);
+  m.material.onBeforeCompile = sh => { sh.uniforms.noiseTex = { value: LOOK.tex.noise }; sh.fragmentShader = 'uniform sampler2D noiseTex;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= 0.5 + 0.18 * texture2D(noiseTex, vMapUv / 6.0).r + 0.1 * texture2D(noiseTex, vMapUv / 1.7).g;'); }; // wide soft patches, so the tile never shows
+  scene3.background = new THREE.Color(LOOK.sky);
 }
 /** Roofs over the closed blocks inside the map. Not built since 2026-12-21: the person found them ugly. Kept for reference: a flat clay roof a little below
  *  the wall tops, so the walls' rims still show when the map is seen from above. */
@@ -1616,8 +1619,8 @@ function fogMats(root) {
   root.traverse(m => { if (!m.isMesh) return; for (const mat of [].concat(m.material)) { if (mat.userData.fog) continue; mat.userData.fog = true;
     mat.onBeforeCompile = sh => { Object.assign(sh.uniforms, FOG.u);
       sh.vertexShader = 'varying vec3 vFogW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vFogW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'uniform sampler2D fogTex; uniform float fogOn; uniform vec2 fogSize; varying vec3 vFogW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n float fw = texture2D(fogTex, vFogW.xz / fogSize).r; vec3 fc = gl_FragColor.rgb * (0.22 + 0.78 * fw); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(dot(fc, vec3(0.3, 0.59, 0.11))), fc, 0.35 + 0.65 * fw), fogOn);'); };
-    mat.customProgramCacheKey = () => 'fog'; mat.needsUpdate = true; } });
+      sh.fragmentShader = 'uniform sampler2D fogTex; uniform float fogOn; uniform vec2 fogSize; varying vec3 vFogW;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n float fw = texture2D(fogTex, vFogW.xz / fogSize).r; vec3 fc = gl_FragColor.rgb * (0.22 + 0.78 * fw); gl_FragColor.rgb = mix(gl_FragColor.rgb, mix(vec3(dot(fc, vec3(0.3, 0.59, 0.11))), fc, 0.35 + 0.65 * fw), fogOn);'); if (mat.userData.paint) mat.userData.paint(sh); };
+    mat.customProgramCacheKey = () => 'fog' + (mat.userData.look || ''); mat.needsUpdate = true; } });
 }
 /** Cast rays from every living fighter of the player's side over the sight grid; smoke stops them. While the round is bought and planned everything is under the fog but a small light around the own squad (the person's rule, 2026-12-23). */
 function updateFog() {
@@ -2188,6 +2191,71 @@ function worldSkin(root) {
   root.traverse(m => { if (!m.isMesh) return; for (const mat of [].concat(m.material)) { const v = want[mat && mat.name]; if (!v || done[v] || !mat.map || !mat.map.image) continue;
     try { const im = mat.map.image, c = document.createElement('canvas'), s = Math.min(512, im.width || 512); c.width = c.height = s; c.getContext('2d').drawImage(im, 0, 0, s, s);
       document.documentElement.style.setProperty(v, `url(${c.toDataURL('image/jpeg', 0.85)})`); done[v] = 1; } catch (e) { /* stays on the plain colours */ } } });
+}
+// ---- The look of the map: floors by zone, dark walls with a light rim, cover in strong colours (the person's rule, 2026-12-23) ----
+/** Pale crate texture times one of these; named by what the cover should read as from above. */
+const PAINTS = { green: 0x4f9a52, red: 0xb84a36, wood: 0xb98a52 };
+/** Which cover on the site and on Long wears which paint. The rest of the map keeps its old crates for now. */
+const COVER_PAINT = { Crate005: 'green', Crate006: 'green', Crate007: 'green', Crate008: 'green', Crate009: 'red', Crate020: 'red', Crate002: 'red',
+  Crate010: 'green', Crate011: 'red', Crate012: 'wood', Crate013: 'green', Crate014: 'red', Crate015: 'wood', CrateProp: 'green', PropWall: 'red' };
+/** A box's texture laid from its own shape: one whole picture on a side, or cut into squares about `cell` metres wide. */
+function boxUV(m, cell) {
+  const g = m.geometry = m.geometry.clone(); g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()), P = g.attributes.position, Q = g.attributes.normal, uv = new Float32Array(P.count * 2);
+  const n = a => cell ? Math.max(1, Math.round(s[a] * m.scale[a] / cell)) : 1, at = (i, a) => (P['get' + a.toUpperCase()](i) - b.min[a]) / s[a] * n(a);
+  for (let i = 0; i < P.count; i++) { const x = Math.abs(Q.getX(i)), y = Math.abs(Q.getY(i)), z = Math.abs(Q.getZ(i)), [u, v] = y >= x && y >= z ? ['x', 'z'] : x > z ? ['z', 'y'] : ['x', 'y']; uv[i * 2] = at(i, u); uv[i * 2 + 1] = at(i, v); }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+/** Ribbed steel for the blue container. */
+function ribs() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#d8d8d8'; x.fillRect(0, 0, 256, 256);
+  for (let k = 16; k < 240; k += 28) { const g = x.createLinearGradient(k, 0, k + 28, 0); g.addColorStop(0, '#fff'); g.addColorStop(0.45, '#d0d0d0'); g.addColorStop(0.6, '#8c8c8c'); g.addColorStop(1, '#d0d0d0'); x.fillStyle = g; x.fillRect(k, 16, 28, 224); }
+  x.strokeStyle = '#f4f4f4'; x.lineWidth = 16; x.strokeRect(8, 8, 240, 240); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
+/** Dress the map in the textures of assets/skin.js. Shapes, cover and sight stay as they were; the interface keeps its own stone and wood (worldSkin has read them by now). */
+async function mapLook(root) {
+  for (const [k, src] of Object.entries(window.SKIN)) { const im = new Image(); im.src = src; await im.decode(); const t = LOOK.tex[k] = new THREE.Texture(im), data = k === 'zones' || k === 'noise';
+    t.flipY = false; t.anisotropy = 8; if (!data) t.colorSpace = THREE.SRGBColorSpace; if (k !== 'zones') t.wrapS = t.wrapT = THREE.RepeatWrapping; else t.generateMipmaps = false, t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
+  delete window.SKIN;
+  const T = LOOK.tex, std = (look, o, paint) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, side: THREE.DoubleSide, ...o }); m.userData.look = look; m.userData.paint = paint; return m; };
+  const put = (sh, uniforms, head, at, body) => { for (const [k, v] of Object.entries(uniforms)) sh.uniforms[k] = { value: v }; sh.fragmentShader = head + sh.fragmentShader.replace(at, body); };
+  const pa = MAPDATA.plant.area, p0 = gridPos(pa[0], pa[1]), p1 = gridPos(pa[2], pa[3]);
+  const floor = std('floor', { map: null }, sh => put(sh, { zoneTex: T.zones, noiseTex: T.noise, asphaltTex: T.asphalt, concreteTex: T.concrete, siteBox: new THREE.Vector4((p0.x + p1.x) / 2, (p0.z + p1.z) / 2, (p1.x - p0.x) / 2, (p1.z - p0.z) / 2) },
+    'uniform sampler2D zoneTex, noiseTex, asphaltTex, concreteTex; uniform vec4 siteBox;\n', '#include <map_fragment>', `
+    vec2 w = vFogW.xz; vec3 zn = texture2D(zoneTex, vMapUv).rgb, far = texture2D(noiseTex, w / 41.0).rgb, near = texture2D(noiseTex, w / 9.0).rgb;
+    vec3 old = texture2D(map, vMapUv).rgb; old = mix(vec3(dot(old, vec3(0.3, 0.59, 0.11))), old, 0.6); // the old painting, less yellow
+    vec2 tw = mat2(0.8, 0.6, -0.6, 0.8) * w; // two turned copies mixed by wide noise: no repeat to see
+    vec3 as = mix(texture2D(asphaltTex, w / 6.0).rgb, texture2D(asphaltTex, tw / 7.3 + 0.37).rgb, smoothstep(0.42, 0.58, far.r)) * (0.88 + 0.24 * far.g);
+    as = mix(as, vec3(0.42, 0.34, 0.25), 0.75 * smoothstep(0.98, 0.76, zn.b + (near.r - 0.5) * 0.3)); // dust blown up against the walls
+    vec3 co = mix(texture2D(concreteTex, w / 6.0).rgb, texture2D(concreteTex, vec2(w.y + 3.0, -w.x) / 6.0).rgb, step(0.5, far.r)) * (0.9 + 0.2 * far.g);
+    vec2 sd = abs(w - siteBox.xy) - siteBox.zw; float e = max(sd.x, sd.y), aa = fwidth(e) + 0.01; // hazard stripes round the plant
+    float band = smoothstep(0.0, aa, e) * smoothstep(0.34 + aa, 0.34, e) * smoothstep(0.12, 0.3, near.b), st = abs(fract((w.x + w.y) / 0.8) - 0.5) * 2.0, sa = fwidth((w.x + w.y) / 0.4) + 0.02;
+    co = mix(co, mix(vec3(0.05, 0.05, 0.055), vec3(0.85, 0.5, 0.03), smoothstep(0.5 - sa, 0.5 + sa, st)), 0.88 * band);
+    float jag = (near.g - 0.5) * 0.5, wa = smoothstep(0.35, 0.65, zn.r + jag), wc = smoothstep(0.42, 0.58, zn.g + jag * 0.3);
+    diffuseColor.rgb = mix(mix(old, as * zn.b, wa), co * zn.b, wc);`));
+  root.traverse(m => { for (const x of [].concat(m.material || [])) if (x.name === 'map_paint' && x.map) floor.map = x.map; });
+  const wall = std('wall', { map: T.wall }, sh => { sh.vertexShader = 'attribute float rimY; varying float vRim; varying vec3 vUp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRim = rimY; vUp = mat3(modelMatrix) * normal;');
+    put(sh, { noiseTex: T.noise, capCol: new THREE.Color(LOOK.cap) }, 'uniform sampler2D noiseTex; uniform vec3 capCol; varying float vRim; varying vec3 vUp;\n', '#include <map_fragment>', `
+    vec3 un = normalize(vUp); vec2 dir = abs(un.y) > 0.99 ? vec2(1.0, 0.0) : normalize(vec2(-un.z, un.x)); float along = dot(vFogW.xz, dir); vec2 wu = vec2(along, -vFogW.y) / 6.0; // laid from the wall itself, never stretched
+    vec3 big = texture2D(noiseTex, vec2(along, vFogW.y) / 37.0).rgb;
+    diffuseColor.rgb = mix(texture2D(map, wu).rgb, texture2D(map, wu * vec2(-1.0, 1.0) + vec2(0.31, 0.5)).rgb, smoothstep(0.45, 0.55, big.r)) * (0.9 + 0.28 * big.g);
+    float cap = max(step(0.7, abs(un.y)), step(0.5, vRim) * step(vRim - vFogW.y, 0.28)); // tops and the rim under them
+    diffuseColor.rgb = mix(diffuseColor.rgb, capCol * (0.92 + 0.12 * big.b), cap);`); });
+  const cap = std('', { color: LOOK.cap }), box = {}, steel = std('', { map: ribs(), color: 0x2467c4, roughness: 0.6 });
+  for (const [k, c] of Object.entries(PAINTS)) box[k] = std('', { map: T.crate, color: c, roughness: 0.8 });
+  const barrel = std('', { color: 0xc4452f, roughness: 0.55 }), sack = std('', { color: 0x7c8a58 });
+  root.traverse(m => { if (!m.isMesh) return; const old = m.material.name, name = m.name, own = COVER_PAINT[name], up = m.parent && m.parent.name || '';
+    if (own) { boxUV(m, name === 'PropWall' ? 1.15 : 0); m.material = box[own]; }
+    else if (old === 'container_blue') { boxUV(m); m.material = steel; }
+    else if (/^Barrel00[2-6]/.test(name)) m.material = barrel;
+    else if (old === 'sack_burlap') m.material = sack;
+    else if (old === 'car_paint_faded') { m.material = m.material.clone(); m.material.userData = {}; m.material.color.set(0x17a3a0); }
+    else if (old === 'map_paint') m.material = /^Walls/.test(name) || /^Walls/.test(up) ? cap : floor;
+    else if (old === 'sandstone') { m.material = wall;
+      if (/^Walls/.test(name) || /^Walls/.test(up)) { // how high the wall stands over each corner, so its rim can be drawn
+        const P = m.geometry.attributes.position, top = {}, key = i => P.getX(i).toFixed(2) + ',' + P.getZ(i).toFixed(2), rim = new Float32Array(P.count);
+        for (let i = 0; i < P.count; i++) top[key(i)] = Math.max(top[key(i)] ?? -99, P.getY(i)); for (let i = 0; i < P.count; i++) rim[i] = top[key(i)];
+        m.geometry.setAttribute('rimY', new THREE.BufferAttribute(rim, 1)); } } });
+  fogMats(root);
 }
 // ---- 3D weapons: one textured model per weapon id (Meshy, 2026-12-22), from assets/guns.glb.js ----
 const gunModels = {}, gunHeld = {}; // the shop's model and the light one for the hands (same textures)
@@ -3078,7 +3146,7 @@ async function boot() {
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); addProps(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
-  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); gripFrame('attack'); gripFrame('defense'); if (!CHEAP) makePortraits(); worldSkin(mapRoot); makeGunThumbs();
+  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); gripFrame('attack'); gripFrame('defense'); if (!CHEAP) makePortraits(); worldSkin(mapRoot); await mapLook(mapRoot); makeGunThumbs();
   slots = MAPDATA.spots.map(({ id, label, x, y, z }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
