@@ -579,6 +579,7 @@ body.m #avatars .ntray .ngrp{margin-bottom:18px}
 <script src="assets/attack.glb.js"></script>
 <script src="assets/defense.glb.js"></script>
 <script src="assets/guns.glb.js"></script>
+<script src="assets/nades.glb.js"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -1677,11 +1678,17 @@ function hurt(e, dmg, by, what, head) {
     e.deathT = 0; play(e.view, 'idle', 0.1, 0); deathSound(e); markBody(e); renderFeed();
   }
 }
+/** The grenade that flies: the Meshy model, about four times life size so it reads from above; a plain ball if the model did not load. */
+function nadeMesh(type) {
+  const src = nadeModels[type];
+  if (src) { const m = src.clone(); m.rotation.order = 'YXZ'; m.userData.model = true; return m; }
+  const col = type === 'smoke' ? 0xbfc4c8 : type === 'flash' ? 0xfff6c0 : NADE(type).fire ? 0xb5651d : 0x556b2f;
+  return new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: col }));
+}
 function throwNade(u, n) {
   const from = { x: u.x, y: u.y + 1.6, z: u.z }, to = n.target, d = Math.hypot(to.x - from.x, to.z - from.z);
   const flight = Math.max(0.5, d / 15);
-  const geo = new THREE.SphereGeometry(0.14, 10, 8), col = n.type === 'smoke' ? 0xbfc4c8 : n.type === 'flash' ? 0xfff6c0 : NADE(n.type).fire ? 0xb5651d : 0x556b2f;
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col })); m.position.set(from.x, from.y, from.z); scene3.add(m);
+  const m = nadeMesh(n.type); m.position.set(from.x, from.y, from.z); m.rotation.y = Math.atan2(to.x - from.x, to.z - from.z); scene3.add(m);
   flying.push({ type: n.type, from, to, t: 0, flight, pop: n.type === 'smoke' ? flight : Math.max(flight, tune.grenade_fuse), m, by: u, arc: Math.min(8, 1.5 + d * 0.22) });
   n.thrown = true; u.busy = tune.throw_time; blastSound('throw', u);
   events.push({ t: state.t, type: 'throw', by: u.name, nade: n.type });
@@ -1937,6 +1944,7 @@ function simStep(dt) {
   for (let k = flying.length - 1; k >= 0; k--) {
     const g = flying[k]; g.t += dt; const s = Math.min(1, g.t / g.flight);
     g.m.position.set(g.from.x + (g.to.x - g.from.x) * s, g.from.y + (g.to.y + 0.15 - g.from.y) * s + Math.sin(Math.PI * s) * g.arc, g.from.z + (g.to.z - g.from.z) * s);
+    if (g.m.userData.model) g.m.rotation.x = Math.PI / 2 + s * Math.PI * 2 * Math.max(1, Math.round(g.flight * 1.7)); // tumbles, and ends up lying on its side
     if (g.t >= g.pop) { flying.splice(k, 1); popNade(g); }
   }
   for (let k = smokes.length - 1; k >= 0; k--) {
@@ -2564,6 +2572,18 @@ async function loadGuns(tick) {
     try { const o = await get('gun_' + w.id); let mat = null; o.traverse(m => { if (m.isMesh) mat = m.material; }); gunModels[w.id] = centreGun(o);
       const l = await get('gunlod_' + w.id); l.traverse(m => { if (m.isMesh) { m.material = mat; m.castShadow = true; } }); gunHeld[w.id] = centreGun(l); } catch (e) { console.warn('weapon model', w.id, e); }
   }
+}
+// ---- 3D grenades: four light models with one texture (Meshy, 2026-12-23), from assets/nades.glb.js ----
+const nadeModels = {}, NADE_SCALE = 0.7;
+async function loadNades() {
+  try {
+    const o = (await loader.parseAsync(b64buf(window.GLB.nades), '')).scene; delete window.GLB.nades;
+    for (const t of NADES) {
+      const part = o.getObjectByName('nade_' + t); if (!part) continue;
+      part.traverse(m => { if (m.isMesh) m.castShadow = true; }); part.position.multiplyScalar(NADE_SCALE); part.scale.multiplyScalar(NADE_SCALE);
+      const g = new THREE.Group(); g.add(part); nadeModels[t] = g;
+    }
+  } catch (e) { console.warn('grenade models', e); }
 }
 const _v = Array.from({ length: 8 }, () => new THREE.Vector3()), _q = Array.from({ length: 5 }, () => new THREE.Quaternion());
 /** Where the fighter's hand holds a gun: a frame at the grip (x along the barrel, y up) in the right hand's space, read from the aimed idle pose. */
@@ -3390,7 +3410,7 @@ async function boot() {
     const [id, name] = parts[k]; $('#lt').textContent = `Загружаю: ${name}…`; bar.style.width = (k / parts.length * 100) + '%';
     g[id] = await loader.parseAsync(b64buf(window.GLB[id]), ''); delete window.GLB[id];
   }
-  await loadGuns(() => { $('#lt').textContent = 'Загружаю: оружие…'; });
+  await loadGuns(() => { $('#lt').textContent = 'Загружаю: оружие…'; }); await loadNades();
   bar.style.width = '100%';
   mapRoot = g.map.scene; scene3.add(mapRoot);
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });

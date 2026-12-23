@@ -46,6 +46,12 @@
   model: meshy
   date: 2026-12-22
   ships: true
+- path: assets/nades.glb.js
+  origin: ai
+  tool: "Meshy image-to-3d from our own drawn row of four grenades (30 credits), cut into four, 2500 triangles each and 1024 webp by tools/nades.mjs; original and task id in the project files, art/ui"
+  model: meshy
+  date: 2026-12-23
+  ships: true
 - path: assets/cards/*.jpg
   origin: code
   tool: "tools/cards.js: 17 buff-card pictures rendered from our own weapon and fighter models and shapes built in code, brush filter on top; no image generator"
