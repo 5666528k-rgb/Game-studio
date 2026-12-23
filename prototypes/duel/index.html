@@ -251,9 +251,9 @@ body.m .verdict{font-size:34px}
 .fcard .fh .dot{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 .fcard .fh .cost{margin-inline-start:auto;color:#ffb45e;font-size:12px}
 .fcard .gear{display:grid;grid-template-columns:1fr 34px;gap:4px}
-.ncells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.ncells .ubtn{min-height:28px;height:28px;padding:0 3px;display:flex;align-items:center;justify-content:center;gap:3px}.ncells .ubtn .ic svg{width:18px;height:18px}.fcard:not(.buy) .ncells .ubtn{gap:1px;padding:0}.fcard:not(.buy) .ncells .ubtn small{display:none}
-.ncells .ubtn small{font-size:11px;font-variant-numeric:tabular-nums}
-.ncells .ubtn:not(.has) .ic{opacity:.45}.fcard.buy .ncells .ubtn{height:46px;flex-direction:column;gap:0}
+
+
+
 .fcard .gear button{min-height:38px;padding:0 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
 .fcard .wbtn small{font-size:11px;line-height:1.1}
 .fcard .ubtn{touch-action:none}.fcard .ubtn.warn{border-color:var(--bad)}
@@ -295,7 +295,7 @@ body.buying:not(.m) #wpop{left:auto;right:10px;top:64px;bottom:200px;transform:n
 body.buying:not(.m) #wpop .tiers{grid-template-columns:1fr 1fr}
 body.m .fcard{width:128px;padding:3px;gap:3px}
 body.m .fcard .fh{font-size:11.5px}
-body.m .fcard .gear{grid-template-columns:1fr 26px;gap:3px}body.m .ncells{gap:2px}body.m .ncells .ubtn{padding:0}.eta i{font-style:normal}body.m .fcard.buy .ncells .ubtn small{font-size:10px;letter-spacing:-.02em}
+body.m .fcard .gear{grid-template-columns:1fr 26px;gap:3px}.eta i{font-style:normal}
 body.m .fcard .gear button{min-height:30px}
 body.m .fcard .seg button{font-size:10px;min-height:24px}
 body.m #dock .presets button{min-height:26px;font-size:12px;padding:0 6px}
@@ -357,8 +357,8 @@ body.m.buying #dock .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:
 body.m .fcard.buy{width:auto}
 body.m .fcard.buy .fh{flex-wrap:wrap;gap:0 4px;font-size:12px;min-height:34px;align-content:flex-start}
 body.m .fcard.buy .fh .dot{display:none}body.m .fcard.buy .fh .cost{margin:0;font-size:11px;flex-basis:100%}
-body.m .fcard.buy{display:grid;grid-template-columns:1fr 1fr;gap:3px}body.m .fcard.buy .fh{grid-column:1/-1}body.m .fcard.buy .gear,body.m .fcard.buy .ncells{display:contents}
-body.m .fcard.buy .gear .wbtn{grid-column:1/-1;min-height:56px}body.m .fcard.buy .gear .abtn{grid-column:1/-1;height:30px;min-height:30px}body.m .fcard.buy .ncells .ubtn{height:38px;min-height:38px}
+body.m .fcard.buy{display:grid;grid-template-columns:1fr 1fr;gap:3px}body.m .fcard.buy .fh{grid-column:1/-1}
+body.m .fcard.buy .gear .wbtn{grid-column:1/-1;min-height:56px}body.m .fcard.buy .gear .abtn{grid-column:1/-1;height:30px;min-height:30px}
 body.m #wpop{top:calc(max(8px,env(safe-area-inset-top)) + 78px);max-height:calc(100dvh - 330px)}
 body.m.planning:not(.buying) #dock .presets{display:none}body.m #dock .gocol{grid-column:1/-1}
 body.m #wpop .item{grid-template-columns:1fr auto;padding:6px 8px}
@@ -429,10 +429,10 @@ body.m #draft .who button{min-height:44px;grid-template-columns:32px 1fr 56px;ga
 @keyframes dealup{0%{transform:translate(calc(var(--n)*-100%),-110%) rotateY(180deg) scale(.72)}55%{transform:rotateY(180deg)}100%{transform:none}}
 /* the grenade button in the fight, the pause dock, the time to the plant */
 .ava{border:1px solid #2c1a0a;border-left:4px solid var(--c)}
-.nbs{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:3px}.nbtn:disabled{opacity:.3;border-color:#6b5a45}
-.nbtn{width:100%;height:30px;min-height:0;padding:0;display:grid;place-items:center;touch-action:none;color:#fff1da;border:1px solid #f0b862;border-radius:5px;background:linear-gradient(rgba(120,80,30,.6),rgba(50,28,8,.75)),var(--wood) 0 0/150px}
-.nbtn .ic svg{width:22px;height:22px}.nbtn[aria-pressed=true]{background:#f0b862;color:#1a0e04}
-.foe .nbtn{height:24px}
+
+
+
+
 .fcard .wbtn,.fcard .ubtn{touch-action:none}.fcard.drop{box-shadow:0 0 0 3px #6fe07a}.fcard.dead{opacity:.45;pointer-events:none}
 .fcard .ord button{white-space:nowrap}body.m .fcard .ord button{font-size:9.5px;letter-spacing:-.2px}
 .fcard .eta{font-size:12px;text-align:center;color:#ffe2b0;text-shadow:0 1px 2px #000;white-space:nowrap}
@@ -447,14 +447,104 @@ body.paused #ui header,body.paused #ui footer,body.paused #hint{visibility:hidde
 #stats table{border-collapse:collapse;width:100%;margin-bottom:12px;font-size:14px;font-variant-numeric:tabular-nums}#stats caption{text-align:left;font-weight:800;font-size:17px;padding-bottom:4px}
 #stats th,#stats td{padding:5px 8px;text-align:right;border-bottom:1px solid rgba(255,230,190,.16)}#stats thead th{font-size:12px;font-weight:600;color:#e8d2ae}#stats tbody th,#stats thead th:first-child{text-align:left}#stats tbody th{border-left:4px solid var(--c)}
 #stats tr.dead{opacity:.5}#stats p{font-size:12.5px;color:#e8d2ae;margin:0 0 8px}
-body.m .nbs{width:100%;gap:2px;margin-top:2px}body.m .nbtn{height:36px}body.m .foe .nbtn{height:30px}
+
 body.m #stats table{font-size:12px}body.m #stats th,body.m #stats td{padding:4px 3px}body.m #stats thead th{font-size:10px;white-space:normal;vertical-align:bottom}body.m #stats .sbox{padding:10px}
 @media (orientation:landscape){body.m.planning:not(.buying) #topbar,body.m.paused #topbar{flex-wrap:nowrap;gap:6px;padding:2px 8px;max-width:calc(100vw - 12px);top:max(2px,env(safe-area-inset-top))}
 body.m.planning:not(.buying) #topbar .lab,body.m.paused #topbar .lab,body.m.planning:not(.buying) #radar,body.m.paused #radar{display:none}body.m.planning:not(.buying) #topbar button,body.m.paused #topbar button{min-height:26px;font-size:11px;padding:0 5px;white-space:nowrap}
-body.m:not(.buying) .fcard{position:relative;gap:2px}body.m:not(.buying) .fcard .wbtn small{display:none}body.m:not(.buying) .fcard .gear button{min-height:26px;height:26px}body.m:not(.buying) .fcard .gthumb{height:20px}body.m:not(.buying) .fcard .seg button{min-height:23px;height:23px}body.m:not(.buying) .fcard .pos button small{display:none}body.m.planning:not(.buying) #topbar>*,body.m.paused #topbar>*{flex:none;white-space:nowrap}body.m.planning:not(.buying) .score small,body.m.paused .score small{display:none}body.m.planning:not(.buying):not(.paused) .fcard .eta.no{display:none}body.m.planning:not(.buying):not(.paused) .fcard .eta{position:absolute;right:6px;top:4px;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px}body.m.planning:not(.buying):not(.paused) .fcard .eta i{display:none}body.m.paused .fcard .eta{font-size:10px;line-height:12px}body.m.planning:not(.buying):not(.paused) .fcard .cost{display:none}body.m:not(.buying) .fcard .ncells .ubtn{height:24px;min-height:24px}}
-@media (orientation:landscape){body.m .ava{max-width:none;flex:0 1 104px;grid-template-columns:34px 1fr;justify-items:stretch;gap:0 4px}body.m .ava .pic{width:34px;height:34px;grid-area:1/1}body.m .ava .nbtn{height:30px}body.m .ava .nm,body.m .ava .st{grid-column:1/-1}body.m .ava .wp{display:none}}
-@media (orientation:portrait){body.m .ava .nbs{grid-template-columns:1fr 1fr}body.m .ava .nbtn{height:32px}body.m .ava .nbtn .ic svg{width:19px;height:19px}body.m #stats .adr{display:none}body.m .ava{align-content:start}}
+body.m:not(.buying) .fcard{position:relative;gap:2px}body.m:not(.buying) .fcard .wbtn small{display:none}body.m:not(.buying) .fcard .gear button{min-height:26px;height:26px}body.m:not(.buying) .fcard .gthumb{height:20px}body.m:not(.buying) .fcard .seg button{min-height:23px;height:23px}body.m:not(.buying) .fcard .pos button small{display:none}body.m.planning:not(.buying) #topbar>*,body.m.paused #topbar>*{flex:none;white-space:nowrap}body.m.planning:not(.buying) .score small,body.m.paused .score small{display:none}body.m.planning:not(.buying):not(.paused) .fcard .eta.no{display:none}body.m.planning:not(.buying):not(.paused) .fcard .eta{position:absolute;right:6px;top:4px;max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:16px}body.m.planning:not(.buying):not(.paused) .fcard .eta i{display:none}body.m.paused .fcard .eta{font-size:10px;line-height:12px}body.m.planning:not(.buying):not(.paused) .fcard .cost{display:none}}
+@media (orientation:landscape){body.m .ava{max-width:none;flex:0 1 104px;grid-template-columns:34px 1fr;justify-items:stretch;gap:0 4px}body.m .ava .pic{width:34px;height:34px;grid-area:1/1}body.m .ava .nm,body.m .ava .st{grid-column:1/-1}body.m .ava .wp{display:none}}
+@media (orientation:portrait){body.m .ava .nbs{grid-template-columns:1fr 1fr}body.m #stats .adr{display:none}body.m .ava{align-content:start}}
 body.m.paused #dock{grid-template-columns:1fr}body.m .fcard .eta{font-size:11px}
+/* ---- The drawn interface (the person's ask, 2026-12-23): frames and buttons by Nano Banana 3, cut by tools/ui.py ---- */
+:root{--nt:58px;--gold:#f0c26a;--cream:#fbeed3;--mute:#c9b48f}
+#dock,#ui header{background:none;box-shadow:none;clip-path:none;border:0;isolation:isolate}
+#dock::before,#ui header::before{content:"";position:absolute;inset:var(--nt) -10px -8px;z-index:-1;border:1px solid transparent;border-image:url(assets/ui/panel.webp) 78 80 40 80 fill/39px 40px 20px 40px stretch;filter:drop-shadow(0 -6px 14px rgba(0,0,0,.5))}
+#dock{padding:0 30px max(14px,env(safe-area-inset-bottom));gap:12px}
+#dock .presets,#dock .gocol,#dock>.go{margin-top:calc(var(--nt) + 24px)}
+#ui header{position:relative;margin:0 -10px -10px;padding:0 34px 16px}
+#dock .cards{display:grid;grid-template-rows:auto auto;grid-auto-flow:column;gap:0 6px}
+/* the grenade tray: a panel of its own over the cards, a group of four under each fighter's colour */
+.ngrp{height:calc(var(--nt) - 4px);display:grid;grid-template-columns:repeat(4,1fr);align-items:center;gap:2px;padding:6px 8px;border:1px solid transparent;border-image:url(assets/ui/tray.webp) 38 fill/13px stretch;position:relative;margin-bottom:26px;filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+.ngrp::after{content:"";position:absolute;left:14px;right:14px;bottom:1px;height:3px;border-radius:2px;background:var(--c)}
+.ngrp.dead{opacity:.45}.ngrp.drop{filter:drop-shadow(0 0 6px #6fe07a)}
+#dock button.nslot,#ui button.nslot{position:relative;width:100%;height:42px;min-height:0;padding:0;margin:0;border:1px solid transparent;background:none;box-shadow:none;border-image:url(assets/ui/slot.webp) 46 fill/9px stretch;touch-action:none;display:grid;place-items:center;overflow:visible}
+.nslot img{display:block;height:31px;width:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 1px 1px #000)}
+.nslot.n-smoke img{height:36px}.nslot.n-molotov img{height:35px}
+.nslot:not(.has) img{filter:grayscale(.85) brightness(.8);opacity:.6}
+#dock button.nslot[aria-pressed=true],#ui button.nslot[aria-pressed=true]{border-image-source:url(assets/ui/slot_on.webp);filter:drop-shadow(0 0 5px #ffb53a)}
+#dock button.nslot:disabled{opacity:1}
+.nslot small{position:absolute;left:0;right:0;bottom:-1px;font-size:11px;line-height:13px;font-weight:800;color:var(--cream);text-shadow:0 0 2px #000,0 1px 2px #000,0 0 3px #000}
+.foe .ngrp{grid-column:1/-1;height:32px;margin:2px 0 0;padding:2px 5px}#ui .foe button.nslot{height:26px}.foe .nslot img{height:20px!important}
+#avatars .ntray{overflow:visible}#avatars .ntray .ngrp{flex:none;width:156px}body.m #avatars .ntray .ngrp{width:auto;flex:1 1 0}
+body.planning:not(.buying) #hint{display:none}
+/* buttons */
+#dock button,#topbar button,footer button,#overlay button,#stats button,#draft .bk,#wpop .x{border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui/btn.webp) 34 fill/11px stretch;color:#2a1a09;text-shadow:0 1px 0 rgba(255,244,222,.6);font-weight:700}
+#dock button:hover:not(:disabled),#topbar button:hover:not(:disabled),footer button:hover:not(:disabled),#overlay button:hover:not(:disabled){background:none;filter:brightness(1.12)}
+#dock button:active:not(:disabled),#topbar button:active:not(:disabled),footer button:active:not(:disabled),#overlay button:active:not(:disabled){transform:translateY(1px);filter:brightness(.9)}
+#dock button[aria-pressed=true],#topbar button[aria-pressed=true],footer button[aria-pressed=true]{background:none;box-shadow:none;border-image-source:url(assets/ui/btn_on.webp);color:#221203;text-shadow:0 1px 0 rgba(255,232,170,.6)}
+#dock button:disabled,#topbar button:disabled,footer button:disabled,#overlay button:disabled{opacity:1;border-image-source:url(assets/ui/btn_off.webp);color:#a89a86;text-shadow:0 1px 1px #000}
+#dock button.go,#dock .gocol .go,#overlay button.go{background:none;border:1px solid transparent;box-shadow:none;border-image:url(assets/ui/go.webp) 64 fill/24px stretch;color:#fff;text-shadow:0 2px 3px #000;letter-spacing:.06em;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+#overlay button.go{min-height:54px;padding:0 28px}
+#dock .seg,#topbar .seg{padding:2px;gap:2px;background:rgba(0,0,0,.5);border-radius:5px;box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,235,200,.12)}
+#dock .seg button,#topbar .seg button{margin:0;border-image:none;border-radius:4px;color:#e9d8b8;text-shadow:0 1px 2px #000;background:linear-gradient(rgba(255,235,200,.1),rgba(255,235,200,.02))}
+#dock .seg button[aria-pressed=true],#topbar .seg button[aria-pressed=true]{color:#221203;text-shadow:0 1px 0 rgba(255,232,170,.6);background:linear-gradient(#ffdc8c,#d08a2c 55%,#b86f1c);box-shadow:inset 0 1px 0 #fff0c0,0 0 6px rgba(255,170,50,.45)}
+#dock .pos button[aria-pressed=true]{border-image:none;color:#140c04;background:linear-gradient(rgba(255,255,255,.35),rgba(0,0,0,.15)),var(--zc,var(--sand));box-shadow:0 0 0 1px rgba(255,240,210,.6) inset}
+/* fighter cards */
+.fcard,.ava{border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui/card.webp) 38 fill/15px stretch;padding:10px}
+.fcard{position:relative}.fcard.sel{box-shadow:none;filter:drop-shadow(0 0 5px var(--c)) brightness(1.12)}.fcard.drop{box-shadow:none;filter:drop-shadow(0 0 7px #6fe07a)}
+.fcard .fh{margin:-1px -1px 0;padding:2px 6px;border-radius:3px;background:linear-gradient(90deg,color-mix(in srgb,var(--c) 75%,#000),color-mix(in srgb,var(--c) 18%,transparent))}.fcard .fh .dot{display:none}.fcard .fh .cost{color:#ffd28a;text-shadow:0 1px 2px #000}
+.fcard .gear button{border:1px solid rgba(0,0,0,.7)!important;border-image:none!important;border-radius:4px!important;color:var(--cream)!important;text-shadow:0 1px 2px #000!important;background:radial-gradient(ellipse at 50% 35%,rgba(255,226,170,.2),rgba(0,0,0,.35) 80%)!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.7),0 1px 0 rgba(255,235,200,.12)!important}
+.fcard .gear button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--gold),inset 0 2px 8px rgba(255,170,50,.35)!important}
+#dock .lab,#dock .presets .lab,footer .calls .lab{color:var(--gold);text-shadow:0 1px 2px #000}
+#dock .presets button{min-width:76px}
+.ava{padding:9px 9px 8px;background:none;color:var(--cream)}.ava .pic{border-radius:3px;box-shadow:0 0 0 2px var(--c),0 0 6px rgba(0,0,0,.8)}
+.foes .foe{border:1px solid rgba(0,0,0,.7);border-left:4px solid var(--c);border-radius:4px;background:linear-gradient(rgba(255,226,170,.1),rgba(0,0,0,.25));box-shadow:inset 0 1px 4px rgba(0,0,0,.7)}
+/* the info bar on top */
+#topbar{left:0;right:0;margin:auto;width:max-content;transform:none;max-width:calc(100vw - 24px);min-height:58px;padding:9px 30px;border:1px solid transparent;border-radius:0;background:none;color:var(--cream);box-shadow:none;border-image:url(assets/ui/bar.webp) 58 62 fill/27px 29px stretch;filter:drop-shadow(0 5px 10px rgba(0,0,0,.5))}
+#topbar .score{align-items:center;gap:10px;text-shadow:0 1px 2px #000}
+#topbar .score b{font-size:32px;color:#fff;text-shadow:0 0 12px rgba(255,190,90,.55),0 2px 2px #000}
+#topbar .score .atk,#topbar .score .def{padding:3px 9px;border-radius:4px;color:#fff;font-weight:800}
+#topbar .score .atk{background:linear-gradient(#3f7fce,#1f4a86)}#topbar .score .def{background:linear-gradient(#dd7a26,#8f430c)}
+#topbar .score small,#topbar .lab,#topbar .intel{color:var(--mute)}#topbar .intel b{color:var(--cream)}#topbar .stepname{color:var(--gold);text-shadow:0 1px 2px #000}
+#topbar .bank{color:#8be07f;text-shadow:0 0 10px rgba(90,220,90,.35),0 1px 2px #000;font-size:26px}
+body:not(.m) #ui #timer{position:fixed;top:68px;left:0;right:0;margin:auto;width:150px;padding:9px 14px;text-align:center;border:1px solid transparent;border-image:url(assets/ui/card.webp) 38 fill/15px stretch;color:var(--gold);text-shadow:0 1px 2px #000;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+#ui header #timer{color:var(--gold);text-shadow:0 1px 2px #000}#ui header #timer.hot{color:#ff6a55}
+#ui header h1{color:var(--gold);text-shadow:0 2px 3px #000}
+#toast{top:140px}
+/* the rest of the panels */
+#wpop,#overlay .box,#stats .sbox{border:1px solid transparent;border-radius:0;background:none;border-image:url(assets/ui/tray.webp) 40 fill/24px stretch;box-shadow:none;padding:24px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.6))}
+#overlay .box{padding:34px 40px}#overlay.review .box{padding:24px 34px}
+#wpop .item{border:1px solid rgba(0,0,0,.8);border-radius:4px;background:linear-gradient(rgba(255,226,170,.1),rgba(0,0,0,.2))}
+#wpop .item:hover:not(:disabled){background:linear-gradient(rgba(255,226,170,.2),rgba(255,226,170,.05))}
+#radar{border:12px solid transparent;border-radius:0;background:#14100cf0 padding-box;border-image:url(assets/ui/tray.webp) 38/13px stretch;box-shadow:none;filter:drop-shadow(0 4px 8px rgba(0,0,0,.5))}
+#hint,#toast{border:1px solid rgba(240,194,106,.45);border-radius:4px;background:linear-gradient(#2a221bf2,#17120ef2);color:var(--cream);box-shadow:0 4px 12px rgba(0,0,0,.5)}
+footer .calls{padding:7px 14px;border:1px solid transparent;border-radius:0;background:none;border-image:url(assets/ui/tray.webp) 38 fill/13px stretch}
+#ghost .gthumb img{width:auto;max-width:64px}
+/* phone */
+body.m{--nt:46px}
+body.m .ngrp{padding:4px 5px;margin-bottom:18px}body.m #dock button.nslot,body.m #ui button.nslot{height:34px;border-image-width:7px}body.m .nslot img{height:24px}body.m .nslot.n-smoke img,body.m .nslot.n-molotov img{height:28px}.nslot small{letter-spacing:-.02em}
+body.m .fcard{padding:7px;border-image-width:11px}body.m .ava{padding:6px 5px;border-image-width:10px}
+body.m #dock{padding:0 12px max(8px,env(safe-area-inset-bottom))}body.m #ui header{padding:0 14px 8px;margin:0 -6px -6px}
+body.m #dock::before,body.m #ui header::before{border-image-width:26px 27px 13px 27px;inset:var(--nt) -6px -6px}
+body.m #dock .presets,body.m #dock .gocol,body.m #dock>.go{margin-top:calc(var(--nt) + 16px)}
+body.m #topbar{min-height:0;padding:8px 16px;border-image-width:18px 19px}body.m #topbar .score b{font-size:22px}body.m #topbar .bank{font-size:18px}
+body.m #dock button.go,body.m #dock .gocol .go{border-image-width:16px}body.m #radar{border-width:8px;border-image-width:9px}
+body.m #overlay .box{padding:24px}
+body.planning.buying:not(.m) #mid{padding-bottom:236px}body.buying:not(.m) #wpop{bottom:236px}body:not(.m) #wpop .item{grid-template-columns:60px 1fr auto}body:not(.m) #wpop .item .gthumb{width:60px}
+body.m .fcard .st button{font-size:9.5px;letter-spacing:-.03em;padding:0}@media (orientation:landscape){body.m #topbar>button{border-image-width:7px;padding:0 9px!important}}
+.fcard .ord button{padding:0 1px;letter-spacing:-.02em}.fcard .ord button:first-child{flex:1.55}
+@media (orientation:landscape){body.m .ava,body.m #avatars .ntray .ngrp{flex:1 1 0;max-width:132px}}
+body.m #ui .foe .ngrp{height:28px;padding:1px 4px;margin:1px 0 4px}body.m #ui .foe button.nslot{height:24px;border-image-width:5px}body.m .foe .nslot img{height:18px!important}
+@media (orientation:portrait){
+body.m #topbar{left:8px;right:8px;width:auto;gap:5px 10px;flex-wrap:wrap}body.m #topbar .score small{display:none}
+body.m:not(.planning) #timer{position:fixed;top:calc(max(8px,env(safe-area-inset-top)) + 54px);right:8px;min-width:0;padding:7px 12px;border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui/card.webp) 38 fill/11px stretch}
+body.m #dock::before{top:0}body.m #dock .presets,body.m #dock .gocol,body.m #dock>.go{margin-top:18px}body.m #dock .presets .lab{display:none}body.m #dock .presets button{min-width:0}body.m #dock .cards{grid-auto-columns:auto}
+body.m.buying #dock .cards{grid-auto-flow:row;grid-template-rows:none}body.m.buying .ngrp{order:0}body.m.buying .fcard{order:1}
+body.m .fcard.buy .gear{display:contents}
+/* five fighters across an upright phone: the grenades stand two by two, wide enough for a finger */
+body.m:not(.planning){--nt:88px}body.m.buying .ngrp,body.m #avatars .ntray .ngrp{height:84px;grid-template-columns:1fr 1fr;padding:7px 6px 8px;margin-bottom:8px}
+body.m #avatars .ntray .ngrp{margin-bottom:18px}
+}
 </style>
 </head>
 <body>
@@ -831,8 +921,9 @@ const MAPC = new THREE.Vector3(27, 0, 51);
 /** Colours of the map's rims and of the far land, and the textures of assets/skin.js once they are in. */
 const LOOK = { cap: 0xd9cbb4, sky: 0x77695a, tex: {} };
 /** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
-function openRect() { const B = document.body.classList; if (B.contains('buying') && !B.contains('m') && !$('#wpop').hidden) return { left: 190, top: 60, width: innerWidth - 690, height: innerHeight - 250 }; // desk buy screen: the shop on the right, the squad on the left
+function openRect() { const B = document.body.classList; if (B.contains('buying') && !B.contains('m') && !$('#wpop').hidden) return { left: 190, top: 60, width: innerWidth - 690, height: innerHeight - 310 }; // desk buy screen: the shop on the right, the squad on the left
   if (B.contains('planning') && !B.contains('buying') && !$('#dock').hidden) { const t = $('#topbar').getBoundingClientRect().bottom, b = $('#dock').getBoundingClientRect().top; if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // planning: between the bar and the cards
+  if (!B.contains('m') && scene === 'play' && $('#foot').firstChild) { const t = $('#topbar').getBoundingClientRect().bottom, b = $('#foot').getBoundingClientRect().top; if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the fight on a computer: between the bar and the buttons
   const r = B.contains('m') && !$('#ui').hidden ? $('#mid').getBoundingClientRect() : null; return r && r.height > 40 ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
 /** Height that fits W x D metres of floor into the open part of the screen (42° lens, seen from above). */
 function fitDist(W, D) { const r = openRect(), t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); return Math.min(250, Math.max(D / (t * r.height / innerHeight), W / (t * cam.aspect * r.width / innerWidth))); }
@@ -2249,6 +2340,8 @@ const GUN = { // our own silhouettes, one per weapon
   sniper: { b0: 14, b1: 36, barrel: 26, mag: 'box', mx: 24, stock: 'solid', scope: 'big', sx: 18 },
 };
 const gunCache = {};
+/** The four grenades as drawn pictures: a ball, a block, a canister in its smoke, a bottle. */
+const nadeImg = t => `<img src="assets/ui/n_${t}.webp" alt="" draggable="false">`;
 const wIcon = w => GUN[w.id] ? (gunCache[w.id] ||= gunSVG(GUN[w.id])) : ICON[w.cls === 'heavy' ? (w.pellets ? 'shotgun' : 'mg') : w.cls] || ICON.rifle;
 const armorIcon = f => f.armor ? ICON.helmet : ICON.novest;
 let portraits = {};
@@ -2548,14 +2641,16 @@ const portrait = f => portraits[f.side === 'atk' ? 'attack' : 'defense'] || '';
 const STANCE_NAME = id => (STANCES.find(s => s[0] === id) || [, '—'])[1];
 /** A fighter's grenades in the fight, a cell for each kind: press one and then the map, or drag it onto the map. A thrown one stays as an empty cell. */
 const aimed = (k, i, t) => !!aim && aim.k === k && aim.i === i && aim.t === t;
+/** A fighter's four grenades in the fight, over his portrait. One already thrown stays as a dark cell. */
 function nadeBtns(u) {
-  if (!u || !u.alive || !byHand(u) || !NADES.some(t => nadeOf(u, t))) return '';
-  return `<span class="nbs">${NADES.map(t => { const n = nadeOf(u, t), nm = nadeOn(u.side, t).name; return `<button class="nbtn n-${t}" ${n ? `data-gdrag="u:${u.owner}:${u.i}:${t}"` : 'disabled'} aria-pressed="${aimed(u.owner, u.i, t)}" title="${esc(n ? nm + ': перетащите на карту или нажмите и укажите точку' : nm + ': нет')}"><span class="ic">${ICON[t]}</span></button>`; }).join('')}</span>`;
+  if (!u || !byHand(u)) return '';
+  return `<div class="ngrp ${u.alive ? '' : 'dead'}" style="--c:${u.ref.color}">${NADES.map(t => { const n = u.alive && nadeOf(u, t), nm = nadeOn(u.side, t).name;
+    return `<button class="nslot n-${t} ${n ? 'has' : ''}" ${n ? `data-gdrag="u:${u.owner}:${u.i}:${t}"` : 'disabled'} aria-pressed="${aimed(u.owner, u.i, t)}" title="${esc(u.name + ', ' + nm + (n ? ': нажмите, круг покажет, докуда он добросит, потом укажите точку' : ': нет'))}">${nadeImg(t)}</button>`; }).join('')}</div>`;
 }
-/** The grenade cells on a fighter's card: bought and sold before the round, thrown and handed over in a pause. */
+/** The same tray over a fighter's card: bought and sold before the round, thrown and handed over in a pause. */
 function nadeCells(p, f, i, un, pz) {
-  return `<div class="ncells">${NADES.map(t => { const g = nadeOn(p.side, t), has = pz ? !!nadeOf(un, t) : !!f.util[t], $$ = nadePrice(p.side, t);
-    return `<button class="ubtn n-${t} ${has ? 'has' : ''}" ${pz ? (has ? '' : 'disabled') : `data-util="${i}:${t}"`} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${pz ? aimed(p.k, i, t) : has}" title="${esc(g.name + (pz ? has ? ': нажмите и укажите точку на карте, или перетащите на карту либо другому бойцу' : ': нет' : has ? ': нажмите, чтобы вернуть, перетащите, чтобы отдать другому' : `: купить за ${fmt$($$)}`))}"><span class="ic">${ICON[t]}</span>${pz ? '' : `<small>${f.own.util[t] && has ? 'есть' : fmt$($$)}</small>`}</button>`; }).join('')}</div>`;
+  return `<div class="ngrp ${un && !un.alive ? 'dead' : ''}" data-f="${i}" style="--c:${f.color}">${NADES.map(t => { const g = nadeOn(p.side, t), has = pz ? !!(un && un.alive && nadeOf(un, t)) : !!f.util[t], $$ = nadePrice(p.side, t);
+    return `<button class="nslot n-${t} ${has ? 'has' : ''}" ${pz ? (has ? '' : 'disabled') : `data-util="${i}:${t}"`} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${pz ? aimed(p.k, i, t) : has}" title="${esc(g.name + (pz ? has ? ': нажмите, круг покажет, докуда он добросит, потом укажите точку; или перетащите другому бойцу' : ': нет' : has ? ': нажмите, чтобы вернуть, перетащите, чтобы отдать другому' : `: купить за ${fmt$($$)}`))}">${nadeImg(t)}${pz || has ? '' : `<small>${fmt$($$)}</small>`}</button>`; }).join('')}</div>`;
 }
 /** One portrait on the top row: money (plan) or health (round), frags, armour and the weapon in hand. */
 function avatar(f, i, live) {
@@ -2565,7 +2660,7 @@ function avatar(f, i, live) {
     <span class="nm">${esc(f.name)}</span>
     <span class="st">${live ? `<i class="hpb"><i style="width:${u.hp}%"></i></i>` : `<b class="money">${esc(STANCE_NAME(f.stance))}</b>`}</span>
     <span class="st"><span title="фраги">✦ ${u ? u.kills : 0}</span><span class="ic ${f.armor ? '' : 'off'}" title="${f.armor ? 'броня со шлемом' : 'без брони'}">${armorIcon(f)}</span></span>
-    <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span>${nadeBtns(u)}</div>`;
+    <span class="wp"><span class="ic w">${wIcon(w)}</span>${esc(w.name)}</span></div>`;
 }
 /** An enemy card under the portraits: name, what is known of him, crossed out once dead. */
 function foeCard(t, live) {
@@ -2620,11 +2715,10 @@ function dockHTML() {
   const pz = paused(); if (!pz && planStep === 'buy') return buyDockHTML(p);
   const cards = p.squad.map((f, i) => {
     const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), un = pz ? unitOf(p.k, i) : null, dead = un && !un.alive;
-    return `<div class="fcard ${i === sel ? 'sel' : ''} ${dead ? 'dead' : ''}" style="--c:${f.color}" data-f="${i}">
+    return `${nadeCells(p, f, i, un, pz)}<div class="fcard ${i === sel ? 'sel' : ''} ${dead ? 'dead' : ''}" style="--c:${f.color}" data-f="${i}">
       <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? 'направление' : 'позиция'}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${un ? (dead ? 'погиб' : '♥ ' + un.hp) : costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
       <div class="gear"><button class="wbtn" ${pz ? '' : `data-wpick="${i}"`} data-gdrag="w:${p.k}:${i}" aria-pressed="${!pz && wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
         <button class="abtn" ${pz ? 'disabled' : `data-armor="${i}"`} title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button></div>
-      ${nadeCells(p, f, i, un, pz)}
       <div class="seg st">${STANCES.map(([id, n, sh, da, dd]) => `<button data-stance="${i}:${id}" aria-pressed="${f.stance === id}" title="${esc(n + ': ' + (atk ? da : dd))}">${sh}</button>`).join('')}</div>
       <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" style="--zc:${zn.color}">${zn.name}${pz ? '' : `<small>${Math.round(etaZone(p, f, zn.id))} с</small>`}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? esc(s.label) : 'Позиция: на карте'}</button>`}</div>
       <div class="seg ord">${(atk ? HAZARDS : FALLS).map(([id, n, d]) => `<button data-order="${i}:${id}" aria-pressed="${(atk ? f.haz : f.fall) === id}" title="${esc(d)}">${n}</button>`).join('')}</div>
@@ -2637,11 +2731,10 @@ function dockHTML() {
 /** The buy screen's dock: presets, five cards with only the gear, then on to the plan. */
 function buyDockHTML(p) {
   const cards = p.squad.map((f, i) => { const w = W(f.weapon);
-    return `<div class="fcard buy ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
+    return `${nadeCells(p, f, i, null, false)}<div class="fcard buy ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
       <div class="fh"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
       <div class="gear"><button class="wbtn" data-wpick="${i}" data-gdrag="w:${p.k}:${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
         <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button></div>
-      ${nadeCells(p, f, i, null, false)}
     </div>`; }).join('');
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><button class="big go" data-step="plan">К ПЛАНУ →</button>`;
@@ -2833,7 +2926,7 @@ function buildUI() {
   $('#mtabs').innerHTML = ''; $('#steps').innerHTML = ''; $('#topbtns').innerHTML = '';
   if (live) {
     const p1 = match.players[0], mine = units.filter(u => u.side === p1.side), foes = units.filter(u => u.side !== p1.side);
-    $('#avatars').innerHTML = `<div class="cnt ${p1.side}" title="${esc(p1.name)}: в живых">${mine.filter(u => u.alive).length}</div><div class="arow">${mine.map((u, i) => avatar(u.ref, i, true)).join('')}</div>
+    $('#avatars').innerHTML = `${p1.human ? `<i></i><div class="arow ntray">${mine.map(nadeBtns).join('')}</div>` : ''}<div class="cnt ${p1.side}" title="${esc(p1.name)}: в живых">${mine.filter(u => u.alive).length}</div><div class="arow">${mine.map((u, i) => avatar(u.ref, i, true)).join('')}</div>
       <div class="cnt ${foeOf(p1).side}" title="${esc(foeOf(p1).name)}: в живых">${foes.filter(u => u.alive).length}</div><div class="arow foes">${foes.map(t => foeCard(t, true)).join('')}</div>`;
   } else $('#avatars').innerHTML = '';
   $('#right').innerHTML = ''; if (statsOpen) drawStats();
@@ -2846,7 +2939,7 @@ function setHint() {
   if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: «Камера» внизу вернёт слежение' : 'Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'; return; }
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
   if (planStep === 'buff') { h.textContent = ''; return; }
-  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и четыре гранаты — кнопки на карточке; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
+  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня — кнопка на карточке, гранаты — на панели над ней; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
   h.textContent = atk ? `Стойки и направления на карточках, под ними время до плента. Оружие и гранату можно перетащить другому бойцу. Гранаты бойцы бросают сами, когда знают, где враг; любую оставшуюся можете бросить вы.`
     : `${tap} силуэт: туда встанет ${f.name}. Оружие и гранату можно перетащить другому бойцу. Гранаты бойцы бросают сами, когда знают, где враг; любую оставшуюся можете бросить вы.`;
 }
@@ -2901,7 +2994,7 @@ document.addEventListener('click', e => { if (tapT) { clearTimeout(tapT); tapT =
 function onClick(e) {
   if (suppressClick) return;
   const b = e.target.closest('button');
-  if (!b) { if (planStep === 'buff') return; const c = e.target.closest('.fcard'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
+  if (!b) { if (planStep === 'buff') return; const c = e.target.closest('#dock [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
   if (d.newmatch) { const [mode, side] = d.newmatch.split(':'); $('#overlay').hidden = true; $('#overlay').className = ''; newMatch(mode, side, rollSeed()); goPlan(); return; }
@@ -3002,13 +3095,16 @@ function swapGear(k, i, j, kind, t) {
   tone(740, 0.07, 'triangle', 0.15); events.push({ type: 'swap', kind, k, i, j }); return true;
 }
 const aimGfx = new THREE.Group(); scene3.add(aimGfx);
-/** Rings while a grenade is aimed: how far the fighter throws, and how much ground it covers (red: out of range). */
+let aimAt = null; // the point under the pointer while a grenade is aimed, kept so the rings follow a running fighter
+const aimUnit = () => { const g = gear && gear.moved && gear.kind === 'u' ? gear : aim, u = g && state.phase === 'live' && unitOf(g.k, g.i), n = u && u.alive && nadeOf(u, g.t); return n ? { u, n } : null; };
+/** While a grenade is aimed in the fight: a lit circle as far as the fighter throws from where he stands now, and the ground it covers (red: out of range). */
 function drawAim(at) {
-  for (const c of [...aimGfx.children]) { aimGfx.remove(c); c.geometry.dispose(); }
-  const g = gear && gear.moved && gear.kind === 'u' ? gear : aim, u = g && state.phase === 'live' && unitOf(g.k, g.i), n = nadeOf(u, g && g.t); if (!n) return;
-  const R0 = nadeRange(n.type), ok = !at || Math.hypot(at.x - u.x, at.z - u.z) <= R0, ring = (r, col, w, op, p) => { const m = ringMesh(r, col, w, op); m.position.set(p.x, p.y + 0.15, p.z); aimGfx.add(m); };
-  ring(R0, 0xfff1c0, 0.3, 0.55, u); ring(0.9, 0xffffff, 0.2, 0.9, u);
-  if (at) { ring(nadeSize(n.type), ok ? 0x6fe07a : 0xff4030, 0.25, 0.95, at); aimGfx.add(lineMesh([u, at], ok ? 0x6fe07a : 0xff4030, true, 0.6)); }
+  aimAt = at; for (const c of [...aimGfx.children]) { aimGfx.remove(c); c.geometry.dispose(); c.material.dispose(); }
+  const a = aimUnit(); if (!a) return; const { u, n } = a, COL = { he: 0x9fd05a, flash: 0x9fdcff, smoke: 0xe6e6e6, molotov: 0xff9a3a }[n.type] || 0xfff1c0;
+  const R0 = nadeRange(n.type), ok = !at || Math.hypot(at.x - u.x, at.z - u.z) <= R0, put = (m, p, up) => { m.position.set(p.x, p.y + up, p.z); aimGfx.add(m); }, ring = (r, col, w, op, p) => put(ringMesh(r, col, w, op), p, 0.15);
+  const disc = (r, col, op, p) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 72), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; put(m, p, 0.12); };
+  disc(R0, COL, 0.13, u); ring(R0, COL, 0.55, 0.95, u); ring(0.9, 0xffffff, 0.2, 0.9, u);
+  if (at) { const c = ok ? 0x6fe07a : 0xff4030; disc(nadeSize(n.type), c, 0.18, at); ring(nadeSize(n.type), c, 0.25, 0.95, at); aimGfx.add(lineMesh([u, at], c, true, 0.6)); }
 }
 const floorAt = e => { const h = under(e) === canvas && pick(e, floorMeshes); return h ? { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z } : null; };
 /** A tactical pause: each side has pause_time seconds a round, spent in pieces. The fight stands still, orders and grenades do not. */
@@ -3063,14 +3159,14 @@ addEventListener('pointerdown', e => {
   }
 });
 /** The fighter's card under the pointer that can take what is being dragged. */
-function dropCard(e) { const c = under(e), f = c && c.closest('.fcard'); return f && +f.dataset.f !== gear.i && gear.k === state.planner && !f.classList.contains('dead') ? f : null; }
+function dropCard(e) { const c = under(e), f = c && c.closest('[data-f]'); return f && +f.dataset.f !== gear.i && gear.k === state.planner && !f.classList.contains('dead') ? f : null; }
 addEventListener('pointercancel', () => { ptrDown = false; gear = drag = downAt = null; $('#ghost').style.display = 'none'; controls.enabled = true; drawAim(null); });
 addEventListener('pointermove', e => {
   if (drag) moveGhost(e);
   if (gear) {
     const g = $('#ghost'), p = match.players[gear.k], f = p.squad[gear.i], what = gear.kind === 'w' ? W(f.weapon) : f.util[gear.t] && nadeOn(p.side, gear.t);
-    if (!gear.moved && what && Math.hypot(e.clientX - gear.x, e.clientY - gear.y) > 6 && (gear.kind === 'u' && state.phase === 'live' ? nadeOf(unitOf(gear.k, gear.i), gear.t) : state.phase === 'plan' || paused())) { gear.moved = true; aim = null; controls.enabled = false; g.innerHTML = `<span class="gthumb">${gear.kind === 'w' ? wImg(what) : ICON[gear.t]}</span>${esc(what.name)}`; g.style.background = '#6b6250'; g.style.display = 'flex'; }
-    if (gear.moved) { g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; const c = dropCard(e); document.querySelectorAll('.fcard').forEach(x => x.classList.toggle('drop', x === c)); if (gear.kind === 'u' && state.phase === 'live') drawAim(floorAt(e)); }
+    if (!gear.moved && what && Math.hypot(e.clientX - gear.x, e.clientY - gear.y) > 6 && (gear.kind === 'u' && state.phase === 'live' ? nadeOf(unitOf(gear.k, gear.i), gear.t) : state.phase === 'plan' || paused())) { gear.moved = true; aim = null; controls.enabled = false; g.innerHTML = `<span class="gthumb">${gear.kind === 'w' ? wImg(what) : nadeImg(gear.t)}</span>${esc(what.name)}`; g.style.background = '#6b6250'; g.style.display = 'flex'; }
+    if (gear.moved) { g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; const c = dropCard(e); document.querySelectorAll('#dock [data-f]').forEach(x => x.classList.toggle('drop', !!c && x.dataset.f === c.dataset.f)); if (gear.kind === 'u' && state.phase === 'live') drawAim(floorAt(e)); }
   } else if (aim) drawAim(floorAt(e));
 });
 addEventListener('pointerup', e => {
@@ -3151,7 +3247,11 @@ let follow = true, followIdx = -1; // live camera: the whole team (or fighter fo
 controls.addEventListener('start', () => { if (scene === 'play') { follow = false; buildUI(); } });
 const camOff = new THREE.Vector3(0, 55, 18), camGoal = new THREE.Vector3();
 function followCam(dt) {
-  if (!follow) return;
+  if (!follow) return; const am = aim && aimUnit();
+  if (am) { // aiming: the thrower in the middle, his whole circle in sight
+    const R0 = nadeRange(am.n.type) * 2.3, H = Math.max(55, fitDist(R0, R0)), k = Math.min(1, dt * 4); camGoal.set(am.u.x, am.u.y, am.u.z);
+    controls.target.lerp(camGoal, k); cam.position.lerp(camGoal.clone().addScaledVector(camOff, H / 55), k); return;
+  }
   const side = match.spectate ? 'atk' : state.side, team = units.filter(u => u.side === side);
   const a = followIdx >= 0 && team[followIdx] && team[followIdx].alive ? [team[followIdx]] : team.filter(u => u.alive); if (!a.length) return;
   camGoal.set(0, 0, 0); for (const u of a) camGoal.add(new THREE.Vector3(u.x, u.y, u.z)); camGoal.multiplyScalar(1 / a.length);
@@ -3166,7 +3266,7 @@ const scenes = {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
         <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
-        <p>На бойца три решения: <b>место</b>, <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>снаряжение</b>. У бойца четыре ячейки: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, потом точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
+        <p>На бойца три решения: <b>место</b>, <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
@@ -3208,6 +3308,7 @@ const scenes = {
       for (let k = 0; k < simSpeed && scene === 'play' && !paused(); k++) simStep(dt);
       if (scene !== 'play') return;
       const sd = paused() ? 0 : dt * simSpeed; syncUnits(sd); drawFx(sd); followCam(dt);
+      if (aim && !aimUnit()) aim = null; if (aim || aimGfx.children.length) drawAim(aim || (gear && gear.moved) ? aimAt : null); // he runs, the circle runs with him
       uiTimer -= dt; if (uiTimer <= 0 && !ptrDown) { uiTimer = 0.2; buildUI(); } // never under a finger: a button must live from press to release
       const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = tune.plant_at - state.t;
       tm.innerHTML = bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>закладывают' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`; tm.className = bomb.planted && left < 10 ? 'hot' : '';

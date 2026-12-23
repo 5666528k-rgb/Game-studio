@@ -76,3 +76,9 @@
   model: eleven_text_to_sound_v3
   date: 2026-12-23
   ships: true
+- path: assets/ui/*.webp
+  origin: ai
+  tool: "ElevenLabs, Nano Banana 3 (paid Starter plan): panel frames, buttons, four grenades on transparent sheets; cut by tools/ui.py; originals in the project files, art/ui"
+  model: gemini-nano-banana-3
+  date: 2026-12-23
+  ships: true
