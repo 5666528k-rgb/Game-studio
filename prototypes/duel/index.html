@@ -1458,7 +1458,7 @@ const plantPts = [];
 const startPts = side => side === 'atk' ? spawnPts : plantPts;
 function makeUnitView(u) {
   const m = makeModel(u.side === 'atk' ? 'attack' : 'defense');
-  u.view = m; scene3.add(m.wrap); m.gunOf = () => u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
+  u.view = m; scene3.add(m.wrap); m.gunOf = () => u.unarmed ? null : u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
   const ring = ringMesh(0.55, u.color, 0.14, 0.95); ring.position.y = 0.05; m.wrap.add(ring); m.ring = ring;
   const lab = document.createElement('canvas'); lab.width = 256; lab.height = 72;
   const tex = new THREE.CanvasTexture(lab); tex.colorSpace = THREE.SRGBColorSpace;
@@ -1530,11 +1530,11 @@ let slots = [];
 function startRound() {
   seed = match.seed + match.round * 7919;
   state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set(); state.plantAlarm = state.recall = false;
-  state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
+  state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
   for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
   Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
   state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
-  smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
+  clearDrops(); smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan(); clearReview();
   // the bank pays for what was bought; from now on the squad owns it
   for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.own = { weapon: f.weapon, armor: f.armor, util: { ...f.util } }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
@@ -1733,7 +1733,8 @@ function hurt(e, dmg, by, what, head) {
   if (!e.alive) return;
   const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true; if (head) headSound(e);
   if (e.hp <= 0) {
-    e.alive = false; e.defusing = false; e.help = null;
+    e.alive = false; e.defusing = false; e.help = null; if (e.loot) endLoot(e);
+    const gun = weaponOf(e).id; dropGun(e, gun, by && by !== e ? by : null); e.unarmed = !W(gun).starter;
     if (by && by.alive && by.side !== e.side && what !== 'HE' && los(eye(e), eye(by))) learn(e.side, by); // his last words: where it came from
     if (bomb.defuser === e) { bomb.defuser = null; bomb.progress = 0; }
     match.players[e.owner].stats[e.i].deaths++;
@@ -1750,6 +1751,65 @@ function nadeMesh(type) {
   if (src) { const m = src.clone(); m.rotation.order = 'YXZ'; m.userData.model = true; return m; }
   const col = type === 'smoke' ? 0xbfc4c8 : type === 'flash' ? 0xfff6c0 : NADE(type).fire ? 0xb5651d : 0x556b2f;
   return new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), new THREE.MeshStandardMaterial({ color: col }));
+}
+// ---- The guns of the dead: whoever carries a worse one goes and takes it ----
+const taken = []; // pictures of guns an unseen enemy has carried off: the player still believes they lie there
+const drops = []; // guns on the ground: {id, x, y, z, killer, m, by: the fighter going for it}
+function clearDrops() { for (const d of [...drops, ...taken]) scene3.remove(d.m); drops.length = taken.length = 0; }
+/** Lay a weapon on the ground at a fighter's feet. The free pistol is worth nothing to anyone and stays with him. */
+function dropGun(u, id, killer) {
+  if (W(id).starter) return;
+  const m = new THREE.Group(), src = gunHeld[id], a = u.face + 0.9;
+  if (src) { const g = src.clone(), k = 1.35 * ARMORY.hold[id].len / src.userData.size.x; g.scale.multiplyScalar(k); g.rotation.x = -Math.PI / 2; m.add(g); } // a third larger than life, to be seen from above
+  const ring = ringMesh(0.75, 0xffd84a, 0.07, 0.8); ring.position.y = 0.02; m.add(ring);
+  const d = { id, x: u.x, y: u.y, z: u.z, killer: killer || null, m, by: null };
+  const q = nodePos(snap(u.x + Math.sin(a) * 1.1, u.z + Math.cos(a) * 1.1, u.y)), on = farFrom(q, u) < 1.6 && Math.abs(q.y - u.y) < 0.5 ? q : u; // beside the body, clear of its cross, never inside a wall
+  m.position.set(on.x, on.y + 0.09, on.z); m.rotation.y = a; scene3.add(m); drops.push(d);
+  m.visible = !u.alive || match.spectate || u.side === state.side || !!u.seen; // what an unseen enemy throws down shows once somebody looks there
+}
+/** Does one of the player's fighters see this place? */
+const inView = d => units.some(u => u.alive && u.side === state.side && farFrom(u, d) < tune.sight_range && levelSee(u, d) && los(eye(u), { x: d.x, y: d.y + 0.5, z: d.z }));
+const betterGun = (u, d) => W(d.id).price - weaponOf(u).price >= tune.pickup_gain;
+/** Nothing more pressing: no enemy, no bomb work, no order to save himself, and the bomb leaves the time. */
+const freeToLoot = u => u.alive && !u.target && !u.falling && !u.defusing && !u.planting && u.blind <= 0 && u.mode !== 'save' && !u.help && !bomb.defuser && bomb.planter !== u && (u.side === 'atk' ? canSpare(u) : !state.plantAlarm || u.retook && u.mode === 'hold');
+const inFlames = d => fires.some(f => Math.hypot(f.x - d.x, f.z - d.z) < tune.fire_radius + 0.3 && Math.abs(f.y - d.y) < 1.5);
+/** Five times a second: every free gun on the ground goes to the worst armed of those near enough, then to the nearest. */
+function lootStep() {
+  if (state.t < state.lootT) return; state.lootT = state.t + 0.2;
+  for (const d of drops) if (!d.m.visible && inView(d)) d.m.visible = true;
+  for (let k = taken.length - 1; k >= 0; k--) if (inView(taken[k])) { scene3.remove(taken[k].m); taken.splice(k, 1); }
+  for (const d of drops) {
+    if (d.by && (d.by.loot !== d || !d.by.alive)) d.by = null;
+    if (d.by || inFlames(d)) continue;
+    const near = units.filter(u => !u.loot && betterGun(u, d) && freeToLoot(u) && state.t >= u.wait && state.t - u.lastShot > 0.4 && farFrom(u, d) < (u === d.killer ? tune.pickup_killer : tune.pickup_range))
+      .sort((a, b) => weaponOf(a).price - weaponOf(b).price || farFrom(a, d) - farFrom(b, d));
+    for (const u of near) {
+      const way = astar(snap(u.x, u.z, u.y), snap(d.x, d.z, d.y)), path = way && smooth(way); if (!path || pathLen(path) > (u === d.killer ? tune.pickup_killer : tune.pickup_range)) continue;
+      u.lootBack = { mode: u.mode, path: u.path && u.pi < u.path.length ? u.path.slice(u.pi) : null, at: { x: u.x, y: u.y, z: u.z }, runLeft: u.runLeft, knife: u.knife, knifeLeft: u.knifeLeft };
+      Object.assign(u, { loot: d, mode: 'loot', path, pi: 1, checking: null, crouch: false, hidden: false, knife: false }); d.by = u; break;
+    }
+  }
+}
+/** Back to what he was doing: along the rest of his way, or (a defender) to the place he left. */
+function endLoot(u) {
+  const b = u.lootBack; if (u.loot && u.loot.by === u) u.loot.by = null; u.loot = u.lootBack = null;
+  if (u.mode !== 'loot') return; // a call or an alarm has already sent him elsewhere
+  Object.assign(u, { mode: b.mode, path: null, runLeft: b.runLeft, knife: b.knife, knifeLeft: b.knifeLeft });
+  if (b.path) { setPath(u, b.path[0], b.path[0].y); if (u.path) u.path = u.path.concat(b.path.slice(1)); }
+  else if (u.side === 'def') { u.mode = 'relocate'; setPath(u, b.at, b.at.y); }
+}
+/** A fighter on his way to a gun. False when he has given it up and thinks on as usual. */
+function goLoot(u, dt) {
+  const d = u.loot;
+  if (u.mode !== 'loot' || !drops.includes(d) || !freeToLoot(u) || inFlames(d) || !u.path) { endLoot(u); return false; }
+  if (u.pi < u.path.length) { followPath(u, dt, 'run'); return true; }
+  const old = weaponOf(u).id, w = W(d.id), shown = match.spectate || u.side === state.side; drops.splice(drops.indexOf(d), 1);
+  if (shown || inView(d) || !d.m.visible) scene3.remove(d.m); else taken.push(d);
+  if (w.cls === 'pistol') { u.primary = null; u.pistol = w.id; } else u.primary = w.id;
+  u.ref.weapon = w.id; u.ref.gift = null; u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(match.players[u.owner], u.ref)); // his from now on, also next round if he lives
+  dropGun(u, old); u.busy = tune.pickup_time; events.push({ t: state.t, type: 'pickup', by: u.name, side: u.side, gun: w.id, old });
+  if (shown) { toast(`${u.name} подобрал ${w.name}`); tone(740, 0.07, 'triangle', 0.15); }
+  endLoot(u); anim(u, 'crouch_idle'); return true;
 }
 function throwNade(u, n) {
   const from = { x: u.x, y: u.y + 1.6, z: u.z }, to = n.target, d = Math.hypot(to.x - from.x, to.z - from.z);
@@ -2037,7 +2097,7 @@ function simStep(dt) {
     if (t.side !== 'def' || !t.alive) continue;
     for (const c of units) if (c.side === 'atk' && c.alive && c.moving && (c.knife || !walks(c)) && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
-  intelStep(); rotateOnNoise(); runCalls(); plantStep(dt);
+  intelStep(); lootStep(); rotateOnNoise(); runCalls(); plantStep(dt);
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
   for (const u of units) if (u.alive) think(u, dt);
   // fog of war: an enemy shows only while one of the player's fighters sees him
@@ -2095,6 +2155,7 @@ function think(u, dt) {
   }
   if (u.target) { u.target = null; u.burst = 0; }
   if (state.t - u.lastShot > 0.4) u.burst = 0;
+  if (u.loot && goLoot(u, dt)) return;
   if (u.side === 'def') return thinkDef(u, dt);
   if (state.t < u.wait) { anim(u, 'idle'); return; } // the team tempo (and a Support trailing the lead) holds him at the start
   if (u.mode === 'save') { if (u.path && u.pi < u.path.length) followPath(u, dt, 'run'); else anim(u, 'idle'); return; }
@@ -2630,7 +2691,7 @@ function gripFrame(side) {
 function holdGun(v, id) {
   if (v.gunId === id) return; const side = v.side, h = ARMORY.hold[id]; v.gunId = id;
   if (v.gun) { v.gun.removeFromParent(); v.gun = null; }
-  const ok = gunHeld[id] && h && models[side].grip; v.wrap.traverse(n => { if (n.name === 'SMG') n.visible = !ok; }); if (!ok) return;
+  const ok = gunHeld[id] && h && models[side].grip; v.wrap.traverse(n => { if (n.name === 'SMG') n.visible = !ok && !!id; }); if (!ok) { v.fore = null; return; }
   const g = new THREE.Group(), k = h.len / gunHeld[id].userData.size.x, c = gunHeld[id].clone(); c.position.set(-h.grip[0], -h.grip[1], 0); g.add(c); g.applyMatrix4(models[side].grip.clone().multiply(new THREE.Matrix4().makeScale(k, k, k)));
   if (h.fore) { v.fore = new THREE.Object3D(); v.fore.position.set(h.fore[0] - h.grip[0], h.fore[1] - h.grip[1], 0); g.add(v.fore); } else v.fore = null;
   v.bones.hand.add(g); v.gun = g;
@@ -3255,7 +3316,7 @@ addEventListener('pointerup', e => {
 /** A new round's planning: the bot plans at once, each human in turn (behind the curtain in hotseat). */
 function goPlan() {
   scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; wpick = -1; panelOpen = true; $('#overlay').hidden = true; $('#feed').innerHTML = '';
-  for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0;
+  for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0; clearDrops();
   clearReview(); overlay.visible = spawnSheet.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
   placeHens();
