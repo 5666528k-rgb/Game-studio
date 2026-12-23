@@ -479,6 +479,8 @@ body.m.paused #dock{grid-template-columns:1fr}body.m .fcard .eta{font-size:11px}
 <div id="load"><div id="lt">Загружаю карту и бойцов…</div><div id="bar"><i></i></div></div>
 <script src="vendor/three.js"></script>
 <script src="config.js"></script>
+<script src="assets/sound.js"></script>
+<script src="snd.js"></script>
 <script src="assets/nav.js"></script>
 <script src="assets/map.glb.js"></script>
 <script src="assets/skin.js"></script>
@@ -534,10 +536,9 @@ function startAudio() {
   if (!audio) {
     const ac = window.GAME_AUDIO || new (window.AudioContext || window.webkitAudioContext)();
     const out = ac.createGain(); out.gain.value = muted ? 0 : tune.volume;
-    out.connect(ac.destination); audio = { ac, out, noise: null };
-    const b = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < d.length; i++) d[i] = fxr() * 2 - 1;
-    audio.noise = b;
+    const mix = ac.createDynamicsCompressor(); mix.threshold.value = -14; mix.ratio.value = 6; mix.release.value = 0.15; // many shots at once must not crackle
+    out.connect(mix).connect(ac.destination); audio = { ac, out };
+    loadSounds();
   }
   if (audio.ac.state === 'suspended') audio.ac.resume();
 }
@@ -549,13 +550,6 @@ function tone(freq, dur, type = 'square', vol = 0.3) {
   o.type = type; o.frequency.value = freq;
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   o.connect(g).connect(audio.out); o.start(t); o.stop(t + dur);
-}
-function bang(vol, dur, cutoff) { // a filtered noise burst: shots and grenades
-  if (!audio || muted || simFast()) return;
-  const ac = audio.ac, t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = audio.noise; f.type = 'lowpass'; f.frequency.value = cutoff;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f).connect(g).connect(audio.out); s.start(t); s.stop(t + dur);
 }
 
 // ---- Map grid and navigation ----------------------------------------------------------------
@@ -1478,7 +1472,7 @@ function fire(u, e) {
   const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
   p = Math.max(p * tune.buff_aim_floor, p + u.bAcc);
   u.burst++; u.lastShot = state.t;
-  bang(w.cls === 'sniper' ? 0.5 : 0.22, w.cls === 'sniper' ? 0.35 : 0.12, w.cls === 'pistol' ? 2600 : 1600);
+  shotSound(w, u);
   let hitAny = false;
   for (let k = 0; k < (w.pellets || 1); k++) {
     if (rng() >= Math.min(0.95, p)) continue;
@@ -1579,7 +1573,7 @@ function infoNade(u) {
 }
 function hurt(e, dmg, by, what, head) {
   if (!e.alive) return;
-  const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true;
+  const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true; if (head) headSound(e);
   if (e.hp <= 0) {
     e.alive = false; e.defusing = false; e.help = null;
     if (by && by.alive && by.side !== e.side && what !== 'HE' && los(eye(e), eye(by))) learn(e.side, by); // his last words: where it came from
@@ -1589,7 +1583,7 @@ function hurt(e, dmg, by, what, head) {
     state.kills.push({ t: state.t, by: by ? by.name : '', byAtk: by ? by.side === 'atk' : false, who: e.name, whoAtk: e.side === 'atk', what, head, owner: by && by.side !== e.side ? by.owner : null, wid: by ? weaponOf(by).id : null });
     if (by && by !== e) for (const a of units) if (a.alive && a.side === e.side && a.stance === 'support' && Math.hypot(a.x - e.x, a.z - e.z) < tune.trade_range) { a.tradeOn = by; a.tradeT = state.t; }
     events.push({ t: state.t, type: 'kill', by: by && by.name, who: e.name });
-    e.deathT = 0; play(e.view, 'idle', 0.1, 0); deathSound(e.side === 'atk'); markBody(e); renderFeed();
+    e.deathT = 0; play(e.view, 'idle', 0.1, 0); deathSound(e); markBody(e); renderFeed();
   }
 }
 function throwNade(u, n) {
@@ -1598,7 +1592,7 @@ function throwNade(u, n) {
   const geo = new THREE.SphereGeometry(0.14, 10, 8), col = n.type === 'smoke' ? 0xbfc4c8 : n.type === 'flash' ? 0xfff6c0 : NADE(n.type).fire ? 0xb5651d : 0x556b2f;
   const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col })); m.position.set(from.x, from.y, from.z); scene3.add(m);
   flying.push({ type: n.type, from, to, t: 0, flight, pop: n.type === 'smoke' ? flight : Math.max(flight, tune.grenade_fuse), m, by: u, arc: Math.min(8, 1.5 + d * 0.22) });
-  n.thrown = true; u.busy = tune.throw_time; tone(300, 0.08, 'triangle', 0.15);
+  n.thrown = true; u.busy = tune.throw_time; blastSound('throw', u);
   events.push({ t: state.t, type: 'throw', by: u.name, nade: n.type });
 }
 const byHand = u => match.players[u.owner].human;
@@ -1624,7 +1618,7 @@ function popNade(g) {
       s.position.set(Math.cos(a) * rr, 0.6 + (k % 3) * 0.55, Math.sin(a) * rr); grp.add(s);
     }
     grp.scale.setScalar(0.1); scene3.add(grp);
-    smokes.push({ x: p.x, z: p.z, y: g.to.y, r: 0, t: 0, m: grp }); bang(0.15, 0.5, 500);
+    smokes.push({ x: p.x, z: p.z, y: g.to.y, r: 0, t: 0, m: grp }); blastSound('smoke', p);
   } else if (NADE(g.type).fire) {
     startFire(g.to, g.by);
   } else if (g.type === 'flash') {
@@ -1634,7 +1628,7 @@ function popNade(g) {
       const b = tune.flash_max * (1 - d / tune.flash_radius) * (u.side === g.by.side ? 0.5 : 1) + 0.3;
       u.blind = Math.max(u.blind, b); u.target = null;
     }
-    addBoom(p, 0xffffff, 2.4, 0.35); tone(2400, 0.4, 'sine', 0.12);
+    addBoom(p, 0xffffff, 2.4, 0.35); blastSound('flash', p);
   } else {
     for (const u of units) {
       if (!u.alive) continue; const d = Math.hypot(u.x - p.x, u.z - p.z);
@@ -1642,7 +1636,7 @@ function popNade(g) {
       let dmg = tune.he_damage * (1 - d / tune.he_radius); if (u.armor > 0) dmg *= tune.he_armor_pen;
       hurt(u, Math.round(dmg), g.by, 'HE', false);
     }
-    addBoom(p, 0xff7a2a, 3.2, 0.5); bang(0.6, 0.6, 700); boomSound(false);
+    addBoom(p, 0xff7a2a, 3.2, 0.5); blastSound('he', p);
   }
   events.push({ t: state.t, type: 'pop', nade: g.type });
 }
@@ -1656,7 +1650,7 @@ function startFire(at, by) {
     sp.position.set(Math.cos(a) * rr, 0.5, Math.sin(a) * rr); sp.userData.ph = (k * 0.618) % 1; sp.renderOrder = 6; grp.add(sp); tongues.push(sp); }
   const scorch = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.35, depthWrite: false }));
   scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.07; grp.add(scorch);
-  scene3.add(grp); fires.push({ x: at.x, y: at.y, z: at.z, t: 0, by, m: grp, tongues }); bang(0.3, 0.5, 600);
+  scene3.add(grp); fires.push({ x: at.x, y: at.y, z: at.z, t: 0, by, m: grp, tongues }); blastSound('fire', at);
   events.push({ t: state.t, type: 'fire', by: by && by.name });
 }
 const inFire = u => fires.find(f => Math.hypot(u.x - f.x, u.z - f.z) < tune.fire_radius && Math.abs(u.y - f.y) < 1.5);
@@ -1892,7 +1886,7 @@ function simStep(dt) {
     else { bomb.progress += dt; if (bomb.progress >= defuseTime()) return endRound('atk', 'Заряд обезврежен', d.name + ' обезвредил заряд', 'obj'); }
   }
   if (left <= 0) {
-    bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); bang(0.9, 1.4, 400); boomSound(true);
+    bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); blastSound('bomb', bomb);
     for (const u of units) if (u.alive && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.bomb_kill_radius) hurt(u, 500, null, 'Заряд', false);
     return endRound('def', 'Заряд взорвался', 'Атака не успела за ' + tune.bomb_time + ' с после закладки', 'obj');
   }
@@ -2100,7 +2094,7 @@ function endRound(winner, title, why, how = 'elim') {
   for (const u of units) u.view.wrap.visible = true; // the round is over: show everyone
   tone(winner === 'atk' ? 784 : 196, 0.5, 'triangle', 0.2);
   state.result.money = settle(winner, how);
-  drawReview(); follow = false; frameMap(); scene = 'results'; musicStop(); showResults();
+  drawReview(); follow = false; frameMap(); scene = 'results'; showResults();
 }
 /** Money, score, loss streaks, saved gear and "Засветы" after a round (ТЗ 5.5, 6.1, 9). */
 function settle(winner, how) {
@@ -2814,64 +2808,12 @@ function drawBodies(t) {
   for (const u of units) if (!u.alive && u.view.body_x) u.view.body_x.rotation.y = -u.view.wrap.rotation.y;
 }
 
-// ---- Sound: steps, deaths, explosions and a round theme, all made in the browser (our own) ----
+// ---- Footsteps: when a foot lands (the sounds themselves are in snd.js) ----
 let stepAcc = new Map();
-/** A footstep: a short low thump of noise; quieter the farther it is from the middle of the view. */
-function stepSound(u) {
-  if (!audio || muted || simFast()) return;
-  const d = Math.hypot(u.x - controls.target.x, u.z - controls.target.z), vol = (u.gait === 'run' ? 0.11 : 0.05) * Math.max(0, 1 - d / 45); if (vol < 0.01) return;
-  const ac = audio.ac, t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = audio.noise; s.playbackRate.value = 0.7 + fxr() * 0.3; f.type = 'bandpass'; f.frequency.value = 380 + fxr() * 260; f.Q.value = 1.2;
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-  s.connect(f).connect(g).connect(audio.out); s.start(t, fxr() * 0.2); s.stop(t + 0.1);
-}
 function stepSounds(dt) {
   for (const u of units) { if (!u.alive || !u.moving || !(u.side === state.side || u.seen)) continue;
     const a = (stepAcc.get(u) || 0) + dt * moveSpeed(u); if (a >= (u.gait === 'run' ? 1.6 : 1.1)) { stepAcc.set(u, 0); stepSound(u); } else stepAcc.set(u, a); }
 }
-/** A body falling: a dull thud and a short falling groan. */
-function deathSound(ct) {
-  if (!audio || muted) return; const ac = audio.ac, t = ac.currentTime;
-  bang(0.35, 0.35, 220);
-  const o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter(); o.type = 'sawtooth'; f.type = 'lowpass'; f.frequency.value = 900;
-  o.frequency.setValueAtTime(ct ? 230 : 190, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.45);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
-  o.connect(f).connect(g).connect(audio.out); o.start(t); o.stop(t + 0.55);
-}
-/** An explosion: noise plus a deep falling boom. */
-function boomSound(big) {
-  if (!audio || muted) return; const ac = audio.ac, t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'sine'; o.frequency.setValueAtTime(big ? 90 : 120, t); o.frequency.exponentialRampToValueAtTime(28, t + (big ? 1.4 : 0.6));
-  g.gain.setValueAtTime(big ? 0.7 : 0.45, t); g.gain.exponentialRampToValueAtTime(0.001, t + (big ? 1.6 : 0.7));
-  o.connect(g).connect(audio.out); o.start(t); o.stop(t + (big ? 1.7 : 0.8));
-}
-/** The round theme: a tense loop in D minor at 96 bpm (pads, a plucked arpeggio, a soft pulse), louder in the last 10 s. */
-const music = { on: false, next: 0, step: 0, bus: null, timer: 0 };
-const CHORDS = [[50, 53, 57], [46, 50, 53], [48, 52, 55], [45, 49, 52]]; // Dm, Bb, C, A (MIDI)
-const mhz = n => 440 * Math.pow(2, (n - 69) / 12);
-function musicNote(t, n, dur, type, vol, cut) {
-  const ac = audio.ac, o = ac.createOscillator(), g = ac.createGain(), f = ac.createBiquadFilter();
-  o.type = type; o.frequency.value = mhz(n); o.detune.value = (fxr() - 0.5) * 10; f.type = 'lowpass'; f.frequency.value = cut;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.08, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(f).connect(g).connect(music.bus); o.start(t); o.stop(t + dur + 0.05);
-}
-function musicTick() {
-  if (!music.on || !audio) return; const ac = audio.ac, spb = 60 / 96 / 4; // sixteenth notes
-  music.bus.gain.value = muted ? 0 : tune.music_volume * (state && state.phase === 'live' && bombLeft() < 10 ? 1.5 : 1);
-  while (music.next < ac.currentTime + 0.25) {
-    const s = music.step, bar = Math.floor(s / 16) % 4, ch = CHORDS[bar], t = music.next;
-    if (s % 16 === 0) for (const n of ch) { musicNote(t, n - 12, spb * 16, 'sawtooth', 0.035, 700); musicNote(t, n, spb * 16, 'triangle', 0.03, 1400); }
-    if (s % 2 === 0) { const arp = [0, 1, 2, 1, 2, 0, 1, 2][(s / 2) % 8]; musicNote(t, ch[arp] + 12 + (s % 32 >= 16 && arp === 2 ? 12 : 0), spb * 1.6, 'square', 0.018, 2200); }
-    if (s % 4 === 0) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.12); g.gain.setValueAtTime(0.16, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16); o.connect(g).connect(music.bus); o.start(t); o.stop(t + 0.2); }
-    if (s % 4 === 2) { const b = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); b.buffer = audio.noise; f.type = 'highpass'; f.frequency.value = 7000; g.gain.setValueAtTime(0.03, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); b.connect(f).connect(g).connect(music.bus); b.start(t); b.stop(t + 0.06); }
-    music.next += spb; music.step++;
-  }
-}
-function musicStart() {
-  if (!audio) return; if (!music.bus) { music.bus = audio.ac.createGain(); music.bus.connect(audio.out); }
-  music.on = true; music.next = audio.ac.currentTime + 0.1; music.step = 0; if (!music.timer) music.timer = setInterval(musicTick, 100);
-}
-function musicStop() { music.on = false; if (music.bus && audio) { const t = audio.ac.currentTime; music.bus.gain.setTargetAtTime(0, t, 0.3); } }
 // ---- Phone layout: body.m on a narrow or short screen; the side panels become one sheet at a time ----
 const PHONE = matchMedia('(max-width:760px), (max-height:520px)');
 let sheet = 'none', sheetFor = '';
@@ -2947,7 +2889,7 @@ function nextRound() {
   if (match.round === tune.half_rounds) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
   goPlan();
 }
-function toTitle() { showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; musicStop(); setScene('title'); }
+function toTitle() { showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; setScene('title'); }
 // clicks
 let suppressClick = false;
 // Some touch browsers drop the click of the first tap after a drag: then the release of the finger counts as the click.
@@ -3201,7 +3143,7 @@ function showStep() {
 function goPlay() {
   const p1 = match.players[0]; state.planner = 0; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; wpick = -1; updateFire(0); squadLook(false);
-  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); $('#feed').innerHTML = ''; musicStart();
+  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); $('#feed').innerHTML = '';
   const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
 }
 const simFast = () => simSpeed > 2;
@@ -3300,7 +3242,7 @@ function keyCamera(dt) {
 function step() {
   keyCamera(STEP);
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
-  scenes[scene].update(STEP); hit.clear();
+  scenes[scene].update(STEP); hit.clear(); musicStep(scene, scene === 'play' && bombLeft() < 10);
 }
 let last, acc = 0;
 function tick() {

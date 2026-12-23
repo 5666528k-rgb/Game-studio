@@ -70,3 +70,9 @@
   model: meshy
   date: 2026-12-23
   ships: true
+- path: assets/sound.js
+  origin: ai
+  tool: "ElevenLabs sound effects (paid Starter plan): steps, groans, headshot, shots, grenades; cut and levelled by tools/sound.py; originals in the project files, art/sound"
+  model: eleven_text_to_sound_v3
+  date: 2026-12-23
+  ships: true
