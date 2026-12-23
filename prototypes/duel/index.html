@@ -481,8 +481,12 @@ body.m.paused #dock{grid-template-columns:1fr}body.m .fcard .eta{font-size:11px}
 <script src="config.js"></script>
 <script src="assets/nav.js"></script>
 <script src="assets/map.glb.js"></script>
-<script src="assets/attack.glb.js"></script>
-<script src="assets/defense.glb.js"></script>
+<script src="assets/attack1.glb.js"></script>
+<script src="assets/attack2.glb.js"></script>
+<script src="assets/attack3.glb.js"></script>
+<script src="assets/defense1.glb.js"></script>
+<script src="assets/defense2.glb.js"></script>
+<script src="assets/defense3.glb.js"></script>
 <script src="assets/guns.glb.js"></script>
 <script>
 'use strict';
@@ -865,6 +869,9 @@ function cloneSkinned(src) {
 }
 let models = {}, mapRoot = null, floorMeshes = [];
 const UNIT_H = 1.8;
+/** Three different fighters on each side; a squad of five takes them in turn. Looks only: they all play the same. */
+const LOOKS = ['attack1', 'attack2', 'attack3', 'defense1', 'defense2', 'defense3'];
+const lookOf = f => (f.side === 'atk' ? 'attack' : 'defense') + (f.i % 3 + 1);
 function makeModel(side) {
   const g = models[side], o = cloneSkinned(g.scene);
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
@@ -900,7 +907,7 @@ const spotDepth = new THREE.MeshBasicMaterial({ colorWrite: false }); // drawn f
 /** The real defender with his rifle, posed once and shared by all the hiding places: same model and textures, grey and see-through.
  *  Vertices closer than 1.5 cm (3 cm on a phone, and close on the texture) are merged, so eighteen of them stay light. */
 function buildSpotFigure() {
-  const m = makeModel('defense'); holdGun(m, 'rifle_a'); play(m, 'idle', 0); m.mixer.update(0.3); m.wrap.updateMatrixWorld(true);
+  const m = makeModel('defense1'); holdGun(m, 'rifle_a'); play(m, 'idle', 0); m.mixer.update(0.3); m.wrap.updateMatrixWorld(true);
   const pos = [], uv = [], cell = [], idx = [], v = new THREE.Vector3(), C = TOUCH ? 0.03 : 0.015; spotGeo = new THREE.BufferGeometry(); spotMats = [];
   m.wrap.traverseVisible(o => { if (!o.isMesh) return; if (o.isSkinnedMesh) o.skeleton.update();
     const g = o.geometry, n = g.attributes.position.count, t = g.attributes.uv, id = new Int32Array(n), at = new Map(), start = idx.length;
@@ -1299,7 +1306,7 @@ function setupSpawn() { // needs plantCells (buildZones) first
 const plantPts = [];
 const startPts = side => side === 'atk' ? spawnPts : plantPts;
 function makeUnitView(u) {
-  const m = makeModel(u.side === 'atk' ? 'attack' : 'defense');
+  const m = makeModel(lookOf(u));
   u.view = m; scene3.add(m.wrap); m.gunOf = () => u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
   const ring = ringMesh(0.55, u.color, 0.14, 0.95); ring.position.y = 0.05; m.wrap.add(ring); m.ring = ring;
   const lab = document.createElement('canvas'); lab.width = 256; lab.height = 72;
@@ -2167,9 +2174,9 @@ const gunCache = {};
 const wIcon = w => GUN[w.id] ? (gunCache[w.id] ||= gunSVG(GUN[w.id])) : ICON[w.cls === 'heavy' ? (w.pellets ? 'shotgun' : 'mg') : w.cls] || ICON.rifle;
 const armorIcon = f => f.armor ? ICON.helmet : ICON.novest;
 let portraits = {};
-/** A head-and-shoulders picture of each side's 3D fighter, drawn once on a small canvas of its own. */
+/** A head-and-shoulders picture of each 3D fighter, drawn once on a small canvas of its own. */
 function makePortraits() {
-  for (const side of ['attack', 'defense']) {
+  for (const side of LOOKS) {
     try {
       const c = document.createElement('canvas'); c.width = c.height = 160;
       const r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -2209,7 +2216,7 @@ const _v = Array.from({ length: 8 }, () => new THREE.Vector3()), _q = Array.from
 /** Where the fighter's hand holds a gun: a frame at the grip (x along the barrel, y up) in the right hand's space, read from the aimed idle pose. */
 function gripFrame(side) {
   const m = makeModel(side), hand = m.wrap.getObjectByName('RightHand'); play(m, 'idle', 0); m.mixer.update(0); m.wrap.updateMatrixWorld(true);
-  const p = hand.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.04, 0.1));
+  const p = hand.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0.035, 0.02, 0.085)); // the middle of the closed fist
   const f = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)).setPosition(p);
   models[side].grip = hand.matrixWorld.clone().invert().multiply(f);
 }
@@ -2219,7 +2226,7 @@ function holdGun(v, id) {
   if (v.gun) { v.gun.removeFromParent(); v.gun = null; }
   const ok = gunHeld[id] && h && models[side].grip; v.wrap.traverse(n => { if (n.name === 'SMG') n.visible = !ok; }); if (!ok) return;
   const g = new THREE.Group(), k = h.len / gunHeld[id].userData.size.x, c = gunHeld[id].clone(); c.position.set(-h.grip[0], -h.grip[1], 0); g.add(c); g.applyMatrix4(models[side].grip.clone().multiply(new THREE.Matrix4().makeScale(k, k, k)));
-  if (h.fore) { v.fore = new THREE.Object3D(); v.fore.position.set(h.fore[0] - h.grip[0], h.fore[1] - h.grip[1], 0); g.add(v.fore); } else v.fore = null;
+  if (h.fore) { v.fore = new THREE.Object3D(); v.fore.position.set(h.fore[0] - h.grip[0] - 0.08 / k, h.fore[1] - h.grip[1] - 0.03 / k, -0.025 / k); /* the wrist: the palm lies on the forend */ g.add(v.fore); } else v.fore = null;
   v.bones.hand.add(g); v.gun = g;
 }
 /** Bend the left arm so its hand reaches the forend of a long gun (two-bone IK, after the clip has posed the body). */
@@ -2277,7 +2284,7 @@ function gunStage(dt) {
   const w = st.clientWidth || 300, h = st.clientHeight || 120; const R = gunRenderer(w, h); if (R.c.parentNode !== st) st.appendChild(R.c);
   R.t += dt; showGun(R, gunShow, 0.5 + Math.sin(R.t * 0.6) * 0.9, 0.16);
 }
-const portrait = f => portraits[f.side === 'atk' ? 'attack' : 'defense'] || '';
+const portrait = f => portraits[lookOf(f)] || '';
 const STANCE_NAME = id => (STANCES.find(s => s[0] === id) || [, '—'])[1];
 /** A fighter's grenades in the fight, a cell for each kind: press one and then the map, or drag it onto the map. A thrown one stays as an empty cell. */
 const aimed = (k, i, t) => !!aim && aim.k === k && aim.i === i && aim.t === t;
@@ -2460,7 +2467,7 @@ glowMat.onBeforeCompile = sh => { sh.uniforms.glowW = { value: 0 }; glowMat.user
 /** A back-face shell around a fighter's skinned meshes, bound to the same skeleton, so it moves with the body. */
 function addGlow(u) {
   if (u.view.glow) return u.view.glow;
-  const k = models[u.side === 'atk' ? 'attack' : 'defense'].k, list = [];
+  const k = models[lookOf(u)].k, list = [];
   u.view.body.traverse(n => { if (!n.isSkinnedMesh || !n.visible) return; const g = new THREE.SkinnedMesh(n.geometry, glowMat); g.bind(n.skeleton, n.bindMatrix); g.position.copy(n.position); g.quaternion.copy(n.quaternion); g.scale.copy(n.scale); g.frustumCulled = false; g.renderOrder = 4; list.push([n.parent, g]); });
   for (const [p, g] of list) p.add(g);
   glowMat.userData.w = 0.035 / k; u.view.glow = list.map(l => l[1]); return u.view.glow;
@@ -2521,7 +2528,7 @@ const ghosts = [];
 function ghostFor(k, side) {
   if (!ghosts[k] || ghosts[k].side !== side) {
     if (ghosts[k]) scene3.remove(ghosts[k].m.wrap);
-    const m = makeModel(side === 'atk' ? 'attack' : 'defense'); m.wrap.traverse(o => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } });
+    const m = makeModel(side === 'atk' ? 'attack1' : 'defense1'); m.wrap.traverse(o => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } });
     play(m, 'crouch_idle', 0); m.mixer.update(0.3); scene3.add(m.wrap); ghosts[k] = { m, side };
   }
   return ghosts[k];
@@ -3067,7 +3074,7 @@ window.game = {
 
 // ---- Boot ----
 async function boot() {
-  const bar = $('#bar i'), parts = [['map', 'карта'], ['attack', 'атака'], ['defense', 'защита']], g = {};
+  const bar = $('#bar i'), parts = [['map', 'карта'], ...LOOKS.map(id => [id, id[0] === 'a' ? 'атака' : 'защита'])], g = {};
   for (let k = 0; k < parts.length; k++) {
     const [id, name] = parts[k]; $('#lt').textContent = `Загружаю: ${name}…`; bar.style.width = (k / parts.length * 100) + '%';
     g[id] = await loader.parseAsync(b64buf(window.GLB[id]), ''); delete window.GLB[id];
@@ -3078,7 +3085,7 @@ async function boot() {
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); addProps(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
-  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); gripFrame('attack'); gripFrame('defense'); if (!CHEAP) makePortraits(); worldSkin(mapRoot); makeGunThumbs();
+  for (const id of LOOKS) { models[id] = prepModel(g[id]); gripFrame(id); } if (!CHEAP) makePortraits(); worldSkin(mapRoot); makeGunThumbs();
   slots = MAPDATA.spots.map(({ id, label, x, y, z }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
