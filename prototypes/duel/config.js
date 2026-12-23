@@ -96,6 +96,19 @@ window.CONFIG = {
   change_wait: { value: 0.6, min: 0, max: 3, step: 0.1 },      // s with no enemy in sight before "Чейндж" moves after a kill
   change_range: { value: 30, min: 5, max: 50, step: 1 },       // m: how far "Чейндж" looks for a new spot
   t_nade_trigger: { value: 12, min: 2, max: 20, step: 1 },      // m: a defender throws when an attacker is this close to the target
+  // ---- What a squad knows (the person's rule, 2026-12-23): one fighter sees an enemy, all of them know ----
+  intel_time: { value: 8, min: 1, max: 30, step: 0.5 },         // s a sighting is worth acting on
+  intel_near: { value: 3, min: 0.5, max: 10, step: 0.5 },      // m: the enemy is where he was called, so he is met ready
+  react_intel: { value: 0.2, min: 0.05, max: 1, step: 0.01 },  // s: reaction to an enemy met where a teammate called him (0.05 s ahead, as for a checked spot)
+  ghost_time: { value: 10, min: 1, max: 60, step: 1 },         // s the last seen enemy stays on the player's map as a fading figure
+  assist_range: { value: 40, min: 0, max: 120, step: 1 },      // m on foot: attackers this near to a called enemy leave their way and go for him
+  assist_helpers: { value: 2, min: 0, max: 4, step: 1 },       // attackers sent to one enemy: the first straight, the others from behind
+  assist_spare: { value: 8, min: 0, max: 30, step: 1 },        // s the bomb must leave over after walking to it and defusing, or nobody turns aside
+  flank_front: { value: 16, min: 0, max: 40, step: 1 },        // m before the enemy's face the one going round him keeps out of
+  flank_max: { value: 1.7, min: 1, max: 4, step: 0.1 },        // x assist_range: the longest way round
+  nade_info: { value: 5, min: 0, max: 15, step: 0.5 },         // s: fighters throw at an enemy called this lately; 0 = they never throw by themselves on a call
+  nade_gap: { value: 2.5, min: 0, max: 15, step: 0.5 },        // s between two such throws of one squad
+  nade_safe: { value: 1.5, min: 0, max: 6, step: 0.5 },        // m past the blast or the fire where no teammate may stand
   // ---- Smoke, fire and falling back (the person's rules, 2026-12-23) ----
   plan_light: { value: 5, min: 0, max: 30, step: 1 },           // m around each own fighter the fog of war leaves lit while the round is planned
   full_keep: { value: 8000, min: 0, max: 20000, step: 500 },     // $ the squad's bank keeps when the full buy adds more grenades past the first one each

@@ -495,8 +495,8 @@ const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.sp
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const TITLE = GAME.name;
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
-const CONTROLS_TOUCH = ['Палец по карте: сдвиг камеры; два пальца: щипок — приближение, вращение — поворот', 'Атака: направление, стойка и приказ на карточке бойца; карточку можно и перетащить на карту', 'Защита: нажмите силуэт на карте, туда встанет выбранный боец', 'Гранаты в бою: нажмите гранату бойца, затем точку на карте, или перетащите её на карту', 'Оружие и гранату можно перетащить с карточки на карточку, в закупке и на паузе', 'Пауза: 10 секунд на раунд, «Стат.» — статистика бойцов'];
-const CONTROLS = ['Мышь: выбор, перетаскивание бойца на зону (атака) или на силуэт (защита)', 'Гранаты в бою: перетащите гранату бойца на карту; оружие и гранату можно перетащить другому бойцу', 'Камера: правая кнопка или WASD/стрелки — сдвиг, колесо — приближение, средняя кнопка или Q/E — поворот, Пробел — вся карта', 'Enter: дальше', 'P: пауза (10 секунд на раунд), X: скорость, 1–5: камера за бойцом, TAB: статистика', 'M: звук'];
+const CONTROLS_TOUCH = ['Палец по карте: сдвиг камеры; два пальца: щипок — приближение, вращение — поворот', 'Атака: направление, стойка и приказ на карточке бойца; карточку можно и перетащить на карту', 'Защита: нажмите силуэт на карте, туда встанет выбранный боец', 'Гранаты бойцы бросают сами, когда знают, где враг; оставшуюся можно бросить самому: нажмите её, затем точку на карте', 'Оружие и гранату можно перетащить с карточки на карточку, в закупке и на паузе', 'Пауза: 10 секунд на раунд, «Стат.» — статистика бойцов'];
+const CONTROLS = ['Мышь: выбор, перетаскивание бойца на зону (атака) или на силуэт (защита)', 'Гранаты бойцы бросают сами, когда знают, где враг; оставшуюся можно бросить самому: перетащите её на карту; оружие и гранату можно перетащить другому бойцу', 'Камера: правая кнопка или WASD/стрелки — сдвиг, колесо — приближение, средняя кнопка или Q/E — поворот, Пробел — вся карта', 'Enter: дальше', 'P: пауза (10 секунд на раунд), X: скорость, 1–5: камера за бойцом, TAB: статистика', 'M: звук'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -703,7 +703,8 @@ function snap(x, z, yPref = 0) {
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
 const gScore = new Float32Array(NX * NZ * 2), came = new Int32Array(NX * NZ * 2), closed = new Uint8Array(NX * NZ * 2);
 /** A* over the 0.5 m grid; steps up or down more than 0.65 m are walls (ledges). */
-function astar(a, b) {
+/** Shortest way between two nav nodes; cost, when given, multiplies the price of a cell (1 = plain floor). */
+function astar(a, b, cost) {
   if (a < 0 || b < 0) return null;
   gScore.fill(Infinity); came.fill(-1); closed.fill(0);
   const heap = [], hp = []; // binary heap of node ids by priority
@@ -722,7 +723,7 @@ function astar(a, b) {
         const nid = j * 2 + L; if (!nodeOk(nid) || closed[nid]) continue;
         if (bridgeCell[i] && bridgeCell[j] && L !== l) continue;
         if (Math.abs(nodeY(nid) - y) > 0.65) continue;
-        const ng = gScore[cur] + c * R;
+        const ng = gScore[cur] + c * R * (cost ? cost[j] : 1);
         if (ng < gScore[nid]) { gScore[nid] = ng; came[nid] = cur; push(nid, ng + heur(nid)); }
       }
     }
@@ -1367,7 +1368,7 @@ function drawPastContacts() {
   const p = match && me(); if (!p || !match.showGhosts) return;
   const col = foeOf(p).side === 'atk' ? '#4c8fe0' : '#ff6a1a';
   (p.ghosts[1] || []).forEach(c => { const r = ringMesh(1.4, col, 0.25, 0.35); r.position.set(c.x, c.y + 0.07, c.z); planGfx.add(r); });
-  (p.ghosts[0] || []).forEach((c, k) => { const g = ghostFor(20 + k, c.side); g.m.wrap.visible = true; g.m.wrap.position.set(c.x, c.y, c.z); g.m.wrap.rotation.y = c.face;
+  (p.ghosts[0] || []).forEach((c, k) => { const g = ghostFor(20 + k, c.side); poseGhost(g, true); g.mat.opacity = 0.6; g.m.wrap.visible = true; g.m.wrap.position.set(c.x, c.y, c.z); g.m.wrap.rotation.y = c.face;
     const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthTest: false })); d.rotation.x = -Math.PI / 2; d.position.set(c.x, c.y + 0.1, c.z); d.renderOrder = 6; planGfx.add(d); });
 }
 
@@ -1377,7 +1378,7 @@ let slots = [];
 function startRound() {
   seed = match.seed + match.round * 7919;
   state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set(); state.plantAlarm = state.recall = false;
-  state.calls = []; state.callUsed = {}; state.contact = {}; state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
+  state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
   for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
   Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
   state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
@@ -1448,18 +1449,19 @@ function reactionFor(u, e) {
   else if (u.check) r = u.checking && e.slot === u.checking ? tune.react_prefire : tune.react_checking;
   else r = e.mode === 'hold' ? tune.react_surprised : tune.react_base;
   if (e.side === 'def' && e.style === 'kill' && e.mode === 'hold') r += tune.peek_advantage; // he peeks first
+  if (calledRight(u, e)) r = Math.min(r, tune.react_intel); // a teammate called him, and there he is
   if (inSmoke(u)) r = Math.max(r, tune.react_base) + tune.smoke_react + (inSmoke(e) ? 0 : tune.smoke_peek); // no first look from smoke, and the one outside sees him earlier
   if (u.tradeOn === e && state.t - u.tradeT < 4) r -= tune.trade_bonus; // Support trades a fallen teammate at once
   r -= u.bReact; // the reaction coach and the killer
   return Math.max(0.03, r + (rng() * 2 - 1) * tune.react_jitter);
 }
-/** Is he walking now? He runs to the end of his zone's run first. */
-const walks = u => u.move === 'walk' && u.runLeft <= 0;
+/** Is he walking now? He runs to the end of his zone's run first, runs to help a teammate, and eases out onto a called enemy. */
+const walks = u => u.easing || u.move === 'walk' && u.runLeft <= 0 && !u.help;
 function moveSpeed(u) {
   if (u.knife) return tune.knife_speed;
   const w = weaponOf(u), base = tune.knife_speed * w.speed / 250;
   if (u.side === 'def') return base;
-  return base * (walks(u) ? tune.walk_ratio : 1) * (u.check ? tune.check_ratio : 1);
+  return base * (walks(u) ? tune.walk_ratio : 1) * (u.check && !u.help ? tune.check_ratio : 1);
 }
 function addTracer(a, b, col) {
   const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(a.x, a.y, a.z), new THREE.Vector3(b.x, b.y, b.z)]);
@@ -1498,11 +1500,89 @@ function noteContact(side, e, heard) {
   const m = state.spotted[side], k = m.get(e.id);
   if (!k || (k.heard && !heard)) m.set(e.id, { x: e.x, y: e.y, z: e.z, face: e.face || 0, side: e.side, heard });
 }
+// ---- What the squad knows (the person's rule, 2026-12-23): a sighting is shared, and everyone acts on it ----
+/** A side learns where an enemy is: seen by one of its fighters, or shooting one of them dead. */
+function learn(side, e) {
+  let slot = null, bd = 1.6; for (const s of slots) { const d = Math.hypot(s.x - e.x, s.z - e.z) + Math.abs(s.y - e.y); if (d < bd) { bd = d; slot = s.name; } }
+  const m = state.intel[side], k = m.get(e.id) || { e, tried: {} }; m.set(e.id, Object.assign(k, { x: e.x, y: e.y, z: e.z, face: e.face || 0, crouch: !!e.crouch, slot, t: state.t }));
+  if (side === 'atk' && slot) state.cleared.delete(slot); // he is in there: the spot has to be checked again
+  if (side === state.side) e.seenAt = { x: e.x, y: e.y, z: e.z };
+}
+const calls = side => [...state.intel[side].values()].filter(k => k.e.alive && state.t - k.t < tune.intel_time);
+const calledRight = (u, e) => { const k = state.intel[u.side].get(e.id); return !!k && state.t - k.t < tune.intel_time && Math.hypot(k.x - e.x, k.z - e.z) < tune.intel_near; };
+const farFrom = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** Five times a second: forget what is no longer true, then send attackers after the enemies who are called. */
+function intelStep() {
+  if (state.t < state.intelT) return; state.intelT = state.t + 0.2;
+  for (const side of ['atk', 'def']) for (const [id, k] of state.intel[side]) {
+    const age = state.t - k.t, gone = () => units.some(u => u.alive && u.side === side && u.blind <= 0 && farFrom(u, k) < tune.sight_range && levelSee(u, k) && los(eye(u), { x: k.x, y: k.y + 1.1, z: k.z }));
+    if (!k.e.alive) { if (side === 'atk' && k.slot) state.cleared.add(k.slot); state.intel[side].delete(id); }
+    else if (age > Math.max(tune.intel_time, tune.ghost_time) || age > 0.4 && gone()) state.intel[side].delete(id); // looked there: he has left
+  }
+  const known = calls('atk');
+  for (const u of units) if (u.side === 'atk' && u.alive) {
+    if (u.help && (!known.includes(u.help) || !u.path || u.pi >= u.path.length || !canSpare(u))) endHelp(u);
+    else if (u.help && farFrom(u.path[u.path.length - 1], u.help) > tune.intel_near && !u.target) goHelp(u, u.help, u.around);
+    u.easing = !u.target && known.some(k => farFrom(u, k) < 35 && peekNext(u, k));
+    if (u.easing || u.help) u.knife = false; // gun out before the corner
+  }
+  for (const k of known) {
+    const on = units.filter(u => u.alive && u.help === k).length; if (on >= tune.assist_helpers) continue;
+    const free = units.filter(u => u.side === 'atk' && u.alive && !u.help && !u.target && !u.defusing && (u.mode === 'route' || u.mode === 'hunt') && state.t >= u.wait && farFrom(u, k) < tune.assist_range && !(state.t - k.tried[u.id] < 2) && canSpare(u))
+      .sort((a, b) => farFrom(a, k) - farFrom(b, k));
+    if (free.length) { k.tried[free[0].id] = state.t; goHelp(free[0], k, on > 0) || on > 0 && goHelp(free[0], k, false); }
+  }
+}
+/** Is there time to turn aside and still defuse? Nobody leaves a teammate who is defusing. */
+const canSpare = u => !bomb.defuser && (!bomb.planted || bombLeft() > distToBomb(u) / moveSpeed(u) + defuseTime() + tune.assist_spare);
+/** Off to the called enemy k: the short way, or round the ground he is facing (into his back). False when it is too far. */
+function goHelp(u, k, around) {
+  let cost = null; if (around) { cost = new Float32Array(NX * NZ).fill(1); const fx = Math.sin(k.face), fz = Math.cos(k.face), r = Math.ceil(tune.flank_front / R), cx = Math.floor(k.x / R), cz = Math.floor(k.z / R);
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const ix = cx + dx, iz = cz + dz, d = Math.hypot(dx, dz); if (ix >= 0 && iz >= 0 && ix < NX && iz < NZ && d > 2 && d <= r && (dx * fx + dz * fz) / d > 0.2) cost[iz * NX + ix] = 6; } }
+  const p = astar(snap(u.x, u.z, u.y), snap(k.x, k.z, k.y), cost), way = p && smooth(p);
+  if (!way || pathLen(way) > tune.assist_range * (around ? tune.flank_max : 1)) return false;
+  if (!u.help) events.push({ t: state.t, type: 'help', by: u.name, on: k.e.name, around });
+  Object.assign(u, { help: k, around, mode: 'assist', path: way, pi: 1, checking: null, crouch: false }); return true;
+}
+/** The enemy is dead, gone or no longer where he was: back on the way to the bomb. */
+function endHelp(u) { u.help = null; if (u.mode === 'assist') { u.mode = 'route'; setPath(u, bomb.node); } }
+/** Will the next three metres of his way open a line to the called enemy that he does not have now? */
+function peekNext(u, k) {
+  if (!u.path || u.pi >= u.path.length) return false; const at = { x: k.x, y: k.y + 1.1, z: k.z }; let a = u, left = 3;
+  if (los(eye(u), at)) return false;
+  for (let i = u.pi; i < u.path.length && left > 0; i++) { const b = u.path[i], d = farFrom(a, b), n = Math.max(1, Math.ceil(Math.min(d, left)));
+    for (let s = 1; s <= n; s++) { const f = Math.min(d, left) * s / n / (d || 1); if (los({ x: a.x + (b.x - a.x) * f, y: (b.y || 0) + 1.6, z: a.z + (b.z - a.z) * f }, at)) return true; }
+    left -= d; a = b; }
+  return false;
+}
+/** A fighter's own throw at a called enemy he does not see (both the bot's fighters and the player's: the person's rule, 2026-12-23). True when he throws. */
+function infoNade(u) {
+  if (!tune.nade_info || state.t - state.nadeT[u.side] < tune.nade_gap || !u.nades.some(n => !n.thrown) || aim && unitOf(aim.k, aim.i) === u || gear && gear.kind === 'u' && unitOf(gear.k, gear.i) === u) return false; // the player is about to throw it himself
+  const mates = units.filter(m => m.alive && m.side === u.side), known = calls(u.side).filter(k => state.t - k.t > 0.2 && state.t - k.t < tune.nade_info);
+  for (const k of known) {
+    const d = farFrom(u, k), clear = r => mates.every(m => farFrom(m, k) > r + tune.nade_safe || Math.abs(m.y - k.y) > 2.5);
+    for (const t of ['flash', 'he', 'molotov', 'smoke']) {
+      const n = nadeOf(u, t), key = u.side + k.e.id + t; if (!n || state.t - (state.nadeOn[key] || -99) < 6) continue;
+      let at = k;
+      if (t === 'flash') { const p = { x: k.x, y: k.y + 1.3, z: k.z }; if (d < 6 || mates.filter(m => farFrom(m, k) < tune.flash_radius * 0.7 && los(eye(m), p)).length || u.side === 'atk' && !mates.some(m => m.help === k || farFrom(m, k) < 25)) continue; }
+      else if (t === 'he' || t === 'molotov') { if (!clear(nadeSize(t) * (t === 'he' ? 0.7 : 1)) || t === 'molotov' && inFire(k)) continue; }
+      else if (u.side === 'atk') { // smoke him off the way of those who go past him to the bomb
+        if (u.help || !u.path || u.pi >= u.path.length) continue; const p = u.path.slice(u.pi).find(p => farFrom(p, u) < 25 && los({ x: p.x, y: p.y + 1.6, z: p.z }, { x: k.x, y: k.y + 1.3, z: k.z })); if (!p) continue;
+        const L = farFrom(p, k); if (L < 8) continue; const q = Math.min(5, L / 2) / L; at = { x: k.x + (p.x - k.x) * q, y: k.y, z: k.z + (p.z - k.z) * q };
+      } else if (known.filter(o => farFrom(o, k) < 10).length < 2) continue; // the defence smokes a push of two or more
+      if (farFrom(u, at) > nadeRange(t)) continue;
+      n.target = nodePos(snap(at.x, at.z, at.y)); state.nadeOn[key] = state.nadeT[u.side] = state.t; u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z);
+      throwNade(u, n); events[events.length - 1].info = k.e.name; anim(u, 'idle'); return true;
+    }
+  }
+  return false;
+}
 function hurt(e, dmg, by, what, head) {
   if (!e.alive) return;
   const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true;
   if (e.hp <= 0) {
-    e.alive = false; e.defusing = false;
+    e.alive = false; e.defusing = false; e.help = null;
+    if (by && by.alive && by.side !== e.side && what !== 'HE' && los(eye(e), eye(by))) learn(e.side, by); // his last words: where it came from
     if (bomb.defuser === e) { bomb.defuser = null; bomb.progress = 0; }
     match.players[e.owner].stats[e.i].deaths++;
     if (by && by !== e) { by.kills++; if (by.side !== e.side) { const st = match.players[by.owner].stats[by.i]; st.kills++; if (head) st.heads++; } if (by.side !== e.side) killerScores(by); }
@@ -1798,7 +1878,7 @@ function simStep(dt) {
     if (t.side !== 'def' || !t.alive) continue;
     for (const c of units) if (c.side === 'atk' && c.alive && c.moving && (c.knife || !walks(c)) && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
-  rotateOnNoise(); runCalls(); plantStep(dt);
+  intelStep(); rotateOnNoise(); runCalls(); plantStep(dt);
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
   for (const u of units) if (u.alive) think(u, dt);
   // fog of war: an enemy shows only while one of the player's fighters sees him
@@ -1843,6 +1923,7 @@ function think(u, dt) {
       if (u.knife) { u.knife = false; u.react += tune.draw_time; } // knife away, gun out
       if (u.target.hidden) u.target.spotted = true;
     }
+    for (const e of vis) learn(u.side, e); // after his own reaction is set: only the others gain from the call
     const e = u.target; u.face = Math.atan2(e.x - u.x, e.z - u.z); u.quietT = 0;
     if (u.side === 'def' && (u.style === 'kill' || (u.style !== 'rat' && heardBy(u, e)))) u.crouch = false; // he peeks: up and shooting
     u.react -= dt;
@@ -1858,19 +1939,21 @@ function think(u, dt) {
   if (u.side === 'def') return thinkDef(u, dt);
   if (state.t < u.wait) { anim(u, 'idle'); return; } // the team tempo (and a Support trailing the lead) holds him at the start
   if (u.mode === 'save') { if (u.path && u.pi < u.path.length) followPath(u, dt, 'run'); else anim(u, 'idle'); return; }
-  // the bot throws by itself as soon as a fighter is inside the throw range; a player's grenades are thrown by the player (his rule, 2026-12-22)
-  const n = !byHand(u) && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type));
+  if (infoNade(u)) return;
+  // the bot also clears its way with smoke and flash without a call; the rest waits for one. The player's fighters throw only on a call, and he may throw what is left at any time
+  const n = !byHand(u) && u.nades.find(n => !n.thrown && n.target && (n.type === 'smoke' || n.type === 'flash') && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type));
   if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
   // checking spots
-  if (u.check) {
+  const hot = calls('atk').map(k => k.slot).filter(Boolean); // spots an enemy was called in: everyone looks there first, checking or not
+  if (u.check || u.checking || hot.length) {
     if (u.checking) {
       u.checkT -= dt; const s = slots.find(s => s.name === u.checking);
       u.face = Math.atan2(s.x - u.x, s.z - u.z); anim(u, 'idle');
       if (u.checkT <= 0) { state.cleared.add(u.checking); u.checking = null; }
       return;
     }
-    for (const s of slots) {
-      if (state.cleared.has(s.name)) continue;
+    for (const s of hot.length ? [...slots].sort((a, b) => hot.includes(b.name) - hot.includes(a.name)) : slots) {
+      if (state.cleared.has(s.name) || !hot.includes(s.name) && (!u.check || u.help)) continue; // on his way to help he looks nowhere else
       if (Math.hypot(s.x - u.x, s.z - u.z) < tune.check_range && levelSee(u, s) && los(eye(u), { x: s.x, y: s.y + 1.0, z: s.z })) { u.checking = s.name; u.checkT = tune.check_time; return; }
     }
   }
@@ -1883,7 +1966,7 @@ function think(u, dt) {
   if (u.mode === 'route' && (!u.path || u.pi >= u.path.length)) u.mode = 'arrived';
   if (u.mode === 'arrived') u.reached = true;
   const needDefuse = bomb.planted && (u.task === 'defuse' || u.reached || !tAlive || bombLeft() < defuseTime() + tune.defuse_margin);
-  if (u.mode !== 'route') {
+  if (u.mode !== 'route' && u.mode !== 'assist') {
     if (!bomb.planted && (u.reached || u.task === 'defuse')) { // the plant is taken before the bomb is down: hold it and wait for the planter
       if (dBomb < tune.guard_radius) { u.mode = 'guard'; u.path = null; u.crouch = true; u.face = Math.atan2(u.x - bomb.x, u.z - bomb.z) + Math.sin(state.t * 0.7 + u.x) * 0.6; anim(u, 'crouch_idle'); return; }
       u.crouch = false; if (u.mode !== 'tobomb' || !u.path || u.pi >= u.path.length) { u.mode = 'tobomb'; setPath(u, bomb.node); }
@@ -1912,8 +1995,9 @@ function think(u, dt) {
 /** A defender with no enemy in sight: get to the spot, hold it in his style, throw, change, retake. */
 function thinkDef(u, dt) {
   if (bomb.planter === u && !bomb.planted) return thinkPlanter(u, dt);
+  if (u.mode !== 'move' && infoNade(u)) return;
   const n = !byHand(u) && u.mode !== 'move' && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type)
-    && units.some(c => c.side === 'atk' && c.alive && Math.hypot(c.x - n.target.x, c.z - n.target.z) < tune.t_nade_trigger));
+    && units.some(c => c.side === 'atk' && c.alive && (calledRight(u, c) || heardBy(u, c)) && Math.hypot(c.x - n.target.x, c.z - n.target.z) < tune.t_nade_trigger));
   if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
   if (u.style === 'change' && u.fall === 'back' && u.mode === 'hold' && u.kills > u.killsSeen && (u.quietT += dt) >= tune.change_wait) {
     u.killsSeen = u.kills; u.quietT = 0;
@@ -1926,6 +2010,7 @@ function thinkDef(u, dt) {
   if (state.plantAlarm && !u.retook && (u.fall === 'back' || bomb.defuser || state.recall)) { u.retook = true; u.mode = 'retake'; u.hidden = false; u.knife = false; setPath(u, bomb.node); } // told to stand: only a defuse or the captain moves him
   if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, 'run'); return; }
   if (u.mode === 'move' || u.mode === 'relocate') { u.mode = 'hold'; u.knife = false; if (u.style === 'rat' && !u.spotted) u.hidden = true; }
+  { const k = calls('def').sort((a, b) => b.t - a.t)[0]; if (k) u.face = Math.atan2(k.x - u.x, k.z - u.z); } // turned to where the last enemy was called
   u.crouch = true; // defenders sit in their spots (the person's rule); "Убийство" stands only to shoot
   anim(u, u.crouch ? 'crouch_idle' : 'idle');
 }
@@ -1999,8 +2084,8 @@ function runCalls() {
   for (const c of state.calls) {
     if (c.done || state.t < c.at) continue; c.done = true;
     const mine = units.filter(u => u.alive && u.side === c.side);
-    if (c.side === 'atk' && c.type === 'push') for (const u of mine) { Object.assign(u, { task: 'defuse', move: 'run', check: false, wait: 0, checking: null, reached: true, mode: 'arrived', path: null }); }
-    if (c.side === 'atk' && c.type === 'save') for (const u of mine) { u.mode = 'save'; u.wait = 0; u.defusing = false; if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; } setPath(u, { x: spawnPts[u.i].x, z: spawnPts[u.i].z }, 0); }
+    if (c.side === 'atk' && c.type === 'push') for (const u of mine) { Object.assign(u, { help: null, task: 'defuse', move: 'run', check: false, wait: 0, checking: null, reached: true, mode: 'arrived', path: null }); }
+    if (c.side === 'atk' && c.type === 'save') for (const u of mine) { u.help = null; u.mode = 'save'; u.wait = 0; u.defusing = false; if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; } setPath(u, { x: spawnPts[u.i].x, z: spawnPts[u.i].z }, 0); }
     if (c.side === 'def' && c.type === 'retake') state.plantAlarm = state.recall = true;
     if (c.side === 'def' && c.type === 'collapse') { const at = state.contact.def || { x: bomb.x, y: bomb.y, z: bomb.z };
       for (const u of mine) { const s = freeSlotNear(at, u); if (s) { u.slot = s.name; u.mode = 'relocate'; u.hidden = false; u.retook = true; setPath(u, { x: s.x, z: s.z }, s.y); } } }
@@ -2075,12 +2160,13 @@ function buildQMarks() {
     const q = textSprite('?', '#ff5a4a', 120); q.scale.set(7, 1.75, 1); q.position.y = 1.8; g.add(q); qGfx.add(g);
   }
 }
-// black "?" where a spotted enemy was last seen, while he is out of sight
+// a fading red figure where the squad last saw an enemy, while he is out of sight (the person's rule, 2026-12-23)
 const lastGfx = new THREE.Group(); scene3.add(lastGfx);
+const ghostShown = k => k.e.alive && !k.e.seen && state.t - k.t < tune.ghost_time;
 function drawLastSeen() {
-  const foes = state.phase === 'live' && !match.spectate ? units.filter(e => e.side !== state.side && e.alive && !e.seen && e.seenAt) : [];
+  const known = state.phase === 'live' && !match.spectate && state.intel ? [...state.intel[state.side].values()].filter(ghostShown) : [];
   ghosts.forEach(g => g.m.wrap.visible = false);
-  foes.forEach((e, k) => { const g = ghostFor(k, e.side); g.m.wrap.visible = true; g.m.wrap.position.set(e.seenAt.x, e.seenAt.y, e.seenAt.z); g.m.wrap.rotation.y = e.face || 0; });
+  known.forEach((k, i) => { const g = ghostFor(i, k.e.side); poseGhost(g, k.crouch); g.mat.opacity = 0.2 + 0.6 * (1 - (state.t - k.t) / tune.ghost_time); g.m.wrap.visible = true; g.m.wrap.position.set(k.x, k.y, k.z); g.m.wrap.rotation.y = k.face; });
 }
 function drawQMarks() {
   drawLastSeen();
@@ -2699,20 +2785,22 @@ function drawRadar() {
     const mine = u.side === state.side || match.spectate, col = u.side === 'atk' ? '#5aa0ff' : '#ff8a2a';
     if (!u.alive) { if (mine || u.seenAt || state.phase === 'over') cross(u.x, u.z, mine ? '#2f8cff' : '#ff3030'); continue; }
     if (mine || !live || u.seen || state.phase === 'over') dot(u, col, mine ? 3.6 : 3.2);
-    else if (u.seenAt) { const [a, b] = P(u.seenAt.x, u.seenAt.z); x.font = `800 ${11 * dpr}px Arial`; x.textAlign = 'center'; x.fillStyle = 'rgba(255,80,64,.55)'; x.beginPath(); x.arc(a, b, 2.5 * dpr, 0, 7); x.fill(); }
+    else { const k = state.intel && state.intel[state.side].get(u.id); if (k && ghostShown(k)) { const [a, b] = P(k.x, k.z); x.fillStyle = `rgba(255,80,64,${0.25 + 0.65 * (1 - (state.t - k.t) / tune.ghost_time)})`; x.beginPath(); x.arc(a, b, 3 * dpr, 0, 7); x.fill(); } }
   }
 }
-const ghostMat = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, transparent: true, opacity: 0.45, depthWrite: false });
+const ghostMat = new THREE.MeshLambertMaterial({ color: 0xff4a30, emissive: 0x8a1a0c, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }); // shows through walls: from a low camera a wall would hide it
 const ghosts = [];
-/** A dark see-through figure (with a black "?") where an enemy was last seen. */
+/** A see-through red figure where an enemy was last seen; each has its own material, since they fade apart. */
 function ghostFor(k, side) {
   if (!ghosts[k] || ghosts[k].side !== side) {
     if (ghosts[k]) scene3.remove(ghosts[k].m.wrap);
-    const m = makeModel(side === 'atk' ? 'attack' : 'defense'); m.wrap.traverse(o => { if (o.isMesh) { o.material = ghostMat; o.castShadow = false; } });
-    play(m, 'crouch_idle', 0); m.mixer.update(0.3); scene3.add(m.wrap); ghosts[k] = { m, side };
+    const m = makeModel(side === 'atk' ? 'attack' : 'defense'); const mat = ghostMat.clone(); m.wrap.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; } });
+    scene3.add(m.wrap); ghosts[k] = { m, side, mat, low: null }; poseGhost(ghosts[k], true);
   }
   return ghosts[k];
 }
+/** Crouching or standing, as he was seen. */
+function poseGhost(g, low) { if (g.low === low) return; g.low = low; play(g.m, low ? 'crouch_idle' : 'idle', 0); g.m.mixer.update(0.3); }
 /** On a body: a big red cross on the ground and a pulsing red ring. */
 function markBody(u) {
   if (u.view.body_x) return;
@@ -2817,8 +2905,8 @@ function setHint() {
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
   if (planStep === 'buff') { h.textContent = ''; return; }
   if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня и четыре гранаты — кнопки на карточке; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
-  h.textContent = atk ? `Стойки и направления на карточках, под ними время до плента. Оружие и гранату можно перетащить другому бойцу. Гранаты бросаете вы сами, в бою.`
-    : `${tap} силуэт: туда встанет ${f.name}. Оружие и гранату можно перетащить другому бойцу. Гранаты бросаете вы сами, в бою.`;
+  h.textContent = atk ? `Стойки и направления на карточках, под ними время до плента. Оружие и гранату можно перетащить другому бойцу. Гранаты бойцы бросают сами, когда знают, где враг; любую оставшуюся можете бросить вы.`
+    : `${tap} силуэт: туда встанет ${f.name}. Оружие и гранату можно перетащить другому бойцу. Гранаты бойцы бросают сами, когда знают, где враг; любую оставшуюся можете бросить вы.`;
 }
 // ---- TAB: every fighter's own numbers ----
 let statsOpen = false;
@@ -3136,7 +3224,7 @@ const scenes = {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
         <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
-        <p>На бойца три решения: <b>место</b>, <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>снаряжение</b>. У бойца четыре ячейки: флеш, дым, осколочная и огонь. В бою и на паузе нажмите нужную гранату, потом точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
+        <p>На бойца три решения: <b>место</b>, <b>стойка</b> (Штурм, Контроль, Поддержка) и <b>снаряжение</b>. У бойца четыре ячейки: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, потом точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;

@@ -1,0 +1,5 @@
+Team info, 2026-12-23. Bot against bot.
+Balance, seeds 1000 7000 20000 33000: attack won 57 of 103 rounds (55%); before the change 58 of 99 (59%).
+Behaviour, 56 rounds, seeds 500 and 9000: 244 attackers killed by defenders, in 176 cases a teammate then checked that spot, aimed at the killer or went for him;
+the killer was dead by the end of the round in 96 cases. 318 times a fighter went to help, 135 of them round the enemy; 64 kills by such fighters.
+129 grenades thrown on a call: 76 flash, 11 smoke, 22 frag, 20 fire. Last-seen figure never older than 10 s.
