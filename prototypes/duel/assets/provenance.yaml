@@ -60,13 +60,13 @@
   ships: true
 - path: assets/floor.js
   origin: ai
-  tool: "tools/floor.py: the map's own painted floor with its painted shadows taken out; the site part upscaled with Real-ESRGAN"
+  tool: "tools/floor.py: the map's own painted floor with its painted shadows taken out; painted shadows and objects covered with clean floor; upscaled with Real-ESRGAN, the site finer still"
   model: realesr-general-x4v3
   date: 2026-12-23
   ships: true
 - path: assets/props.glb.js
   origin: ai
-  tool: "Meshy text-to-3d preview + refine (5 props, 150 credits), simplified and webp via gltf-transform 4.5.1; task ids in the project files, art/props"
+  tool: "Meshy text-to-3d preview + refine (15 props, 450 credits), simplified and webp via gltf-transform 4.5.1; task ids in the project files, art/props"
   model: meshy
   date: 2026-12-23
   ships: true
