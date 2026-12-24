@@ -22,7 +22,18 @@ const { chromium } = require('playwright'), path = require('path');
     press('[data-util="1:smoke"]'); press('[data-preset="full"]'); want('given back, bought again', show(f) === 'M4A1+бр flash he');
     press('[data-util="1:flash"]'); press('[data-preset="eco"]'); want('taking away is no purchase', show(f) === 'M9 he');
     press('[data-util="1:smoke"]'); game.ready(); want('mark cleared by the round', me().squad.every(f => !f.byHand));
+    // the screen: a press buys, a second one gives back, "Очистить" gives back all, kept gear is not for sale, a gun goes to a mate by a drag
+    game.newMatch('bot', 'atk'); { const q = me(); q.hand[0] = noGun; game.card(0); q.bank = 40000; const f = q.squad[2]; f.own.armor = f.armor = 1; buildUI();
+      want('rows', document.querySelectorAll('#buy .col[data-f] .ware').length === 45 && document.querySelector('#dock').hidden && document.querySelector('#wpop').hidden);
+      press('[data-wbuy="2:rifle_b"]'); want('gun bought', f.weapon === 'rifle_b' && bankLeft(q) === 37000 && document.querySelector('[data-wbuy="2:rifle_b"]').getAttribute('aria-pressed') === 'true');
+      press('[data-wbuy="2:smg"]'); want('gun changed', f.weapon === 'smg' && bankLeft(q) === 38800); press('[data-wbuy="2:smg"]'); want('gun given back', f.weapon === STARTER && bankLeft(q) === 40000 && !boughtByHand(f));
+      press('[data-armor="2"]'); want('kept armour stays', f.armor === 1); press('[data-armor="1"]'); want('armour bought', q.squad[1].armor === 1); press('[data-armor="1"]'); want('armour given back', q.squad[1].armor === 0);
+      press('[data-preset="full"]'); press('[data-sellall]'); want('cleared', bankLeft(q) === 40000 && f.armor === 1 && q.squad.every(g => g.weapon === STARTER && !NADES.some(t => g.util[t])));
+      q.bank = 500; buildUI(); press('[data-wbuy="0:smg"]'); want('no debt', q.squad[0].weapon === STARTER && bankLeft(q) === 500); q.bank = 40000; buildUI(); press('[data-wbuy="0:smg"]');
+      const at = cam.position.toArray().join(); press('[data-step="plan"]'); want('to the plan', document.querySelector('#buy').hidden && !document.querySelector('#dock').hidden && cam.position.toArray().join() === at); press('[data-step="buy"]'); want('and back', !document.querySelector('#buy').hidden && q.squad[0].weapon === 'smg'); }
     return { res, fail };
   });
+  const box = async q => { const r = await (await p.$(q)).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; }, a = await box('[data-wbuy="0:smg"]'), z = await box('#buy .col[data-f="3"]');
+  await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move(a[0] + 20, a[1], { steps: 3 }); await p.mouse.move(...z, { steps: 4 }); await p.mouse.up(); if (!await p.evaluate(() => me().squad[3].weapon === 'smg' && me().squad[0].weapon === STARTER)) out.fail.push('gun dragged to a mate');
   console.log(out.res.join('\n')); console.log(errs.join('\n') || 'no errors', out.fail.length || errs.length ? 'FAILED ' + out.fail.join('; ') : 'PASSED'); await b.close(); process.exit(out.fail.length || errs.length ? 1 : 0);
 })();

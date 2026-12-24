@@ -677,6 +677,60 @@ body.m #overlay.club .box{padding:20px 16px}
 .fcard.buy .nums{grid-column:1/-1}@media (orientation:portrait){body.m .fcard.buy .nums{gap:0}body.m .fcard.buy .nums b{font-size:14px}body.m .fcard.buy .nums span{font-size:9px;letter-spacing:-.06em}}
 @media (orientation:landscape){body.m.planning:not(.buying) .fcard .ovr{display:none}}
 @media (orientation:portrait){body.m #stats th,body.m #stats td{padding:4px 2px;font-size:11.5px}body.m #stats thead th{font-size:9px;letter-spacing:-.04em}body.m #stats .ovr{margin-left:2px;min-width:18px;font-size:11.5px}}
+/* The buy screen (the person's ask, 2026-12-24, after the CS2 trial's): one flat dark panel, a column per fighter, a row per item, blue when bought */
+#buy{--row:#2b333d;--on:#3c6ea8;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;width:min(1160px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow:auto;scrollbar-width:none;padding:12px;background:#101418ee;border:1px solid #ffffff30;border-radius:8px;color:#e8edf2;font-family:Arial,Helvetica,sans-serif}
+#buy[hidden]{display:none}
+#buy .cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#buy .col{display:flex;flex-direction:column;gap:4px;padding:8px;background:#1c232b;border:1px solid transparent;border-top:3px solid var(--c);border-radius:6px;min-width:0}
+#buy .col.sel{background:#232d38}#buy .col.drop{border-color:#fff}
+#buy .names{display:none}
+#buy .bh{display:flex;align-items:center;gap:6px;min-width:0}
+#buy .bh b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#buy .bh .sum{margin-left:auto;color:#ffd75a;font-size:16px}
+#buy .nums{display:flex;gap:12px;margin:0 0 4px;color:#93a1b0;font-size:11px;background:none;padding:0;justify-content:flex-start}
+#buy .nums span{display:flex;gap:4px;align-items:baseline;color:inherit;font-size:11px}#buy .nums b{color:#e8edf2;font-size:13px}
+#buy button{font:600 14px Arial,Helvetica,sans-serif;color:#e8edf2;text-shadow:none;background:var(--row);border:1px solid #ffffff20;border-radius:4px;box-shadow:none}
+#buy .ware{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;width:100%;min-height:0;height:33px;padding:0 10px 0 8px;text-align:left}
+#buy .ware>i{display:block;height:20px}#buy .ware svg{display:block;width:100%;height:100%;fill:currentColor}
+#buy .ware>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+#buy .ware em{font-style:normal;font-weight:400;color:#ffd75a}
+#buy .ware.no{opacity:.45}#buy .ware.none{visibility:hidden}
+#buy button:hover{background:#4a5766}
+#buy .ware[aria-pressed=true]{background:var(--on);border-color:#fff}#buy .ware[aria-pressed=true]:hover{background:#4a80bf}
+#buy .acts{display:flex;justify-content:center;gap:8px;margin-top:10px}
+#buy .acts button{min-height:40px;padding:0 20px;border-color:#ffffff30;font-size:15px}
+#buy .acts .to{background:#2f7d3b}#buy .acts .to:hover{background:#3fa34e}
+body.buying #topbar{display:grid;grid-template-columns:1fr auto 1fr;gap:4px 24px;width:min(1160px,calc(100vw - 24px));max-width:none;padding:8px 16px;border:1px solid #ffffff20;border-image:none;border-radius:6px;background:#101418;box-shadow:none;filter:none;color:#e8edf2;font-family:Arial,Helvetica,sans-serif}
+body.buying #topbar[hidden]{display:none}
+body.buying #topbar .bt{text-align:center}body.buying #topbar .bt b{display:block;font-size:22px;white-space:nowrap}body.buying #topbar .bt b em{font-style:normal;color:#ffd75a}body.buying #topbar .bt small{color:#b8c4d0;font-size:13px}
+body.buying #topbar .bl,body.buying #topbar .br{display:flex;align-items:center;gap:10px;min-width:0}body.buying #topbar .br{justify-content:flex-end}
+body.buying #topbar button{min-height:32px;padding:0 12px;font:600 13px Arial,Helvetica,sans-serif;color:#e8edf2;text-shadow:none;background:#2b333d;border:1px solid #ffffff30;border-image:none;border-radius:4px;box-shadow:none}
+body.buying #radar,body.buying #hint{display:none}
+@media (max-width:1000px){#buy .cols{gap:6px}#buy .col{padding:6px}#buy .ware{grid-template-columns:32px minmax(0,1fr) auto;gap:5px;padding:0 6px;font-size:12px}}
+@media (min-width:761px) and (max-height:760px){#buy .ware{height:28px}}
+/* a phone held upright: the names and prices once at the left, five narrow columns of pictures */
+@media (max-width:760px) and (orientation:portrait){
+  #buy{width:calc(100vw - 8px);padding:6px;bottom:max(4px,env(safe-area-inset-bottom))}
+  #buy .cols{--h:clamp(28px,calc((100dvh - 270px)/var(--n) - 3px),44px);grid-template-columns:82px repeat(5,minmax(0,1fr));gap:3px}
+  #buy .col{padding:3px 2px;gap:3px}
+  #buy .names{display:flex;padding:3px 0;background:none}
+  #buy .bh{flex-direction:column;gap:2px;height:52px;justify-content:center}#buy .bh b{font-size:11.5px;max-width:100%}#buy .bh .sum{margin:0;font-size:12px;height:14px}#buy .bh .ovr{font-size:11px}
+  #buy .nums{gap:3px;justify-content:center;margin:0;height:13px;font-size:0}#buy .nums span{font-size:0;gap:0}#buy .nums b{font-size:10.5px;color:#b8c4d0}
+  #buy .names .nums{justify-content:flex-start;font-size:9.5px}
+  #buy .ware{display:flex;flex-direction:column;justify-content:center;gap:0;height:var(--h);padding:0 5px}#buy .ware>i{width:100%;height:22px;flex:0 1 auto;min-height:0}#buy .ware>span,#buy .ware:not(.own) em{display:none}#buy .ware.own em{font-size:10px;line-height:1}
+  #buy .nm{display:flex;flex-direction:column;justify-content:center;height:var(--h);padding:0 3px;font-size:13px;line-height:1.15;border:1px solid transparent}#buy .nm em{font-style:normal;font-size:12px;color:#ffd75a}
+  #buy .acts{gap:4px;margin-top:6px}#buy .acts button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px}
+  body.buying #topbar{left:4px;right:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;width:auto;max-width:none;box-sizing:border-box;padding:6px 8px}
+  body.buying #topbar .bt{order:-1;flex:1 1 100%}body.buying #topbar .bt b{font-size:19px}body.buying #topbar .bt small{display:block;font-size:11px;white-space:normal}body.buying #topbar .bl .score small{display:none}
+}
+/* a phone on its side: the buttons in a column at the right */
+@media (max-height:520px) and (orientation:landscape){
+  #buy{display:flex;gap:6px;width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)));padding:5px;bottom:max(4px,env(safe-area-inset-bottom));height:calc(100dvh - 50px);max-height:none}#buy[hidden]{display:none}
+  #buy .cols{flex:1;gap:4px}#buy .col{padding:3px 4px;gap:2px}#buy .nums{display:none}#buy .bh b,#buy .bh .sum{font-size:12px}
+  #buy .ware{flex:1 1 0;min-height:20px;max-height:34px;height:auto;grid-template-columns:26px minmax(0,1fr) auto;font-size:11px;gap:4px;padding:0 4px}#buy .ware>i{height:16px}#buy .ware[data-util$=":he"]>span{font-size:0}#buy .ware[data-util$=":he"]>span::after{content:'ХЕ';font-size:11px}
+  #buy .acts{flex-direction:column;margin:0;gap:4px}#buy .acts button{flex:1;padding:0 8px;font-size:13px;min-height:36px}
+  body.buying #topbar{padding:3px 10px;top:4px}body.buying #topbar .bt b{font-size:16px}body.buying #topbar .bt small,body.buying #topbar .bl .score small{display:none}body.buying #topbar button{min-height:28px}
+}
 </style>
 </head>
 <body>
@@ -692,6 +746,7 @@ body.m #overlay.club .box{padding:20px 16px}
 <div id="topbar" hidden></div>
 <div id="wpop" hidden></div>
 <div id="dock" hidden></div>
+<div id="buy" hidden></div>
 <div id="draft" hidden></div>
 <div id="toast" hidden></div>
 <div id="stats" hidden></div>
@@ -1066,7 +1121,7 @@ const LOOK = { cap: 0xd9cbb4, sky: 0x77695a, tex: {} };
 /** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
 let heldRect = null; // before the fight the open part is measured once, when the camera is set: opening a panel or picking a fighter must not shift the picture (the person's rule, 2026-12-24)
 const holdView = () => { heldRect = null; topAt = -1; heldRect = openRect(); };
-function openRect() { if (heldRect && scene === 'plan' && state.phase === 'plan') return heldRect; const B = document.body.classList, t = topEdge(), bot = q => $(q).getBoundingClientRect().top; if (B.contains('buying') && !B.contains('m') && !$('#wpop').hidden) return { left: 190, top: t, width: innerWidth - 690, height: innerHeight - 250 - t }; // desk buy screen: the shop on the right, the squad on the left
+function openRect() { if (heldRect && scene === 'plan' && state.phase === 'plan') return heldRect; const B = document.body.classList, t = topEdge(), bot = q => $(q).getBoundingClientRect().top; if (B.contains('buying') && !$('#buy').hidden) { const b = bot('#buy'); if (b - t > 60) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the buy screen: the squad stands above the panel
   if (scene === 'results' && REPLAY.on) { const b = bot('#replay'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the replay: between the cards and its bar
   if (B.contains('planning') && !B.contains('buying') && !$('#dock').hidden) { const b = bot('#dock'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // planning: between the bar and the cards
   if (!B.contains('m') && scene === 'play' && $('#foot').firstChild) { const b = bot('#foot'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the fight on a computer: between the cards and the buttons
@@ -3050,8 +3105,8 @@ function topbarHTML() {
   if (live) return ''; // the fight and the pause: all of it is in the row on top
   const chips = buffChips(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
-  if (planStep === 'buy') return `${sc}${tm}<div class="stepname">ЗАКУПКА · ${SIDE_NAME[p.side].toUpperCase()}</div><div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}
-    <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}</div>${st}`;
+  if (planStep === 'buy') return `<div class="bl">${sc}</div><div class="bt"><b>Закупка · <em>${fmt$(bankLeft(p))}</em></b><small>Купите всё сами или нажмите Фулл, Форс, Эко. Повторное нажатие отменяет покупку</small></div>
+    <div class="br">${tm}${chips}<div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b></div>${st}</div>`;
   return `${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}${mode}
     <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}${state.foeReady ? ' · <b class="rdy">ГОТОВ</b>' : ''}</div>
     <button data-whole title="Показать всю карту (Пробел)">Вся карта</button><button data-ghosts aria-pressed="${match.showGhosts}" title="Где врага видели или слышали в прошлых раундах">Прошлый раунд</button>${st}
@@ -3093,7 +3148,7 @@ const numRow = c => `<div class="nums">${[['aim', 'ТОЧ', 'Точность'],
 /** The bottom dock (ТЗ 7.1): buy presets, five cards (weapon, armour, one grenade, stance, place), READY. */
 function dockHTML() {
   const p = me(), atk = p.side === 'atk';
-  const pz = paused(); if (!pz && planStep === 'buy') return buyDockHTML(p);
+  const pz = paused();
   const cards = p.squad.map((f, i) => {
     const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), un = pz ? unitOf(p.k, i) : null, dead = un && !un.alive;
     return `${nadeCells(p, f, i, un, pz)}<div class="fcard ${i === sel ? 'sel' : ''} ${dead ? 'dead' : ''}" style="--c:${f.color}" data-f="${i}">
@@ -3109,17 +3164,22 @@ function dockHTML() {
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}" class="${k === 'full' && state.planLeft < tune.freeze_time - 8 && !spentOf(p) ? 'nudge' : ''}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><div class="gocol"><button data-step="buy" title="Вернуться к закупке">← Закуп</button><button class="big go" data-ready>ГОТОВ</button></div>`;
 }
-/** The buy screen's dock: presets, five cards with only the gear, then on to the plan. */
-function buyDockHTML(p) {
-  const cards = p.squad.map((f, i) => { const w = W(f.weapon);
-    return `${nadeCells(p, f, i, null, false)}<div class="fcard buy ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
-      <div class="fh"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b>${ovrTag(f)}<span class="cost">${costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
-      ${numRow(f.card)}
-      <div class="gear"><button class="wbtn" data-wpick="${i}" data-gdrag="w:${p.k}:${i}" aria-pressed="${wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
-        <button class="abtn" data-armor="${i}" title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button></div>
-    </div>`; }).join('');
-  return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}</div>
-    <div class="cards">${cards}</div><button class="big go" data-step="plan">К ПЛАНУ →</button>`;
+/** The buy screen (after the CS2 trial's, the person's ask of 2026-12-24): a column per fighter, a row per item. A press buys, a second one gives back; what he kept from the last round is not for sale. */
+const WARE = { armor: 'Броня', flash: 'Флеш', smoke: 'Дым', he: 'Осколочная', molotov: 'Огонь' };
+function buyHTML(p) {
+  const tiers = ['rifle', 'smg', 'heavy', 'pistol'], rank = w => (tiers.indexOf(w.cls) + 9) % 9;
+  const guns = ARMORY.weapons.filter(w => !w.starter && p.squad.some(f => sells(f, w))).sort((a, b) => rank(a) - rank(b) || b.price - a.price); // a gun off a card or a body gets its row while somebody has it
+  const can = (f, key, val) => { const old = f[key]; f[key] = val; const ok = bankLeft(p) >= 0; f[key] = old; return ok; };
+  const ware = (attrs, on, own, ok, pic, name, cost) => `<button class="ware ${own ? 'own' : on || ok ? '' : 'no'}" ${attrs} aria-pressed="${on}" title="${esc(name + (own ? ': осталось с прошлого раунда' : on ? ': нажмите ещё раз, чтобы вернуть' : ', ' + fmt$(cost)))}"><i>${pic}</i><span>${esc(name)}</span><em>${own ? 'есть' : fmt$(cost)}</em></button>`;
+  const cols = p.squad.map((f, i) => `<div class="col ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
+    <div class="bh"><b>${esc(f.name)}</b>${ovrTag(f)}<span class="sum">${fmt$(costOf(f))}</span></div>${numRow(f.card)}
+    ${guns.map(w => { const on = f.weapon === w.id; return sells(f, w) ? ware(`data-wbuy="${i}:${w.id}" ${on ? `data-gdrag="w:${p.k}:${i}"` : ''}`, on, f.own.weapon === w.id, can(f, 'weapon', w.id), wImg(w), w.name, price(p.side, w.price)) : '<button class="ware none" disabled></button>'; }).join('')}
+    ${ware(`data-armor="${i}"`, !!f.armor, !!f.own.armor, can(f, 'armor', 1), ICON.armor, WARE.armor, price(p.side, ARMORY.armor[1].price))}
+    ${['flash', 'smoke', 'he', 'molotov'].map(t => ware(`data-util="${i}:${t}" ${f.util[t] ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''}`, !!f.util[t], !!f.own.util[t], can(f, 'util', { ...f.util, [t]: true }), nadeImg(t), WARE[t], nadePrice(p.side, t))).join('')}
+  </div>`).join('');
+  const nm = (name, cost) => `<div class="nm">${esc(name)}<em>${fmt$(cost)}</em></div>`; // the names once at the left: only on a phone held upright
+  const names = `<div class="col names"><div class="bh"></div><div class="nums">точ · реа · хед</div>${guns.map(w => nm(w.name, price(p.side, w.price))).join('')}${nm(WARE.armor, price(p.side, ARMORY.armor[1].price))}${['flash', 'smoke', 'he', 'molotov'].map(t => nm(WARE[t], nadePrice(p.side, t))).join('')}</div>`;
+  return `<div class="cols" style="--n:${guns.length + 5}">${names}${cols}</div><div class="acts">${[['full', 'Фулл'], ['force', 'Форс'], ['eco', 'Эко']].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}<button data-sellall title="Вернуть всё, что куплено в этой закупке">Очистить</button><button class="to" data-step="plan">К плану</button></div>`;
 }
 // ---- The card table: the deck stands at the side, three cards open from it ----
 let draftPick = null, draftShown = ''; // draftPick: a card for one fighter, waiting for the player to say whom; draftShown: whose cards have already turned over
@@ -3303,10 +3363,11 @@ function buildUI() {
   document.body.classList.toggle('planning', !live); document.body.classList.toggle('paused', pz); document.body.classList.toggle('buying', !live && !pz && planStep !== 'plan'); document.body.classList.toggle('drafting', !live && !pz && planStep === 'buff');
   $('#gname').textContent = GAME.name;
   const tb = $('#topbar'); tb.hidden = false; tb.innerHTML = topbarHTML();
-  const draft = !live && !pz && planStep === 'buff', df = $('#draft'); df.hidden = !draft; df.innerHTML = draft ? draftHTML() : ''; tb.hidden = draft || live || pz; const row = !draft && (live || pz || !document.body.classList.contains('m') && !(planStep === 'buy' && innerHeight < 760)); document.body.classList.toggle('rowtop', row); drawSquads(row, live || pz); document.documentElement.style.setProperty('--se', Math.round(topEdge()) + 'px');
-  const dk = $('#dock'), strip = dk.querySelector('.cards'), at = strip ? strip.scrollLeft : 0; dk.hidden = live || draft; dk.innerHTML = dk.hidden ? '' : dockHTML();
+  const draft = !live && !pz && planStep === 'buff', df = $('#draft'); df.hidden = !draft; df.innerHTML = draft ? draftHTML() : ''; tb.hidden = draft || live || pz; const row = !draft && (live || pz || !document.body.classList.contains('m') && planStep !== 'buy'); document.body.classList.toggle('rowtop', row); drawSquads(row, live || pz); document.documentElement.style.setProperty('--se', Math.round(topEdge()) + 'px');
+  const by = $('#buy'), slid = by.hidden ? 0 : by.scrollTop; by.hidden = live || pz || planStep !== 'buy'; by.innerHTML = by.hidden ? '' : buyHTML(me()); if (!by.hidden) by.scrollTop = slid;
+  const dk = $('#dock'), strip = dk.querySelector('.cards'), at = strip ? strip.scrollLeft : 0; dk.hidden = live || draft || !by.hidden; dk.innerHTML = dk.hidden ? '' : dockHTML();
   if (at && !dk.hidden) dk.querySelector('.cards').scrollLeft = at; // the row is drawn anew on every press: it stays where the player slid it, not back at the first fighter (the person's rule, 2026-12-24)
-  const wp = $('#wpop'), down = wp.hidden ? 0 : wp.scrollTop; wp.hidden = live || pz || wpick < 0; wp.innerHTML = wp.hidden ? '' : wpopHTML(); if (!wp.hidden) wp.scrollTop = down; // so does the shop's list
+  const wp = $('#wpop'), down = wp.hidden ? 0 : wp.scrollTop; wp.hidden = live || pz || wpick < 0 || planStep !== 'plan'; wp.innerHTML = wp.hidden ? '' : wpopHTML(); if (!wp.hidden) wp.scrollTop = down; // so does the shop's list
   $('#mtabs').innerHTML = ''; $('#steps').innerHTML = ''; $('#topbtns').innerHTML = '';
   if (live) {
     const p1 = my(), mine = units.filter(u => u.side === p1.side), foes = units.filter(u => u.side !== p1.side);
@@ -3322,7 +3383,7 @@ function setHint() {
   if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: «Камера» внизу вернёт слежение' : 'Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'; return; }
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
   if (planStep === 'buff') { h.textContent = ''; return; }
-  if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня — кнопка на карточке, гранаты — на панели над ней; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
+  if (planStep === 'buy') { h.textContent = ''; return; } // the title says it
   h.textContent = atk ? `Роли и направления на карточках. Толстая линия: бежит коротким путём, тонкая с изгибами: проверяет нычки. Круг на линии: отсюда бросит гранату, рядом секунда взрыва, тонкая линия ведёт к месту взрыва. ${TOUCH ? 'Тяните' : 'Перетащите'} круг по линии или точку на конце.`
     : `${tap} силуэт: туда встанет ${f.name}. Гранаты бойцов уже стоят на карте, рядом секунда взрыва: ${TOUCH ? 'тяните' : 'перетащите'} гранату, чтобы бросить в другое место.`;
 }
@@ -3370,7 +3431,7 @@ function nextRound() {
   if (match.round === tune.half_rounds) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
   if (match.mode === 'net') netColours(); goPlan();
 }
-function toTitle() { replayOff(); showDossier(false); if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; setHTML($('#feed'), ''); setScene('title'); }
+function toTitle() { replayOff(); showDossier(false); if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#buy').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; setHTML($('#feed'), ''); setScene('title'); }
 // clicks
 let suppressClick = false;
 // Some touch browsers drop the click of the first tap after a drag: then the release of the finger counts as the click.
@@ -3382,7 +3443,7 @@ document.addEventListener('click', e => { if (tapT) { clearTimeout(tapT); tapT =
 function onClick(e) {
   if (suppressClick) return;
   const b = e.target.closest('button');
-  if (!b) { if (e.target.closest('#dossier,#replay') || planStep === 'buff') return; const c = e.target.closest('#dock [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
+  if (!b) { if (e.target.closest('#dossier,#replay') || planStep === 'buff') return; const c = e.target.closest('#dock [data-f],#buy [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
   if (d.looks) { swapFighters(d.looks); return; }
@@ -3426,9 +3487,10 @@ function onClick(e) {
   else if ('whole' in d) { frameMap(); return; }
   else if ('ready' in d) return ready();
   else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i ? -1 : i; sel = i; }
-  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); if (setGear(p, p.squad[+i], 'weapon', id)) handBuy(p.squad[+i], id !== p.squad[+i].own.weapon); gunShow = p.squad[+i].weapon; wpick = planStep === 'buy' ? +i : -1; }
-  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; if (setGear(p, f, 'armor', f.armor ? 0 : 1)) handBuy(f, f.armor); }
-  else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (setNade(p, f, t, !f.util[t])) handBuy(f, f.util[t]); else toast('Не хватает денег: ' + nadeOn(p.side, t).name); }
+  else if ('sellall' in d) { for (const f of p.squad) { f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = { ...f.own.util }; f.byHand = false; aimNades(f); } tone(500, 0.07, 'triangle', 0.13); }
+  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'), f = p.squad[+i], to = planStep === 'buy' && f.weapon === id ? f.own.weapon : id; sel = +i; if (kept(f.own.weapon === id && f.weapon === id)) { /* nothing to give back */ } else if (setGear(p, f, 'weapon', to)) handBuy(f, to !== f.own.weapon); else toast('Не хватает денег: ' + W(id).name); gunShow = f.weapon; wpick = -1; }
+  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; if (kept(f.own.armor && f.armor)) { /* nothing to give back */ } else if (setGear(p, f, 'armor', f.armor ? 0 : 1)) handBuy(f, f.armor); else toast('Не хватает денег: броня'); }
+  else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (kept(f.own.util[t] && f.util[t])) { /* nothing to give back */ } else if (setNade(p, f, t, !f.util[t])) handBuy(f, f.util[t]); else toast('Не хватает денег: ' + nadeOn(p.side, t).name); }
   else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
   else if (d.order) { const [i, v] = d.order.split(':'); p.squad[+i][p.side === 'atk' ? 'haz' : 'fall'] = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
   else if (d.zone) { const [i, z] = d.zone.split(':'), f = p.squad[+i]; f.zone = z; sel = +i; tone(700, 0.07, 'triangle', 0.15); }
@@ -3436,6 +3498,8 @@ function onClick(e) {
   else return;
   drawPlan(); buildUI();
 }
+/** What a fighter kept from the last round cannot be sold: say so. */
+const kept = own => { if (own) toast('Осталось с прошлого раунда, продать нельзя'); return !!own; };
 /** READY: fill what is left open, then the next player plans (hotseat) or the round starts. */
 function ready() {
   if (!me().buff) autoBuff(me());
@@ -3596,7 +3660,7 @@ addEventListener('pointermove', e => {
   if (gear) {
     const g = $('#ghost'), p = match.players[gear.k], f = p.squad[gear.i], what = gear.kind === 'w' ? W(f.weapon) : f.util[gear.t] && nadeOn(p.side, gear.t);
     if (!gear.moved && what && Math.hypot(e.clientX - gear.x, e.clientY - gear.y) > 6 && (gear.kind === 'u' && state.phase === 'live' ? nadeOf(unitOf(gear.k, gear.i), gear.t) : state.phase === 'plan' || paused())) { gear.moved = true; aim = null; controls.enabled = false; g.innerHTML = `<span class="gthumb">${gear.kind === 'w' ? wImg(what) : nadeImg(gear.t)}</span>${esc(what.name)}`; g.style.background = '#6b6250'; g.style.display = 'flex'; }
-    if (gear.moved) { g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; const c = dropCard(e); document.querySelectorAll('#dock [data-f]').forEach(x => x.classList.toggle('drop', !!c && x.dataset.f === c.dataset.f)); if (gear.kind === 'u' && state.phase === 'live') drawAim(floorAt(e)); }
+    if (gear.moved) { g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; const c = dropCard(e); document.querySelectorAll('#dock [data-f],#buy [data-f]').forEach(x => x.classList.toggle('drop', !!c && x.dataset.f === c.dataset.f)); if (gear.kind === 'u' && state.phase === 'live') drawAim(floorAt(e)); }
   } else if (aim) drawAim(floorAt(e));
 });
 addEventListener('pointerup', e => {
@@ -3623,7 +3687,7 @@ addEventListener('pointerup', e => {
     } else {
       const f = planStep === 'plan' && state.side === 'def' && pick(e, floorMeshes), s = f && slotAt(f.point); // a tap on a figure: the selected fighter stands there
       if (s && !state.fighters.some(q => q.slot === s.name)) { putOnSlot(sel, s); sel = nextUnplaced(); drawPlan(); buildUI(); }
-      else { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { const i = units.indexOf(h.object.userData.unit); sel = i; if (planStep === 'buy') wpick = i; drawPlan(); buildUI(); } }
+      else { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { const i = units.indexOf(h.object.userData.unit); sel = i; drawPlan(); buildUI(); } }
     }
   }
   downAt = null;
@@ -3662,7 +3726,7 @@ document.addEventListener('input', e => {
 });
 function clubClick(act) {
   const [a, id] = act.split(':'), v = clubView; let say = '', bad = false;
-  if (a === 'open') { showStats(false); clearUnits(); clearReview(); for (const q of ['#ui', '#topbar', '#dock', '#wpop', '#draft']) $(q).hidden = true; v.say = ''; return setScene('club'); }
+  if (a === 'open') { showStats(false); clearUnits(); clearReview(); for (const q of ['#ui', '#topbar', '#dock', '#buy', '#wpop', '#draft']) $(q).hidden = true; v.say = ''; return setScene('club'); }
   if (a === 'tab') v.tab = id;
   else if (a === 'slot') v.slot = +id;
   else if (a === 'put') { CARDS.put(club, v.slot, id); say = `Боец ${v.slot + 1}: ${CARDS.find(club, id).name}`; }
@@ -3701,7 +3765,7 @@ function nextPlanner() {
 }
 /** Hotseat privacy curtain (ТЗ 4): the next player opens the plan himself, the other looks away. */
 function showCurtain(p) {
-  scene = 'curtain'; $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true;
+  scene = 'curtain'; $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#buy').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true;
   $('#obox').innerHTML = `<div class="side-mark" style="background:${p.side === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${SIDE_NAME[p.side].toUpperCase()}</div>
     <h1>Ход: ${esc(p.name)}</h1><p>Счёт ${match.players[0].score} : ${match.players[1].score}, раунд ${match.round + 1}. Второй игрок, отвернитесь.</p>
     <div class="row"><button class="go" data-open>Открыть план (Enter)</button></div>`;
@@ -3726,7 +3790,7 @@ const netGame = {
   broken(r, t) { events.push({ type: 'net_broken', r, t }); netStop('Бой на двух устройствах разошёлся, матч остановлен.'); },
 };
 function netStop(why) { toTitle(); NET.leave(); scene = 'wait'; $('#obox').innerHTML = `<h1>${esc(why)}</h1><div class="row"><button class="go" data-menu>В меню</button></div>`; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
-function netWait(html) { scene = 'wait'; for (const q of ['#ui', '#topbar', '#dock', '#wpop', '#draft']) $(q).hidden = true; $('#obox').innerHTML = html; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
+function netWait(html) { scene = 'wait'; for (const q of ['#ui', '#topbar', '#dock', '#buy', '#wpop', '#draft']) $(q).hidden = true; $('#obox').innerHTML = html; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
 /** Open a room, or come into one by its code. */
 async function netOpen(code) {
   netWait('<h1>Соединяю…</h1>');
@@ -3763,7 +3827,7 @@ function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay')
 function showStep(frame = true) {
   const buy = planStep !== 'plan'; // the cards open over the same close view of the squad
   slotGfx.visible = true; planGfx.visible = !buy; qGfx.visible = !buy;
-  wpick = planStep === 'buy' && !document.body.classList.contains('m') ? sel : -1; gunFor = -1; // on a phone the list opens on a tap, so the squad stays in view
+  wpick = -1; gunFor = -1;
   drawPlan(); buildUI(); squadLook(buy); if (frame) frameSquad();
 }
 function goPlay() {
