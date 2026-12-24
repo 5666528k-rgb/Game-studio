@@ -613,15 +613,14 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 /* a phone held upright has room for buttons a thumb can hit: wider cards, taller rows */
 @media (orientation:portrait){body.m.planning:not(.buying){--nt:56px}body.m.planning:not(.buying) .fcard:not(.buy){width:186px;gap:4px}body.m.planning:not(.buying) .fcard:not(.buy) .seg button,body.m.planning:not(.buying) .fcard:not(.buy) .st button{min-height:34px;height:34px;font-size:12px;letter-spacing:0}body.m.planning:not(.buying) .fcard:not(.buy) .gear button{height:46px;min-height:46px}body.m.planning:not(.buying) .fcard:not(.buy) .gear{grid-template-columns:1fr 40px}body.m.planning:not(.buying) #topbar .seg button{min-height:34px}}
 #nmarks{position:fixed;inset:0;pointer-events:none;overflow:hidden}#nmarks[hidden]{display:none}
-.nmark{position:absolute;left:0;top:0;width:42px;height:46px;min-height:0;padding:3px 0 5px;pointer-events:auto;touch-action:none;cursor:grab;display:grid;justify-items:center;align-content:start;border:2px solid var(--c);border-radius:6px;background:rgba(14,17,22,.86);color:var(--y);font:700 13px/14px var(--num);will-change:transform}
-.nmark[hidden]{display:none}
-.nmark:hover:not(:disabled){background:rgba(34,40,50,.95)}
-.nmark::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--c)}
-.nmark svg{width:24px;height:22px;fill:currentColor;pointer-events:none}.nmark b{color:#fff;white-space:nowrap;letter-spacing:-.01em;pointer-events:none}
-.nmark.on{width:50px;height:54px;font-size:15px;z-index:2;box-shadow:0 0 0 2px rgba(0,0,0,.6)}.nmark.on svg{width:29px;height:28px}
+.nmark{position:absolute;left:0;top:0;width:36px;height:38px;min-height:0;padding:3px 0 0;pointer-events:auto;touch-action:none;cursor:grab;display:grid;justify-items:center;align-content:start;border:2px solid var(--c);border-radius:5px;background:none;color:var(--y);font:700 11.5px/12px var(--num);will-change:transform}
+.nmark[hidden]{display:none}.nmark:hover:not(:disabled){background:none}.nmark:hover::before{background:#222832}
+.nmark>i{position:absolute;z-index:-2;left:50%;top:50%;height:3px;transform-origin:0 50%;margin-top:-1.5px;background:var(--c);pointer-events:none}
+.nmark svg{width:20px;height:18px;fill:currentColor;pointer-events:none}.nmark b{color:#fff;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}
+.nmark.mine{width:50px;height:54px;font-size:15px;line-height:15px;padding-top:4px;z-index:2;box-shadow:0 0 0 2px rgba(0,0,0,.6)}.nmark.mine svg{width:29px;height:28px}
 .nmark.held{cursor:grabbing;box-shadow:0 0 0 3px #6fe07a}.nmark.bad{box-shadow:0 0 0 3px #ff4030}
-#nmarks.drag .nmark{pointer-events:none}
-.nmark::before{content:"";position:absolute;inset:-4px}
+body.m .nmark:not(.mine){width:25px;height:25px;padding-top:2px}body.m .nmark:not(.mine) b{display:none}body.m .nmark:not(.mine) svg{width:17px;height:17px}
+#nmarks.drag .nmark{pointer-events:none}.nmark::before{content:"";position:absolute;inset:0;z-index:-1;background:#0e1116;border-radius:3px}
 /* the replay, the three moments, the dossier */
 .why{margin:8px 0 10px;display:grid;gap:5px}.why h3{margin:0;font-size:17px;color:var(--gold)}
 #overlay .why button{display:grid;grid-template-columns:46px 1fr;gap:4px 8px;align-items:center;width:100%;padding:5px 10px;text-align:left;border:1px solid rgba(0,0,0,.8);border-image:none;border-radius:4px;color:#fff1da;text-shadow:0 1px 2px #000;background:linear-gradient(rgba(255,226,170,.16),rgba(255,226,170,.04))}
@@ -1881,7 +1880,6 @@ function peekNext(u, k) {
 function infoNade(u) {
   if (!tune.nade_info || state.t - state.nadeT[u.side] < tune.nade_gap || !u.nades.some(n => !n.thrown) || aim && unitOf(aim.k, aim.i) === u || gear && gear.kind === 'u' && unitOf(gear.k, gear.i) === u) return false; // the player is about to throw it himself
   const mates = units.filter(m => m.alive && m.side === u.side), known = calls(u.side).filter(k => state.t - k.t > 0.2 && state.t - k.t < tune.nade_info);
-  if (u.role === 'support' && u.lead) for (const s of slots) if (state.past.has(s.name) && !state.cleared.has(s.name) && farFrom(u.lead, s) < tune.check_range + 5) known.push({ x: s.x, y: s.y, z: s.z, t: state.t - 1, slot: s.name, e: { id: 's' + s.name, name: s.label } }); // a Support also clears the way: spots ahead where the enemy sat lately
   for (const k of known) {
     const d = farFrom(u, k), clear = r => mates.every(m => farFrom(m, k) > r + tune.nade_safe || Math.abs(m.y - k.y) > 2.5);
     for (const t of ['flash', 'he', 'molotov', 'smoke']) {
@@ -2510,7 +2508,7 @@ function followPath(u, dt, clip) {
     if (u.knife && (u.knifeLeft -= Math.min(d, step)) <= 0) u.knife = false;
     u.odo += Math.min(d, step);
     if (d <= step) { u.x = p.x; u.z = p.z; u.y = p.y; u.pi++; step -= d; }
-    else { u.x += dx / d * step; u.z += dz / d * step; step = 0; u.y = groundY(u.x, u.z, p.layer ? BR[5] : (bridgeCell[cellIdx(u.x, u.z)] ? BR[4] : u.y)); }
+    else { u.x += dx / d * step; u.z += dz / d * step; step = 0; u.y = groundY(u.x, u.z, p.layer || (u.path[u.pi - 1] || {}).layer ? BR[5] : (bridgeCell[cellIdx(u.x, u.z)] ? BR[4] : u.y)); }
   }
   if (u.pi >= u.path.length && u.mode === 'retake') u.mode = 'hold';
   const c = u.crumbs[u.crumbs.length - 1]; if (u.side === 'atk' && u.odo - c.d > 0.3) u.crumbs.push({ x: u.x, y: u.y, z: u.z, d: u.odo }); // the Support behind him walks in these steps
