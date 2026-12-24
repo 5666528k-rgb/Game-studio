@@ -9,11 +9,12 @@
 //   !go engine       one fight, the bot's own AI aims and shoots, the script only moves it
 //   !go script       one fight, the script moves, aims and deals the bullets itself
 //   !series          CONFIG.seriesFights fights in each mode, then a table; lays routes itself if there are none
+//   !plan            the planning screen: pick a fighter, set its route with the mouse, press Start
 //   !stop            stop and give the camera back
 // Everything measured goes to the console in lines that start with [PROBE].
 import {
     Instance, Console, Entities, CSPlayerPawn, CSDamageTypes, CSGearSlot,
-    CSHitGroup, CSMoveType, CSObserverMode, CustomCameraMode,
+    CSHitGroup, CSMoveType, CSObserverMode, CustomCameraMode, CustomHudLayout,
 } from "cs_script/point_script";
 
 /** @typedef {{x:number,y:number,z:number}} Vec */
@@ -60,6 +61,19 @@ const CONFIG = {
     cameraMinHeight: 500,
     cameraMaxHeight: 3000,
     cameraMargin: 1.25,
+    cameraPitch: 89,
+    // Planning screen. cols, rows and cell must match make-layout.mjs. Sizes are HUD pixels: the HUD is always 1080 high
+    plan: {
+        layout: "welcome_layout",
+        /** @type {ShootMode} */
+        shooting: "engine",
+        cols: 96, rows: 54, cell: 20,
+        hudHeight: 1080,
+        tanHalfFov: 0.75, // CS2 shows 73.7 degrees from top to bottom
+        grab: 1.6,        // a click this many cells from a route point picks the point up
+        cameraHeight: 700,
+        bodyLift: 80,     // the player's own body waits this far above the camera
+    },
 };
 
 // ---------- math ----------
@@ -327,9 +341,9 @@ const cameraUp = () => {
     const half = Math.max((maxY - minY) / 2, (maxX - minX) / 2 * 16 / 9) * CONFIG.cameraMargin;
     const height = Math.max(CONFIG.cameraMinHeight, Math.min(CONFIG.cameraMaxHeight, half));
     const roof = Instance.TraceSphere({ start: centre, end: { ...centre, z: centre.z + height }, radius: 16, ignorePlayers: true });
-    const position = roof.end;
+    const position = plan?.camera ?? roof.end;
     for (const c of viewers()) {
-        const pawn = c.GetPlayerPawn(), eye = c.GetObserverPawn(), angles = { pitch: 89, yaw: 0, roll: 0 };
+        const pawn = c.GetPlayerPawn(), eye = c.GetObserverPawn(), angles = { pitch: CONFIG.cameraPitch, yaw: 0, roll: 0 };
         if (!pawn?.IsAlive()) {
             if (!eye) { log("camera", { ok: false, why: "no living player and no observer" }); continue; }
             attempt("observer", () => {
@@ -342,7 +356,7 @@ const cameraUp = () => {
         }
         attempt("camera", () => {
             pawn.SetMoveType(CSMoveType.NONE);
-            pawn.Teleport({ position, velocity: { x: 0, y: 0, z: 0 } });
+            pawn.Teleport({ position: along(position, { x: 0, y: 0, z: 1 }, plan ? CONFIG.plan.bodyLift : 0), velocity: { x: 0, y: 0, z: 0 } });
             const camera = pawn.GetCustomCamera();
             camera.SetMode(CustomCameraMode.CONTROLLED);
             camera.Teleport({ position, angles });
@@ -404,7 +418,8 @@ const start = (modes) => {
     results = [];
     queue = [...modes];
     // The example map has one spawn point a side, so the player gives the place up to a bot and watches
-    for (const c of viewers()) if (c.GetTeamNumber() !== TEAM_SPECTATOR) attempt("JoinTeam", () => c.JoinTeam(TEAM_SPECTATOR));
+    // On the planning screen the player stays alive: only a living player can use the mouse there
+    if (!plan) for (const c of viewers()) if (c.GetTeamNumber() !== TEAM_SPECTATOR) attempt("JoinTeam", () => c.JoinTeam(TEAM_SPECTATOR));
     fighters = [new Fighter("A", TEAM_CT, routes.a), new Fighter("B", TEAM_T, routes.b)];
     setupServer();
     nextFight();
@@ -412,7 +427,11 @@ const start = (modes) => {
 
 const nextFight = () => {
     const mode = queue.shift();
-    if (!mode) { report(); stop(); return; }
+    if (!mode) {
+        report();
+        if (plan) { fight = undefined; setConvar("bot_stop", "1"); showPlan(); } else stop();
+        return;
+    }
     fight = { mode, state: "spawn", since: Instance.GetGameTime() };
     setConvar("bot_stop", "1");
 };
@@ -421,7 +440,7 @@ const stop = () => {
     const running = !!fight;
     fight = undefined;
     queue = [];
-    if (running) { setConvar("bot_stop", "1"); cameraDown(); }
+    if (running) { setConvar("bot_stop", "1"); if (!plan) cameraDown(); }
 };
 
 /** Put both fighters at the start of their routes. */
@@ -487,7 +506,8 @@ const report = () => {
 const tick = () => {
     const now = Instance.GetGameTime(), dt = Math.min(0.1, now - lastTick);
     lastTick = now;
-    if (!fight) return;
+    if (plan) holdBody();
+    if (!fight) { if (plan) planTick(now); return; }
     if (fight.state === "spawn") {
         const ready = fighters.map((f) => f.bind()).every(Boolean);
         if (ready) {
@@ -515,6 +535,230 @@ const tick = () => {
     const [a, b] = fighters, mode = fight.mode;
     think(a, b, now, dt, mode);
     think(b, a, now, dt, mode);
+};
+
+// ---------- planning screen ----------
+
+/** @typedef {{u:number, v:number}} Px HUD pixels from the middle of the screen, v grows downwards */
+/** @type {{camera:Vec, side:"a"|"b", placed:boolean, since:number, held:number, marks:Map<string,string>}|undefined} */
+let plan;
+
+/** The camera's own directions and how many units one HUD pixel covers at distance 1. */
+const lens = () => {
+    const pitch = CONFIG.cameraPitch, half = CONFIG.plan.hudHeight / 2;
+    return {
+        ahead: toForward({ pitch, yaw: 0, roll: 0 }),
+        up: toForward({ pitch: pitch - 90, yaw: 0, roll: 0 }),
+        right: { x: 0, y: -1, z: 0 },
+        perPx: CONFIG.plan.tanHalfFov / half,
+    };
+};
+/** Where a point of the screen lies on the map. @param {Px} px @returns {Vec|undefined} */
+const screenToMap = (px) => {
+    if (!plan) return undefined;
+    const { ahead, up, right, perPx } = lens();
+    const dir = along(along(ahead, right, px.u * perPx), up, -px.v * perPx);
+    const hit = Instance.TraceLine({ start: plan.camera, end: along(plan.camera, dir, CONFIG.bulletRange), ignorePlayers: true });
+    return hit.didHit ? hit.end : undefined;
+};
+/** @param {Vec} p @returns {Px} */
+const mapToScreen = (p) => {
+    const { ahead, up, right, perPx } = lens(), d = sub(p, plan?.camera ?? p);
+    const dot = (/** @type {Vec} */ a) => a.x * d.x + a.y * d.y + a.z * d.z;
+    const far = Math.max(1, dot(ahead)) * perPx;
+    return { u: dot(right) / far, v: -dot(up) / far };
+};
+/** @param {Px} px */
+const cellOf = (px) => {
+    const { cols, rows, cell } = CONFIG.plan;
+    const c = Math.floor(px.u / cell + cols / 2), r = Math.floor(px.v / cell + rows / 2);
+    return c >= 0 && c < cols && r >= 0 && r < rows ? `c_${c}_${r}` : undefined;
+};
+
+const layout = () => {
+    const e = Entities.FindByName(CONFIG.plan.layout)[0];
+    return e instanceof CustomHudLayout ? e : undefined;
+};
+/** @param {string} text */
+const hint = (text) => attempt("hint", () => layout()?.SetDialogVariableString("hint", "hint", text));
+
+/** Can the picked fighter walk straight between two points? @param {Vec|undefined} from @param {Vec|undefined} to */
+const walkable = (from, to) => {
+    const pawn = fighters[plan?.side === "b" ? 1 : 0]?.pawn, lift = CONFIG.stepHeight;
+    if (!from || !to || !pawn) return true;
+    return !Instance.TracePlayer({ player: pawn, start: { ...from, z: from.z + lift }, end: { ...to, z: to.z + lift } }).didHit;
+};
+
+/** A click on the map: pick up a route point, put the held one down, or add a new one at the end. @param {Px} px */
+const clickMap = (px) => {
+    const point = screenToMap(px);
+    if (!plan || !point) return;
+    const route = routes[plan.side], { cell, grab } = CONFIG.plan;
+    if (!plan.held) {
+        const near = route.findIndex((p, i) => {
+            const at = mapToScreen(p);
+            return i > 0 && Math.hypot(at.u - px.u, at.v - px.v) <= cell * grab;
+        });
+        if (near > 0) { plan.held = near; refreshPlan("Точка взята. Кликните, куда её перенести"); return; }
+    }
+    const i = plan.held || route.length;
+    if (!walkable(route[i - 1], point) || !walkable(point, route[i + 1])) { refreshPlan("Там стена: по прямой не пройти"); return; }
+    route[i] = point;
+    plan.held = 0;
+    refreshPlan();
+};
+
+/** Show both routes as dots in the cells they cross. */
+const paint = () => {
+    const hud = layout();
+    if (!plan || !hud) return;
+    /** @type {Map<string,string>} */
+    const want = new Map();
+    for (const side of /** @type {("a"|"b")[]} */ (["a", "b"])) {
+        const route = routes[side], name = side.toUpperCase();
+        route.forEach((p, i) => {
+            const to = mapToScreen(p), from = i ? mapToScreen(route[i - 1]) : to;
+            const n = Math.max(1, Math.ceil(Math.hypot(to.u - from.u, to.v - from.v) / CONFIG.plan.cell));
+            for (let k = 0; k <= n; k++) {
+                const id = cellOf({ u: from.u + (to.u - from.u) * k / n, v: from.v + (to.v - from.v) * k / n });
+                if (id && !(want.get(id) ?? "Line").startsWith("Point")) want.set(id, `Line${name}`);
+            }
+        });
+        route.forEach((p, i) => {
+            const id = cellOf(mapToScreen(p));
+            if (id) want.set(id, plan?.held && plan.held === i && plan.side === side ? "PointHeld" : `Point${name}`);
+        });
+    }
+    for (const [id, name] of plan.marks) if (want.get(id) !== name) attempt("unmark", () => hud.SetHasClass(id, name, false));
+    for (const [id, name] of want) if (plan.marks.get(id) !== name) attempt("mark", () => hud.SetHasClass(id, name, true));
+    plan.marks = want;
+};
+
+/** @param {string} [text] */
+const refreshPlan = (text = "Выберите бойца и кликайте по карте, куда ему идти. Клик по точке берёт её для переноса") => {
+    const hud = layout(), p = plan;
+    if (!p || !hud) return;
+    attempt("buttons", () => {
+        hud.SetHasClass("fighter_a", "On", p.side === "a");
+        hud.SetHasClass("fighter_b", "On", p.side === "b");
+        // While the mouse is captured the game shows an arrow and tells us which button was clicked
+        for (const c of viewers()) hud.SetInputCaptureEnabled(c.GetPlayerSlot(), true);
+    });
+    hint(text);
+    paint();
+};
+
+const openPlan = () => {
+    stop();
+    loadRoutesFromMap();
+    if (routes.a.length < 2 || routes.b.length < 2) autoRoutes();
+    if (!routes.a.length || !routes.b.length) return;
+    const hud = layout();
+    log("plan", { layout: !!hud });
+    if (!hud) { say("На карте нет слоя интерфейса"); return; }
+    for (const c of viewers()) {
+        const pawn = c.GetPlayerPawn();
+        if (c.GetTeamNumber() !== TEAM_CT) attempt("JoinTeam", () => c.JoinTeam(TEAM_CT));
+        if (pawn && !pawn.IsAlive()) attempt("Reset", () => pawn.Reset());
+    }
+    const all = [...routes.a, ...routes.b];
+    const mid = (/** @type {"x"|"y"} */ k) => (Math.min(...all.map((p) => p[k])) + Math.max(...all.map((p) => p[k]))) / 2;
+    const camera = { x: mid("x"), y: mid("y"), z: all[0].z + CONFIG.plan.cameraHeight };
+    // Plan from the starting places on
+    routes = { a: [routes.a[0]], b: [routes.b[0]] };
+    plan = { camera, side: "a", placed: false, since: Instance.GetGameTime(), held: 0, marks: new Map() };
+    fighters = [new Fighter("A", TEAM_CT, routes.a), new Fighter("B", TEAM_T, routes.b)];
+    setupServer();
+    showPlan();
+};
+
+/** Bring the screen up: at the start and again after every fight. */
+const showPlan = () => {
+    if (!plan) return;
+    plan.placed = false;
+    plan.since = Instance.GetGameTime();
+    setConvar("bot_stop", "1");
+    attempt("show", () => layout()?.SetHasClass("dialog", "Dismissed", false));
+    refreshPlan();
+};
+
+const hidePlan = () => {
+    attempt("hide", () => {
+        const hud = layout();
+        hud?.SetHasClass("dialog", "Dismissed", true);
+        for (const c of viewers()) hud?.SetInputCaptureEnabled(c.GetPlayerSlot(), false);
+    });
+};
+
+const closePlan = () => {
+    if (!plan) return;
+    hidePlan();
+    attempt("reset hud", () => layout()?.Reset());
+    plan = undefined;
+    cameraDown();
+};
+
+/** @param {string} id */
+const press = (id) => {
+    if (!plan || fight) return;
+    const route = routes[plan.side], cell = /^c_(\d+)_(\d+)$/.exec(id);
+    if (cell) {
+        const { cols, rows, cell: size } = CONFIG.plan;
+        clickMap({ u: (+cell[1] + 0.5 - cols / 2) * size, v: (+cell[2] + 0.5 - rows / 2) * size });
+        log("click", { id, side: plan.side, held: plan.held, points: route.length, last: route[route.length - 1] });
+        return;
+    }
+    plan.held = 0;
+    log("press", { id });
+    if (id === "fighter_a") plan.side = "a";
+    else if (id === "fighter_b") plan.side = "b";
+    else if (id === "undo") { if (route.length > 1) route.pop(); }
+    else if (id === "clear") route.length = 1;
+    else if (id === "start") {
+        if (routes.a.length < 2 || routes.b.length < 2) { hint("Сначала дайте маршрут обоим бойцам"); return; }
+        save();
+        hidePlan();
+        start([CONFIG.plan.shooting]);
+        return;
+    }
+    refreshPlan();
+};
+
+/** The player's own body falls back to the floor and stands among the fighters: keep it above the camera. */
+const holdBody = () => {
+    const pawn = viewers()[0]?.GetPlayerPawn();
+    if (!plan?.placed || !pawn?.IsAlive()) return;
+    const place = { ...plan.camera, z: plan.camera.z + CONFIG.plan.bodyLift };
+    if (Math.abs(pawn.GetAbsOrigin().z - place.z) < 16) return;
+    attempt("hold", () => {
+        pawn.SetMoveType(CSMoveType.NONE);
+        pawn.Teleport({ position: place, velocity: { x: 0, y: 0, z: 0 } });
+    });
+};
+
+/** The game sometimes adds a bot of its own while the player holds a place in a team. */
+const kickSpares = () => {
+    for (const c of Instance.GetAllPlayerControllers()) {
+        if (!c.IsConnected() || !c.IsBot() || fighters.some((f) => f.pawn === c.GetPlayerPawn())) continue;
+        log("spare", { name: c.GetPlayerName(), team: c.GetTeamNumber() });
+        attempt("kick", () => Console.ServerCommand(`bot_kick ${c.GetPlayerName()}`));
+    }
+};
+
+/** @param {number} now */
+const planTick = (now) => {
+    if (plan && !plan.placed) {
+        const ready = fighters.map((f) => f.bind()).every(Boolean);
+        if (ready) {
+            for (const f of fighters) {
+                f.pawn?.Teleport({ position: f.route[0], velocity: { x: 0, y: 0, z: 0 } });
+            }
+            cameraUp();
+            refreshPlan();
+            plan.placed = true;
+            kickSpares();
+        } else if (now - plan.since > CONFIG.respawnTimeout) { setupServer(); plan.since = now; }
+    }
 };
 
 // ---------- routes and commands ----------
@@ -607,8 +851,13 @@ const command = (line, who) => {
     } else if (name === "series") {
         const n = CONFIG.seriesFights;
         start([...Array(n).fill("engine"), ...Array(n).fill("script")]);
+    } else if (name === "plan") {
+        openPlan();
+    } else if (name === "press" && arg) {
+        press(arg);
     } else if (name === "stop") {
         stop();
+        closePlan();
         say("Остановлено");
     }
 };
@@ -636,6 +885,7 @@ Instance.OnPlayerActivate(({ player }) => {
 Instance.OnModifyPlayerDamage(({ player }) => {
     if (fight && !player.GetPlayerController()?.IsBot()) return { abort: true };
 });
+Instance.OnCustomHudClicked(({ buttonId }) => { attempt("hud click", () => press(buttonId)); });
 Instance.OnPlayerChat(({ player, text }) => { if (text.trim().startsWith("!")) attempt("chat", () => command(text, player)); });
 attempt("console command", () => Console.RegisterCheatCommand("probe", (args) => { attempt("console", () => command(args)); }));
 

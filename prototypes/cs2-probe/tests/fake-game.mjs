@@ -8,6 +8,14 @@ export const CustomCameraMode = { DISABLED: 0, CONTROLLED: 1 };
 export const CSDamageTypes = { BULLET: 2, HEADSHOT: 8192 };
 export const CSHitGroup = { GENERIC: 0, HEAD: 1, CHEST: 2, STOMACH: 3, LEFTLEG: 6, RIGHTLEG: 7 };
 
+/** The map's one HUD layer: remembers classes and the captured mouse. */
+export class CustomHudLayout {
+    classes = new Map(); captured = false; vars = {};
+    SetHasClass(id, name, on) { on ? this.classes.set(`${id}.${name}`, true) : this.classes.delete(`${id}.${name}`); }
+    SetDialogVariableString(id, name, value) { this.vars[name] = value; }
+    SetInputCaptureEnabled(slot, on) { this.captured = on; }
+    Reset() { this.classes.clear(); }
+}
 const DT = 1 / 64, EYE = 64;
 const cb = {};
 /** Settings a test can change, and what it can look at. */
@@ -20,9 +28,11 @@ export const world = {
             walls: [], logs: [], save: "", controllers: [], round: 0, ignoresVelocity: false, botPull: 0,
             cvars: { sv_cheats: "0", bot_stop: "0", bot_quota: "0" },
         });
+        this.hud = new CustomHudLayout();
         this.human = addPlayer(3, false, { x: 0, y: 0, z: 0 });
     },
     say(text) { cb.chat({ player: this.human, text, team: 3 }); },
+    click(id) { cb.hud({ player: this.human, layout: this.hud, buttonId: id }); },
     run(seconds) { for (let i = 0; i < seconds / DT; i++) step(); },
     events(name) {
         const head = `[PROBE] ${name} `;
@@ -84,7 +94,7 @@ export class CSPlayerPawn {
 const addPlayer = (team, bot, spawn) => {
     const c = {
         IsConnected: () => true, IsBot: () => bot, GetTeamNumber: () => team, GetPlayerPawn: () => c.pawn,
-        GetObserverPawn: () => undefined, JoinTeam() {},
+        GetObserverPawn: () => undefined, GetPlayerSlot: () => 0, JoinTeam() {},
     };
     c.pawn = new CSPlayerPawn(c, spawn);
     world.controllers.push(c);
@@ -120,7 +130,11 @@ export const Instance = {
     GetAllPlayerControllers: () => world.controllers,
     GetSaveData: () => world.save,
     SetSaveData: (s) => { world.save = s; },
-    TraceLine: ({ start, end }) => march(start, end, 0),
+    TraceLine: ({ start, end }) => {
+        if (end.z >= 0) return march(start, end, 0);
+        const t = start.z / (start.z - end.z), floor = lerp(start, end, t); // down to the floor
+        return { end: floor, didHit: true, fraction: t };
+    },
     TraceSphere: ({ start, end }) => march(start, end, 0),
     TracePlayer: ({ start, end }) => {
         if (end.z < 0) return { end: { ...end, z: 0 }, didHit: true, fraction: 0.5 }; // the floor
@@ -145,10 +159,11 @@ export const Instance = {
     OnGunFire: (f) => { cb.fire = f; },
     OnPlayerDamage: (f) => { cb.damage = f; },
     OnModifyPlayerDamage: (f) => { cb.modify = f; },
+    OnCustomHudClicked: (f) => { cb.hud = f; },
     OnPlayerActivate() {},
     OnPlayerChat: (f) => { cb.chat = f; },
 };
-export const Entities = { FindByName: () => [] };
+export const Entities = { FindByName: (n) => (n === "welcome_layout" ? [world.hud] : []) };
 export const Console = {
     Log: (t) => { world.logs.push(t); },
     GetConvarString: (n) => world.cvars[n],

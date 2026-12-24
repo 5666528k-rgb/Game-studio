@@ -4,7 +4,8 @@
 **Hypothesis.** A CS2 workshop map script (`cs_script`) can drive bots along routes the player drew and
 make them shoot each other properly, so the autobattler could live inside CS2 as a game mode.
 
-**Status.** Trial done (2026-12-24): the hypothesis holds for two bots on open floor. See Findings.
+**Status.** Both trials done (2026-12-24): the hypothesis holds for two bots on open floor, and routes can be planned
+with the mouse inside CS2. See Findings.
 
 ## What the script API offers
 
@@ -30,7 +31,9 @@ The trial runs on Valve's example map in an addon of its own, `cs2_probe`, so Va
 1. Start CS2 from Steam, choose Workshop Tools, pick the addon `cs2_probe`.
 2. In the console: `map_workshop cs2_probe cs_script_demo` (plain `map` answers "invalid map name").
 3. Type `!series` in chat or `probe series` in the console: five fights in each mode. With no routes set, it lays them itself.
-4. Own routes: `!a` and `!b` at each point (2 or more each), `!clear` to forget them. `!go engine`, `!go script`, `!stop`.
+4. Planning screen: `!plan` or `probe plan`, `!stop` closes it. Its layout comes from `node scripts/make-layout.mjs`, which
+   writes `panorama/`; copy it to the same place in the addon.
+5. Own routes: `!a` and `!b` at each point (2 or more each), `!clear` to forget them. `!go engine`, `!go script`, `!stop`.
 
 A map can carry the routes itself as entities named `route_a_1`, `route_a_2`, `route_b_1` and so on.
 
@@ -67,5 +70,17 @@ Traps: `bot_stop` takes a string, a number throws. The example map has one spawn
 "Team is full" until `mp_randomspawn 1`. `Entities.Spawn` refuses spawn points. `bot_quota` above the bots already there,
 together with `bot_add`, brings a third bot.
 
-Not checked: sound, walls and corners between the fighters, more than two bots, grenades, a planning screen with a mouse,
-two human players, publishing to the Workshop.
+Planning screen (`!plan`), tried in real CS2 with one player:
+
+- A script learns only the name of the clicked button, never where the mouse is. So the map is covered by 96 x 54
+  see-through buttons, and the cell in the name is turned into a place on the floor. It held 160-175 frames a second
+  on the test PC.
+- Picking a fighter, adding points, picking a point up and putting it elsewhere, refusing a wall, Start, the fight and the
+  return to the screen all work.
+- Drawing or dragging with the button held does not work: clicks are the only mouse event, and under a fixed camera the
+  player's view angles are locked to the camera, so mouse movement cannot be read either.
+- One cell is about 19 units on the floor from 700 units up, and grows with the height: a big map needs zoom.
+- The player must be alive to use the mouse, so the body is held above the camera. A spare bot may join: it is kicked.
+
+Not checked: sound, walls and corners between the fighters, more than two bots, grenades, a
+planning screen on a big map, two human players, publishing to the Workshop.

@@ -105,3 +105,45 @@ test("routes and the log go to the save file", () => {
     assert.equal(saved.a.length, 3);
     assert.ok(saved.log.some((l) => l.startsWith("[PROBE] fight ")));
 });
+
+const has = (name) => world.hud.classes.has(name);
+const openPlan = () => { world.walls = []; world.say("!plan"); world.run(1); };
+
+test("planning screen: clicks on the map become a route, Start plays it, then the screen returns", () => {
+    openPlan();
+    assert.equal(world.hud.captured, true);
+    for (const id of ["c_40_26", "c_44_26"]) world.click(id);
+    world.click("fighter_b");
+    for (const id of ["c_56_26", "c_52_26"]) world.click(id);
+    const clicks = world.events("click").map((c) => c.last);
+    // One cell is 20 of 540 half-screen pixels, seen from 700 units up; right on the screen is -y
+    assert.ok(Math.abs(clicks[0].y - clicks[1].y - 4 * 700 * 0.75 * 20 / 540) < 2);
+    assert.ok(has("c_40_26.PointA") && has("c_42_26.LineA") && has("c_56_26.PointB"));
+    world.click("start");
+    assert.equal(world.hud.captured, false);
+    world.run(30);
+    assert.equal(world.events("fight")[0].why, "kill");
+    assert.equal(world.hud.captured, true);
+    assert.deepEqual(world.events("error"), []);
+});
+
+test("planning screen: a point is picked up and put elsewhere, undo removes the last one", () => {
+    openPlan();
+    for (const id of ["c_40_26", "c_46_26", "c_41_26"]) world.click(id);
+    assert.ok(has("c_40_26.PointHeld"));
+    world.click("c_40_20");
+    assert.ok(has("c_40_20.PointA") && has("c_46_26.PointA") && !has("c_40_26.PointHeld"));
+    world.click("undo");
+    assert.ok(!has("c_46_26.PointA"));
+    world.click("start");
+    assert.match(world.hud.vars.hint, /обоим/);
+});
+
+test("planning screen: a wall refuses the point", () => {
+    openPlan();
+    const before = world.events("click").length;
+    world.walls = [{ x0: -5000, x1: 5000, y0: -20, y1: 20 }];
+    world.click("c_80_26");
+    world.click("c_20_26");
+    assert.match(world.hud.vars.hint + JSON.stringify(world.events("click").slice(before)), /"points":1/);
+});
