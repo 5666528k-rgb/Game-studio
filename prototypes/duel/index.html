@@ -615,9 +615,9 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 #nmarks{position:fixed;inset:0;pointer-events:none;overflow:hidden}#nmarks[hidden]{display:none}
 .nmark,.nend{position:absolute;left:0;top:0;min-height:0;padding:0;border:0;background:none;pointer-events:auto;touch-action:none;cursor:grab;will-change:transform;--r:26px;width:var(--r);height:var(--r);border-radius:50%;display:grid;place-items:center;color:#14100a;font:700 11.5px/14px var(--num)}
 .nmark[hidden],.nend[hidden]{display:none}.nmark:hover:not(:disabled),.nend:hover:not(:disabled){background:none}
-.nmark::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;border:calc(var(--r)*.085) solid var(--c);background:radial-gradient(circle closest-side,var(--c) 0 66%,rgba(10,10,12,.6) 70%);box-shadow:0 0 calc(var(--r)*.3) var(--c),0 0 0 1px rgba(0,0,0,.45)}
+.nmark::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;border:calc(var(--r)*.085) solid var(--c);background:rgba(12,13,17,.92);box-shadow:0 0 calc(var(--r)*.3) var(--c),0 0 0 1px rgba(0,0,0,.45)}
 .nmark::after,.nend::after{content:"";position:absolute;inset:-5px;border-radius:50%}
-.nmark svg{width:calc(var(--r)*.5);height:calc(var(--r)*.5);fill:currentColor;pointer-events:none}
+.nmark svg{width:calc(var(--r)*.68);height:calc(var(--r)*.68);pointer-events:none}
 .nmark b{position:absolute;left:calc(100% + 3px);top:50%;transform:translateY(-50%);padding:0 4px;border-radius:4px;background:rgba(10,12,16,.78);color:#fff;white-space:nowrap;letter-spacing:-.02em;pointer-events:none}.nmark.left b{left:auto;right:calc(100% + 3px)}
 .nmark>i{position:absolute;z-index:-2;left:50%;top:50%;height:2px;transform-origin:0 50%;margin-top:-1px;background:var(--c);pointer-events:none}.nmark>i[hidden]{display:none}
 .nmark.mine{--r:40px;z-index:2;font-size:14.5px;line-height:19px}

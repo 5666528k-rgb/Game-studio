@@ -325,10 +325,18 @@ function drawNades(list, who) {
 }
 const NADE_COL = { he: '#9fd05a', flash: '#9fdcff', smoke: '#e6e6e6', molotov: '#ff9a3a' };
 const boomSecs = s => s.toFixed(1).replace('.', ',') + ' с';
+/** What a grenade does, as the picture in its ring (the person's rule, 2026-12-24): blast, flash, fire, smoke. */
+const BOOM_PIC = {
+  he: '<path fill="#ff5a1f" d="M16.0 0.5L19.1 7.4L24.4 6.0L24.0 11.4L31.3 13.3L25.1 17.6L27.3 22.5L21.9 23.0L21.3 30.6L16.0 25.2L11.5 28.2L10.1 23.0L2.6 23.8L6.9 17.6L3.2 13.7L8.0 11.4L6.0 4.1L12.9 7.4Z"/><path fill="#ffb21f" d="M18.2 5.2L19.3 10.5L23.6 10.0L22.1 14.0L27.0 16.3L22.0 18.3L23.3 22.4L19.1 21.6L17.6 26.9L14.7 22.3L10.9 24.3L11.0 20.0L5.6 19.5L9.6 15.8L7.0 12.5L11.2 11.8L10.7 6.3L15.0 9.7Z"/><circle cx="16" cy="16" r="4" fill="#fff6c8"/>',
+  flash: '<path fill="#bfe6ff" d="M24.1 7.9L20.5 16.0L24.1 24.1L16.0 20.5L7.9 24.1L11.5 16.0L7.9 7.9L16.0 11.5Z"/><path fill="#fff" d="M16.0 0.0L18.5 13.5L32.0 16.0L18.5 18.5L16.0 32.0L13.5 18.5L0.0 16.0L13.5 13.5Z"/><circle cx="16" cy="16" r="5" fill="#fff"/>',
+  molotov: '<path fill="#ff4d14" d="M17 .8C18 7 26 10.500 26.500 20 26.800 27 22 31.300 16 31.300S5.200 27 5.500 20.500C5.700 16.500 8 14 9 10.500c1.700 1.200 2.500 2.800 2.800 4.500C15 11.500 17.500 7 17 .8Z"/><path fill="#ffc52e" d="M16.500 14c.6 4 4.800 5.700 4.800 10.300 0 3.700-2.300 5.700-5.300 5.700s-5.300-2-5.300-5.200c0-2.600 1.500-3.700 2.200-5.900 1 .7 1.500 1.500 1.700 2.400 1.300-1.900 2.100-4.300 1.900-7.300Z"/>',
+  smoke: '<g fill="#a9b0b8"><circle cx="8.500" cy="20.500" r="7"/><circle cx="23.500" cy="20.500" r="7"/><circle cx="16" cy="23" r="6.500"/></g><g fill="#eef1f4"><circle cx="11.500" cy="13" r="6.500"/><circle cx="20.500" cy="11.500" r="7.300"/><circle cx="16" cy="18" r="6.500"/></g>',
+};
+const boomPic = t => `<svg viewBox="0 0 32 32" aria-hidden="true">${BOOM_PIC[t]}</svg>`;
 /** The grenades as rings on the line, at the place of the throw: the picture inside, the second it goes off beside it. Of the chosen fighter also the ends, where they land. They lie on the page, so a finger can take one. */
 function drawMarks(list, who) {
   const atk = list.length && who(list[0].i).side === 'atk', live = state.phase === 'live';
-  setHTML($('#nmarks'), list.map(n => { const f = who(n.i), nm = nadeOn(f.side, n.t).name, held = nmDrag && nmDrag.moved && nmDrag.i === n.i && nmDrag.t === n.t; return `<button class="nmark ${n.i === sel ? 'mine' : ''} ${held && !nmDrag.end ? 'held' : ''}" data-nm="${n.i}:${n.t}" style="--c:${f.color}" title="${esc(`${f.name}, ${nm}: ${live ? 'взорвётся через' : 'взрыв на'} ${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}. ${atk ? 'Тяните по линии: оттуда бросит' : 'Тяните: туда бросит'}`)}">${nadeImg(n.t)}<b>${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}</b><i></i></button>`; }).join('')
+  setHTML($('#nmarks'), list.map(n => { const f = who(n.i), nm = nadeOn(f.side, n.t).name, held = nmDrag && nmDrag.moved && nmDrag.i === n.i && nmDrag.t === n.t; return `<button class="nmark ${n.i === sel ? 'mine' : ''} ${held && !nmDrag.end ? 'held' : ''}" data-nm="${n.i}:${n.t}" style="--c:${f.color}" title="${esc(`${f.name}, ${nm}: ${live ? 'взорвётся через' : 'взрыв на'} ${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}. ${atk ? 'Тяните по линии: оттуда бросит' : 'Тяните: туда бросит'}`)}">${boomPic(n.t)}<b>${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}</b><i></i></button>`; }).join('')
     + list.filter(n => n.i === sel).map(n => `<button class="nend" data-nm="${n.i}:${n.t}" data-end style="--c:${NADE_COL[n.t]}" title="${esc(`${nadeOn(who(n.i).side, n.t).name}: место взрыва, можно перетащить`)}"></button>`).join(''));
   const els = [...$('#nmarks').children]; markList = list; markEls = els.slice(0, list.length); markEnds = els.slice(list.length); markAt = '';
 }
