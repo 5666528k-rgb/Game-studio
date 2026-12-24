@@ -25,6 +25,18 @@ window.CONFIG = {
   bot_ready_min: { value: 4, min: 0, max: 30, step: 0.5 },     // s: the bot presses READY somewhere in this window
   bot_ready_max: { value: 10, min: 0, max: 30, step: 0.5 },
   review_time: { value: 5, min: 0, max: 20, step: 0.5 },       // s the round review stays before the next round can be skipped to
+  // ---- The replay, "Почему проиграли" and the dossier: they only show the round, nothing here changes it ----
+  replay_rate: { value: 0.1, min: 0.05, max: 0.5, step: 0.05 },  // s between two pictures of the recording
+  replay_moments: { value: 3, min: 1, max: 5, step: 1 },         // how many moments explain a round
+  replay_lead: { value: 3.5, min: 0.5, max: 10, step: 0.5 },     // s shown before a moment
+  replay_tail: { value: 1.5, min: 0, max: 5, step: 0.5 },        // s after it, then the replay stops
+  replay_slow: { value: 0.4, min: 0.1, max: 1, step: 0.05 },     // x speed around the shot itself
+  replay_fly: { value: 4, min: 1, max: 12, step: 0.5 },          // how briskly the camera flies to a moment
+  replay_height: { value: 24, min: 10, max: 60, step: 1 },       // m above the ground at the least
+  replay_trade: { value: 4, min: 1, max: 10, step: 0.5 },        // s: the killer falling within them counts as a trade
+  replay_combo: { value: 4, min: 1, max: 10, step: 0.5 },        // s between two kills of one enemy that make one moment
+  replay_gun_gap: { value: 1500, min: 0, max: 5000, step: 100 }, // $ by which the enemy's gun must be dearer to be named as the reason
+  dossier_plant: { value: 12, min: 4, max: 30, step: 1 },        // m around the bomb that the dossier calls the plant and no line
   // ---- Economy: one bank per squad (amounts are per fighter and paid x5 into the bank) ----
   start_money: { value: 800, min: 800, max: 16000, step: 50 }, // $ per fighter at the start of each half
   max_bank: { value: 80000, min: 10000, max: 200000, step: 1000 },
@@ -174,6 +186,7 @@ window.CONFIG = {
   buff_fear_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s added to every enemy's reaction by "Мандраж: реакция"
   buff_aim_floor: { value: 0.5, min: 0, max: 1, step: 0.05 },    // a shot never drops below this share of its own hit chance, however many "Мандраж" are on
   buff_kit_mult: { value: 0.5, min: 0.1, max: 1, step: 0.05 },   // x defuse time with "Сапёрный набор"
+  buff_kit_def_mult: { value: 1.5, min: 1, max: 3, step: 0.05 }, // x the same time when the defence holds the card: both sides now draw it
   buff_cash: { value: 3000, min: 0, max: 20000, step: 250 },     // $ into the bank at once
   fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
 };
@@ -272,9 +285,9 @@ window.MAPDATA = {
   ],
 };
 
-// The deck of 17 buff cards (the person's idea and first eight cards; of the added ones they kept only money and grenades, 2026-12-22). Each round both players open three
+// The deck of 17 buff cards (the person's idea and first eight cards; of the added ones they kept only money and grenades, 2026-12-22). Each round both players open the same three
 // and keep one. lasts: 'round' (this round), 'match' (to the end, adds up), 'death' (a weapon, until its fighter dies), 'now' (at once).
-// side: dealt to that side only. pick: the player then chooses one fighter ('foe': one of the enemy's). bot: how much the bot wants it (0–10).
+// pick: the player then chooses one fighter ('foe': one of the enemy's). bot: how much the bot wants it (0–10).
 // sum: what one copy of a card that adds up gives; the card then also shows the total. {name} in a text is the tuning value of that name above, {name%} the same in per cent.
 window.BUFFS = [
   { id: 'm24', name: 'Снайпер', kind: 'gun', lasts: 'death', pick: true, weapon: 'sniper', bot: 7, text: 'Винтовка M24 одному бойцу. В магазине её нет.' },
@@ -284,7 +297,7 @@ window.BUFFS = [
   { id: 'crit', name: 'Тренер: крит', kind: 'fight', lasts: 'match', bot: 6, sum: '+{buff_coach_head%}', text: 'Шанс крита (в голову) +{buff_coach_head%} всем бойцам.' },
   { id: 'aim', name: 'Тренер: точность', kind: 'fight', lasts: 'match', bot: 7, sum: '+{buff_coach_aim%}', text: 'Точность +{buff_coach_aim%} всем бойцам.' },
   { id: 'react', name: 'Тренер: реакция', kind: 'fight', lasts: 'match', bot: 7, sum: '−{buff_coach_react} с', text: 'Реакция быстрее на {buff_coach_react} с у всех бойцов.' },
-  { id: 'kit', name: 'Сапёрный набор', kind: 'bomb', lasts: 'round', side: 'atk', bot: 6, text: 'Заряд обезвреживается в 2 раза быстрее.' },
+  { id: 'kit', name: 'Сапёрный набор', kind: 'bomb', lasts: 'round', bot: 6, text: 'Атаке: обезвреживание вдвое быстрее. Защите: у врага оно в {buff_kit_def_mult} раза дольше.' },
   { id: 'luck', name: 'Удача', kind: 'fight', lasts: 'round', pick: true, bot: 5, text: 'Шанс крита +{buff_luck_head%} одному бойцу.' },
   { id: 'killer', name: 'Киллер', kind: 'fight', lasts: 'match', pick: true, bot: 7, text: 'За каждое убийство бойца: точность и крит +{buff_killer%}, реакция −{buff_killer_react} с.' },
   { id: 'support', name: 'Поддержка', kind: 'fight', lasts: 'match', pick: true, bot: 5, text: 'Одному бойцу: реакция −{buff_support_react} с за каждую его смерть в матче.' },

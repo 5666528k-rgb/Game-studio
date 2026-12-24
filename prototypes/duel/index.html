@@ -477,7 +477,7 @@ body.m.paused #dock{grid-template-columns:1fr}body.m .fcard .eta{font-size:11px}
 #avatars .ntray{overflow:visible}#avatars .ntray .ngrp{flex:none;width:156px}body.m #avatars .ntray .ngrp{width:auto;flex:1 1 0}
 body.planning:not(.buying) #hint{display:none}
 /* buttons */
-#dock button,#topbar button,footer button,#overlay button,#stats button,#draft .bk,#wpop .x{border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui/btn.webp) 34 fill/11px stretch;color:#2a1a09;text-shadow:0 1px 0 rgba(255,244,222,.6);font-weight:700}
+#dock button,#topbar button,footer button,#overlay button,#stats button,#dossier button,#replay button,#draft .bk,#wpop .x{border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui/btn.webp) 34 fill/11px stretch;color:#2a1a09;text-shadow:0 1px 0 rgba(255,244,222,.6);font-weight:700}
 #dock button:hover:not(:disabled),#topbar button:hover:not(:disabled),footer button:hover:not(:disabled),#overlay button:hover:not(:disabled){background:none;filter:brightness(1.12)}
 #dock button:active:not(:disabled),#topbar button:active:not(:disabled),footer button:active:not(:disabled),#overlay button:active:not(:disabled){transform:translateY(1px);filter:brightness(.9)}
 #dock button[aria-pressed=true],#topbar button[aria-pressed=true],footer button[aria-pressed=true]{background:none;box-shadow:none;border-image-source:url(assets/ui/btn_on.webp);color:#221203;text-shadow:0 1px 0 rgba(255,232,170,.6)}
@@ -509,7 +509,7 @@ body.planning:not(.buying) #hint{display:none}
 #ui header h1{color:var(--gold);text-shadow:0 2px 3px #000}
 #toast{top:140px}
 /* the rest of the panels */
-#wpop,#overlay .box,#stats .sbox{border:1px solid transparent;border-radius:0;background:none;border-image:url(assets/ui/tray.webp) 40 fill/24px stretch;box-shadow:none;padding:24px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.6))}
+#wpop,#overlay .box,#stats .sbox,#dossier .sbox,#replay{border:1px solid transparent;border-radius:0;background:none;border-image:url(assets/ui/tray.webp) 40 fill/24px stretch;box-shadow:none;padding:24px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.6))}
 #overlay .box{padding:34px 40px}#overlay.review .box{padding:24px 34px}
 #wpop .item{border:1px solid rgba(0,0,0,.8);border-radius:4px;background:linear-gradient(rgba(255,226,170,.1),rgba(0,0,0,.2))}
 #wpop .item:hover:not(:disabled){background:linear-gradient(rgba(255,226,170,.2),rgba(255,226,170,.05))}
@@ -612,6 +612,39 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 #dock .fcard .seg.st button,#dock .fcard .seg.ord button{flex:1 1 auto;width:auto;min-width:0;font-size:11px;letter-spacing:-.02em;padding:0 1px}#dock .fcard .seg.st,#dock .fcard .seg.ord{gap:1px;padding:1px}body.m #dock .fcard .seg.st button,body.m #dock .fcard .seg.ord button{font-size:10px;letter-spacing:-.04em;padding:0}
 /* a phone held upright has room for buttons a thumb can hit: wider cards, taller rows */
 @media (orientation:portrait){body.m.planning:not(.buying){--nt:56px}body.m.planning:not(.buying) .fcard:not(.buy){width:186px;gap:4px}body.m.planning:not(.buying) .fcard:not(.buy) .seg button,body.m.planning:not(.buying) .fcard:not(.buy) .st button{min-height:34px;height:34px;font-size:12px;letter-spacing:0}body.m.planning:not(.buying) .fcard:not(.buy) .gear button{height:46px;min-height:46px}body.m.planning:not(.buying) .fcard:not(.buy) .gear{grid-template-columns:1fr 40px}body.m.planning:not(.buying) #topbar .seg button{min-height:34px}}
+/* the replay, the three moments, the dossier */
+.why{margin:8px 0 10px;display:grid;gap:5px}.why h3{margin:0;font-size:17px;color:var(--gold)}
+#overlay .why button{display:grid;grid-template-columns:46px 1fr;gap:4px 8px;align-items:center;width:100%;padding:5px 10px;text-align:left;border:1px solid rgba(0,0,0,.8);border-image:none;border-radius:4px;color:#fff1da;text-shadow:0 1px 2px #000;background:linear-gradient(rgba(255,226,170,.16),rgba(255,226,170,.04))}
+#overlay .why button:hover{background:linear-gradient(rgba(255,226,170,.28),rgba(255,226,170,.1))}
+.why i{font:700 20px/1 var(--num);color:var(--y)}.why b{display:block;font-size:15px;line-height:1.2}.why small{display:block;font-size:13px;line-height:1.25;font-weight:500;color:#e8d2ae}
+#replay{position:fixed;z-index:6;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(820px,calc(100vw - 12px));display:grid;gap:7px;padding:16px 24px;color:var(--cream)}#replay[hidden]{display:none}
+#replay .rtext{min-height:38px;font-size:14px;line-height:1.3}#replay .rtext b{color:var(--gold)}
+#replay .rline{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center}#replay .rtime{font:700 21px/1 var(--num);white-space:nowrap}#replay .rtime small{font-size:14px;color:var(--mute)}
+#replay .rtrack{position:relative;height:36px}#replay input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;width:100%;height:36px;margin:0;background:linear-gradient(90deg,var(--gold) var(--p,0%),rgba(0,0,0,.6) var(--p,0%)) center/100% 8px no-repeat;cursor:pointer;touch-action:none}
+#replay input::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:28px;border-radius:4px;border:2px solid #221203;background:#ffe2a0}#replay input::-moz-range-thumb{width:18px;height:26px;border-radius:4px;border:2px solid #221203;background:#ffe2a0}
+#replay .rtrack i{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;pointer-events:none;background:linear-gradient(45deg,transparent 40%,var(--k) 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,var(--k) 40% 60%,transparent 60%)}#replay .rtrack i.atk{--k:#5aa0ff}#replay .rtrack i.def{--k:#ff8a2a}
+#replay .rbtns{display:flex;flex-wrap:wrap;gap:5px;align-items:center}#replay .rbtns button{min-height:36px}#replay .rbtns small{margin-left:5px;opacity:.75}#replay .rbtns [data-rback]{margin-left:auto}#replay .seg{display:flex}
+#replay button[aria-pressed=true]{border-image-source:url(assets/ui/btn_on.webp)}
+body.replaying #foot,body.replaying #avatars,body.replaying .sqx,body.replaying #hint{visibility:hidden}
+#dossier{position:fixed;inset:0;z-index:8;display:grid;place-items:center;pointer-events:none;padding:10px}#dossier[hidden]{display:none}
+#dossier .sbox{pointer-events:auto;width:min(860px,96vw);max-height:92dvh;overflow:auto;color:var(--cream)}#dossier h2{margin:0 0 4px;font-size:22px;color:var(--gold)}#dossier p{margin:0 0 8px;font-size:15px;line-height:1.35}
+#dossier .dnow{display:flex;gap:14px;align-items:center;margin-bottom:12px;font-size:13.5px;color:#e8d2ae}.dcards{display:inline-flex;gap:7px;vertical-align:middle;flex:none}
+#dossier .dgrid{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}#dossier figure{margin:0;position:sticky;top:0}#dossier #dmap{display:block;width:100%;border:1px solid rgba(0,0,0,.7);border-radius:4px;background:rgba(0,0,0,.35)}#dossier figcaption{margin-top:4px;font-size:12px;line-height:1.3;color:#e8d2ae}
+#dossier ol,#dossier ul{list-style:none;margin:0;padding:0}#dossier ol>li{padding:7px 0;border-top:1px solid rgba(255,230,190,.2);font-size:14px}#dossier ol>li:first-child{border-top:0;padding-top:0}#dossier .dr{font-size:16px}#dossier em{font-style:normal;font-weight:700}#dossier .ok{color:#7be07f}#dossier .no{color:#ff7a66}
+#dossier ul{display:grid;grid-template-columns:1fr 1fr;gap:1px 14px;margin:3px 0}#dossier ul li{font-size:13.5px;line-height:1.35}#dossier small{display:block;font-size:12.5px;color:#e8d2ae}#dossier small .bchip{width:22px;height:22px}
+#dossier .dl{display:flex;gap:5px;margin:4px 0 2px}#dossier .dl span{padding:1px 8px;border-radius:3px;font-weight:700;font-size:13px;color:#140c04;background:var(--zc)}
+#draft .same{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0;font-size:14px;color:#f0d9b0;text-align:center;text-shadow:0 1px 3px #000}#draft .same .bk{min-height:32px}
+body.m #overlay.review .box{max-height:calc(100dvh - 12px);padding:16px 20px}body.m .why b{font-size:14px}body.m .why small{font-size:12px}body.m #overlay .why button{grid-template-columns:38px 1fr;padding:4px 7px}body.m .why i{font-size:17px}
+body.m #replay{padding:12px 14px;gap:4px}body.m #replay .rtext{font-size:12.5px;min-height:32px}body.m #replay .rbtns button{font-size:12px;padding:0 9px}body.m #replay .rbtns small{font-size:11px}
+body.m #dossier .sbox{padding:14px 16px}body.m #draft .same{font-size:12px;gap:8px}
+@media (orientation:portrait){body.m #dossier .dgrid{grid-template-columns:1fr}body.m #dossier figure{position:static;display:grid;grid-template-columns:130px 1fr;gap:10px}body.m #dossier ul{grid-template-columns:1fr}body.m #replay .rbtns small{display:block;margin:0}body.m #replay .rbtns [data-moment]{min-height:42px;line-height:1.05}body.m #replay .rtext{min-height:48px}body.m #replay .rbtns [data-rback]{margin-left:0}}
+#dossier .dx{position:sticky;top:0;float:right;z-index:2;min-width:44px;min-height:40px}
+body.m #overlay.review .kd,body.m #overlay.review .meta{display:none}body.m #overlay.review .verdict.sm{font-size:28px;margin:0}body.m #overlay.review h2.sc{font-size:18px;margin:0 0 4px}
+body.m #overlay.review .row{position:sticky;bottom:-16px;margin:0 -4px;padding:6px 4px;background:#1c150e;flex-wrap:nowrap}body.m #overlay.review .row button{min-height:44px;padding:0 10px;font-size:13px;white-space:nowrap}
+@media (orientation:portrait){body.m #overlay.review .row{flex-wrap:wrap}body.m #overlay.review .row .go{flex:1 0 100%}}
+@media (orientation:landscape){body.m.replaying #squads,body.m.replaying #feed{display:none}body.m #replay{padding:9px 14px 10px}body.m #replay .rtext{position:absolute;left:12px;right:12px;bottom:100%;min-height:0;padding:5px 10px;border-radius:5px;background:rgba(18,12,6,.8)}
+body.m #replay .rtrack,body.m #replay input{height:30px}body.m #replay .rbtns{flex-wrap:nowrap}body.m #replay .rbtns button{padding:0 7px}
+body.m #overlay.review .verdict.sm,body.m #overlay.review h2.sc{display:inline-block;margin-right:14px}body.m #overlay.review .box>p{margin:2px 0}}
 </style>
 </head>
 <body>
@@ -630,6 +663,8 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <div id="draft" hidden></div>
 <div id="toast" hidden></div>
 <div id="stats" hidden></div>
+<div id="dossier" hidden></div>
+<div id="replay" hidden></div>
 <div id="feed"></div>
 <canvas id="radar" hidden aria-label="Радар"></canvas>
 <div id="ghost"></div>
@@ -642,6 +677,8 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <script src="assets/sound.js"></script>
 <script src="snd.js"></script>
 <script src="fx.js"></script>
+<script src="replay.js"></script>
+<script src="dossier.js"></script>
 <script src="assets/nav.js"></script>
 <script src="assets/map.glb.js"></script>
 <script src="assets/skin.js"></script>
@@ -995,6 +1032,7 @@ const LOOK = { cap: 0xd9cbb4, sky: 0x77695a, tex: {} };
 let heldRect = null; // before the fight the open part is measured once, when the camera is set: opening a panel or picking a fighter must not shift the picture (the person's rule, 2026-12-24)
 const holdView = () => { heldRect = null; topAt = -1; heldRect = openRect(); };
 function openRect() { if (heldRect && scene === 'plan' && state.phase === 'plan') return heldRect; const B = document.body.classList, t = topEdge(), bot = q => $(q).getBoundingClientRect().top; if (B.contains('buying') && !B.contains('m') && !$('#wpop').hidden) return { left: 190, top: t, width: innerWidth - 690, height: innerHeight - 250 - t }; // desk buy screen: the shop on the right, the squad on the left
+  if (scene === 'results' && REPLAY.on) { const b = bot('#replay'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the replay: between the cards and its bar
   if (B.contains('planning') && !B.contains('buying') && !$('#dock').hidden) { const b = bot('#dock'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // planning: between the bar and the cards
   if (!B.contains('m') && scene === 'play' && $('#foot').firstChild) { const b = bot('#foot'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the fight on a computer: between the cards and the buttons
   const r = B.contains('m') && !$('#ui').hidden ? $('#mid').getBoundingClientRect() : null; if (r && scene === 'play' && r.bottom - t > 40) return { left: r.left, top: t, width: r.width, height: r.bottom - t };
@@ -1365,18 +1403,19 @@ const sideOwner = side => match.players.find(p => p.side === side);
 /** A match the player starts gets a seed of its own, so the cards differ every time (?seed= in the address repeats one). */
 const rollSeed = () => 1 + Math.floor(Math.random() * 1e9);
 
-// ---- Buff cards: every round each player opens three from his own deck and keeps one (the person's rule, 2026-12-22) ----
+// ---- Buff cards: every round both players open the same three from one deck and each keeps one, unseen by the other (the person's rule, 2026-12-24) ----
 const BUFF = id => BUFFS.find(b => b.id === id);
 const hasBuff = (p, id) => !!p && !!p.buff && p.buff.id === id;
 const permOf = (p, id) => p && p.perm[id] || 0;
 const buffText = (b, n = 1, t = b.text) => t.replace(/\{(\w+)(%?)\}/g, (_, k, pc) => pc ? Math.round(tune[k] * n * 1000) / 10 + '%' : (Math.round(tune[k] * n * 1000) / 1000).toLocaleString('ru-RU'));
-const deckRand = (p, salt = 0) => { let a = (match.seed * 31 + match.round * 1013 + p.k * 7717 + salt * 104729) >>> 0; // its own stream: the cards never shift the fight's random numbers
+/** Dice for the cards. p: a player's own (his bot's choice), or null for the deal, which both share. */
+const deckRand = (p, salt = 0) => { let a = (match.seed * 31 + match.round * 1013 + (p ? p.k * 7717 : 0) + salt * 104729) >>> 0; // its own stream: the cards never shift the fight's random numbers
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-/** Open this round's cards from the full deck, shuffled anew each round: every card has the same chance whatever was taken before (the person's rule). */
+/** Open this round's cards from the full deck, shuffled anew each round: every card has the same chance whatever was taken before (the person's rule). The deal comes out the same for both players. */
 function dealBuffs(p) {
-  const rand = deckRand(p);
+  const rand = deckRand(null);
   p.buff = null; p.stripped = null;
-  p.deck = BUFFS.filter(b => !b.side || b.side === p.side).map(b => b.id);
+  p.deck = BUFFS.map(b => b.id);
   for (let i = p.deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p.deck[i], p.deck[j]] = [p.deck[j], p.deck[i]]; }
   p.hand = p.deck.splice(0, tune.buff_choices);
 }
@@ -1432,7 +1471,7 @@ function buffMods(p, f) {
   return { bAcc: permFor(p, 'aim', f.i) * tune.buff_coach_aim - permOf(foe, 'fearaim') * tune.buff_fear_aim + kills * tune.buff_killer, bReact: permFor(p, 'react', f.i) * tune.buff_coach_react - permOf(foe, 'fearreact') * tune.buff_fear_react + kills * tune.buff_killer_react + supportReact(p, f.i),
     bHead: permFor(p, 'crit', f.i) * tune.buff_coach_head - permOf(foe, 'fearcrit') * tune.buff_fear_head + kills * tune.buff_killer + (gun ? tune.buff_pistol_head : 0) + (hasBuff(p, 'luck') && p.buff.f === f.i && p.stripped !== f.i ? tune.buff_luck_head : 0) };
 }
-const defuseTime = () => tune.defuse_time * (hasBuff(sideOwner('atk'), 'kit') ? tune.buff_kit_mult : 1);
+const defuseTime = () => tune.defuse_time * (hasBuff(sideOwner('atk'), 'kit') ? tune.buff_kit_mult : 1) * (hasBuff(sideOwner('def'), 'kit') ? tune.buff_kit_def_mult : 1);
 
 // ---- Economy: one bank per squad (ТЗ 5.5) -------------------------------------------------------
 /** What this fighter's loadout costs on top of what he already owns. */
@@ -1621,7 +1660,7 @@ const smokes = [], flying = [], tracers = [], booms = [], fires = [];
 let slots = [];
 function startRound() {
   seed = match.seed + match.round * 7919;
-  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set(); state.plantAlarm = state.recall = false;
+  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.dossier = null; state.cleared = new Set(); state.plantAlarm = state.recall = false;
   state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.fights = {}; state.held = new Set(); state.past = new Set(sideOwner('atk').past.slice(0, tune.past_rounds).flatMap(q => [...q])); state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
   FX.clear(); for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
   Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
@@ -1643,6 +1682,7 @@ function startRound() {
     makeUnitView(u); units.push(u);
   }
   for (const u of units) { u.view.wrap.position.set(u.x, u.y, u.z); u.view.wrap.rotation.y = u.face; u.view.wrap.visible = u.side === state.side || match.spectate; }
+  recStart();
   events.push({ t: 0, type: 'round_start', round: match.round, seed });
   buildUI();
 }
@@ -1735,6 +1775,7 @@ function fire(u, e) {
     hurt(e, Math.max(1, Math.round(dmg)), u, w.name, head);
     if (!e.alive) break;
   }
+  recShot(u, a, hitAny ? b : { x: b.x + (fxr() - .5) * 2, y: b.y + (fxr() - .3), z: b.z + (fxr() - .5) * 2 }, hitAny);
   if (FX.on && (u.side === state.side || u.seen)) FX.shot(a, hitAny ? b : { x: b.x + (Math.random() - .5) * 2, y: Math.max(e.y + 0.05, b.y - 0.9 * Math.random()), z: b.z + (Math.random() - .5) * 2 }, !hitAny);
   if (u.side === state.side || u.seen) addTracer(a, hitAny ? b : { x: b.x + (fxr() - .5) * 2, y: b.y + (fxr() - .3), z: b.z + (fxr() - .5) * 2 }, u.side === 'atk' ? 0x9cc8ff : 0xffc070);
   // Gunfire gives the shooter away to every defender nearby.
@@ -1743,6 +1784,7 @@ function fire(u, e) {
 }
 /** What a side learnt this round: where it saw or heard an enemy (for the "Засветы" next round, and for calls). */
 function noteContact(side, e, heard) {
+  dossierNote(side, e, heard);
   state.contact[side] = { x: e.x, y: e.y, z: e.z, t: state.t };
   const m = state.spotted[side], k = m.get(e.id);
   if (!k || (k.heard && !heard)) m.set(e.id, { x: e.x, y: e.y, z: e.z, face: e.face || 0, side: e.side, heard });
@@ -1831,6 +1873,7 @@ function hurt(e, dmg, by, what, head) {
   if (!e.alive) return;
   const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true; if (head) headSound(e);
   if (e.hp <= 0) {
+    recDeath(e, by, what, head);
     e.alive = false; e.defusing = false; e.help = null; if (e.loot) endLoot(e);
     const gun = weaponOf(e).id; dropGun(e, gun, by && by !== e ? by : null); e.unarmed = !W(gun).starter;
     if (by && by.alive && by.side !== e.side && what !== 'HE' && los(eye(e), eye(by))) learn(e.side, by); // his last words: where it came from
@@ -2165,7 +2208,7 @@ function thinkPlanter(u, dt) {
 }
 /** One simulation step of the round. */
 function simStep(dt) {
-  state.t += dt;
+  recStep(); state.t += dt;
   const left = bombLeft();
   // grenades in the air, smoke clouds, effects
   for (let k = flying.length - 1; k >= 0; k--) {
@@ -2489,7 +2532,7 @@ function endRound(winner, title, why, how = 'elim') {
   state.phase = 'over'; events.push({ t: state.t, type: 'round_end', winner, title });
   for (const u of units) u.view.wrap.visible = true; // the round is over: show everyone
   tone(winner === 'atk' ? 784 : 196, 0.5, 'triangle', 0.2);
-  state.result.money = settle(winner, how);
+  state.result.money = settle(winner, how); recFrame(); dossierSettle(winner);
   drawReview(); follow = false; frameMap(); scene = 'results'; showResults();
 }
 /** Money, score, loss streaks, saved gear and "Засветы" after a round (ТЗ 5.5, 6.1, 9). */
@@ -2969,7 +3012,7 @@ function topEdge() {
 function topbarHTML() {
   const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я пол.' : ''}</small></div>`;
-  const st = '<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
+  const st = '<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
   const mode = p.side === 'atk' ? `<span class="lab">Тактика</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : `<span class="lab">Правило</span>${sel3(RULES, 'rule', p.rule)}`;
   if (live) return ''; // the fight and the pause: all of it is in the row on top
   const chips = buffChips(p);
@@ -3050,7 +3093,7 @@ function draftHTML() {
   if (b) return `<h2>${esc(b.name)}: ${b.pick === 'foe' ? 'с кого снять?' : 'кому отдать?'}</h2><div class="table">${deck}<div class="give">${cardHTML(b, 'div', '')}
     <div class="who">${b.pick === 'foe' ? foeOf(p).squad.map((f, i) => `<button class="foe1" data-give="${i}" style="--c:${foeOf(p).side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><small>убийств ${foeOf(p).stats[i].kills} · смертей ${foeOf(p).stats[i].deaths}</small></button>`).join('') : p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}${b.id === 'killer' ? `<em>убийств ${p.stats[i].kills}</em>` : b.id === 'support' ? `<em>смертей ${p.stats[i].deaths}</em>` : ''}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
     <button class="bk" data-unpick>← Другая карта</button>`;
-  return `<h2>Раунд ${match.round + 1}: выбери одну карту</h2><div class="table ${fresh ? 'fresh' : ''}">${deck}<div class="open">${p.hand.map((id, k) => cardHTML(BUFF(id), 'button', `data-buff="${id}"`, k)).join('')}</div></div>`;
+  return `<h2>Раунд ${match.round + 1}: выбери одну карту</h2><p class="same">Соперник выбирает из этих же трёх. Что взял другой, не видно. <button class="bk" data-dossier>Досье на соперника</button></p><div class="table ${fresh ? 'fresh' : ''}">${deck}<div class="open">${p.hand.map((id, k) => cardHTML(BUFF(id), 'button', `data-buff="${id}"`, k)).join('')}</div></div>`;
 }
 /** The player's own cards working now, as small pictures for the top bar. The enemy's stay hidden (the person's rule, 2026-12-22). */
 function buffChips(p) {
@@ -3256,8 +3299,9 @@ function drawStats() {
       return `<tr class="${u && !u.alive ? 'dead' : ''}"><th style="--c:${f.color}">${esc(f.name)}</th><td>${s.kills}</td><td>${s.deaths}</td><td>${Math.round(s.dmg)}</td><td class="adr">${Math.round(s.dmg / n)}</td><td>${s.kills ? Math.round(s.heads / s.kills * 100) + '%' : '—'}</td>${own ? `<td>${Math.max(0.03, tune.react_base - b.bReact - permOf(foe, 'fearreact') * tune.buff_fear_react).toFixed(2).replace('.', ',')} с</td><td>+${pc(b.bAcc + permOf(foe, 'fearaim') * tune.buff_fear_aim)}</td><td>${pc(tune.headshot_chance + b.bHead + permOf(foe, 'fearcrit') * tune.buff_fear_head)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`; };
   $('#stats').innerHTML = `<div class="sbox">${sq(mine)}${sq(foeOf(mine))}<p>За весь матч. Реакция, точность и крит — с вашими картами. Карты соперника скрыты.</p><button data-stats>Закрыть</button></div>`;
 }
-function renderFeed() {
-  $('#feed').innerHTML = state.kills.slice(-5).map(k => `<div><b class="${k.byAtk ? 'atk' : 'def'}">${esc(k.by || '✹')}</b> ${esc(k.what)}${k.head ? ' ⦿' : ''} <b class="${k.whoAtk ? 'atk' : 'def'}">${esc(k.who)}</b></div>`).join('');
+/** The last five deaths; the replay asks for those up to its own second. */
+function renderFeed(until = Infinity) {
+  setHTML($('#feed'), state.kills.filter(k => k.t <= until).slice(-5).map(k => `<div><b class="${k.byAtk ? 'atk' : 'def'}">${esc(k.by || '✹')}</b> ${esc(k.what)}${k.head ? ' ⦿' : ''} <b class="${k.whoAtk ? 'atk' : 'def'}">${esc(k.who)}</b></div>`).join(''));
 }
 let toastT = null;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
@@ -3271,20 +3315,22 @@ function showResults() {
   $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${solo ? (won ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(wp.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
     <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
+    ${whyHTML()}
     <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff && p === my() && solo ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
     <div class="kd">${match.players.map(p => `<span class="${p.side}">Убийства/смерти за матч</span> ${p.squad.map((f, i) => `${esc(f.name)} <b>${p.stats[i].kills}/${p.stats[i].deaths}</b>`).join(' · ')}`).join('<br>')}</div>
     <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * 5) + '.' : ''}</p>
-    <div class="row">${match.over ? match.mode === 'net' ? '<button class="go" data-menu>В меню</button>' : `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-menu>В меню</button>`}</div>`;
+    <div class="row">${match.over ? match.mode === 'net' ? '<button class="go" data-menu>В меню</button><button data-replay>Повтор раунда</button>' : `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>`}</div>`;
   $('#overlay').className = 'review'; $('#overlay').hidden = false; buildUI();
 }
 function nextRound() {
+  replayOff();
   $('#overlay').hidden = true; $('#overlay').className = '';
   if (match.over) return toTitle();
   match.round++;
   if (match.round === tune.half_rounds) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
   if (match.mode === 'net') netColours(); goPlan();
 }
-function toTitle() { if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; setScene('title'); }
+function toTitle() { replayOff(); showDossier(false); if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; setHTML($('#feed'), ''); setScene('title'); }
 // clicks
 let suppressClick = false;
 // Some touch browsers drop the click of the first tap after a drag: then the release of the finger counts as the click.
@@ -3296,7 +3342,7 @@ document.addEventListener('click', e => { if (tapT) { clearTimeout(tapT); tapT =
 function onClick(e) {
   if (suppressClick) return;
   const b = e.target.closest('button');
-  if (!b) { if (planStep === 'buff') return; const c = e.target.closest('#dock [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
+  if (!b) { if (e.target.closest('#dossier,#replay') || planStep === 'buff') return; const c = e.target.closest('#dock [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
   if (d.looks) { swapFighters(d.looks); return; }
@@ -3310,6 +3356,8 @@ function onClick(e) {
   if ('next' in d) return nextRound();
   if ('menu' in d) return toTitle();
   if (d.call) { const [side, t] = d.call.split(':'); if (match.mode === 'net') give({ c: 'call', type: t }); else obey(sideOwner(side).k, { c: 'call', type: t }); return; }
+  if (replayClick(d)) return;
+  if ('dossier' in d) { showDossier(!DOSSIER.open); return; }
   if ('stats' in d) { showStats(!statsOpen); return; }
   if (d.pause !== undefined) { askPause(+d.pause); return; }
   if (d.speed) { simSpeed = +d.speed; buildUI(); return; }
@@ -3538,7 +3586,7 @@ addEventListener('pointerup', e => {
 // ---- Scenes ----------------------------------------------------------------------------------
 /** A new round's planning: the bot plans at once, each human in turn (behind the curtain in hotseat). */
 function goPlan() {
-  scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; wpick = -1; panelOpen = true; $('#overlay').hidden = true; $('#feed').innerHTML = '';
+  scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; wpick = -1; panelOpen = true; $('#overlay').hidden = true; setHTML($('#feed'), '');
   FX.clear(); for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0; clearDrops();
   clearReview(); overlay.visible = spawnSheet.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
@@ -3549,6 +3597,7 @@ function goPlan() {
   nextPlanner();
 }
 function nextPlanner() {
+  showDossier(false);
   const k = match.queue.shift(); if (k === undefined) return match.mode === 'net' ? netPlanned() : goPlay();
   const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1; planStep = p.buff ? 'buy' : 'buff'; draftPick = null; panelOpen = true;
   state.planLeft = tune.freeze_time || Infinity; state.planT = 0; state.foeReady = match.mode === 'hotseat' && match.queue.length === 0 && match.players.every(q => q.human);
@@ -3622,12 +3671,12 @@ function showStep(frame = true) {
 function goPlay() {
   const p1 = my(); state.planner = p1.k; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; wpick = -1; updateFire(0); squadLook(false);
-  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); $('#feed').innerHTML = '';
+  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); setHTML($('#feed'), '');
   const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
 }
 const simFast = () => simSpeed > 2;
 let follow = true, followIdx = -1; // live camera: the whole team (or fighter followIdx) until the player moves it
-controls.addEventListener('start', () => { if (scene === 'play') { follow = false; buildUI(); } });
+controls.addEventListener('start', () => { REPLAY.fly = null; REPLAY.follow = false; if (scene === 'play') { follow = false; buildUI(); } });
 const camOff = new THREE.Vector3(0, 55, 18), camGoal = new THREE.Vector3();
 function followCam(dt) {
   if (!follow) return; const am = aim && aimUnit();
@@ -3648,7 +3697,7 @@ const scenes = {
     enter() {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
-        <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
+        <p>Раунд начинается с карт: открываются три из колоды бафов, у вас и у соперника одинаковые. Каждый тайно оставляет одну. После раунда есть повтор и три момента, которые его решили.</p>
         <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Раш, Контроль, Поддержка, Люркер, у защиты Штурм, Контроль, Поддержка) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button>${NET.can ? '<button data-net="new">Онлайн: открыть комнату</button><button data-net="join">Войти по коду</button>' : '<button disabled title="Нужен сервер: пробная версия уже собрана">Онлайн по ссылке — скоро</button>'}</div>
@@ -3705,7 +3754,8 @@ const scenes = {
     draw() {},
   },
   results: {
-    update(dt) { if (pressed('Enter')) nextRound(); drawFx(dt); for (const u of units) if (!u.alive) syncUnits(dt); },
+    update(dt) { if (REPLAY.on) { if (pressed('Space')) replayClick({ rplay: '' }); if (pressed('Enter') || pressed('Escape')) return replayBack(); return replayStep(dt); }
+      if (pressed('Enter')) nextRound(); drawFx(dt); for (const u of units) if (!u.alive) syncUnits(dt); },
     draw() {},
   },
 };
@@ -3719,7 +3769,7 @@ function keyCamera(dt) {
   const f = (down.has('KeyW') || down.has('ArrowUp')) - (down.has('KeyS') || down.has('ArrowDown'));
   const r = (down.has('KeyD') || down.has('ArrowRight')) - (down.has('KeyA') || down.has('ArrowLeft'));
   const turn = down.has('KeyE') - down.has('KeyQ');
-  if (pressed('Space')) { follow = false; frameMap(); }
+  if (!REPLAY.on && pressed('Space')) { follow = false; frameMap(); }
   if (!f && !r && !turn) return;
   follow = false;
   cam.getWorldDirection(fwdV); fwdV.y = 0; fwdV.normalize(); rightV.crossVectors(fwdV, cam.up).normalize();
