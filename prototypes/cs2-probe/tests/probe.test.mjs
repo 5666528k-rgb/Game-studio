@@ -77,10 +77,31 @@ test("the watching player takes no damage during a fight", () => {
     assert.equal(world.human.pawn.TakeDamage({ damage: 50, damageTypes: 2 }), 0);
 });
 
-test("without routes nothing starts", () => {
+test("without routes the series lays them on open floor and still ends in kills", () => {
     world.say("!clear");
+    world.walls = [];
+    world.human.pawn.pos = { x: 0, y: 0, z: 0 };
+    world.say("!go script");
+    world.run(30);
+    assert.equal(world.events("auto")[0].size, 700);
+    assert.equal(world.events("fight")[0].why, "kill");
+});
+
+test("in a tight place nothing starts", () => {
+    world.say("!clear");
+    world.walls = [[-100, -90, -100, 100], [90, 100, -100, 100], [-100, 100, -100, -90], [-100, 100, 90, 100]]
+        .map(([x0, x1, y0, y1]) => ({ x0, x1, y0, y1 }));
+    world.human.pawn.pos = { x: 0, y: 0, z: 0 };
     world.say("!go engine");
     world.run(5);
     assert.equal(world.events("fight").length, 0);
     assert.equal(world.cvars.bot_quota, "0");
+});
+
+test("routes and the log go to the save file", () => {
+    world.say("!go script");
+    world.run(30);
+    const saved = JSON.parse(world.save);
+    assert.equal(saved.a.length, 3);
+    assert.ok(saved.log.some((l) => l.startsWith("[PROBE] fight ")));
 });

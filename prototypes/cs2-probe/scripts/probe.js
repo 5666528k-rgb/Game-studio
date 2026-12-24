@@ -4,14 +4,15 @@
 //
 // Attach this file to a point_script entity. Chat commands (also console: probe <command>):
 //   !a / !b          add a point to the attacker's / defender's route where you stand
+//   !auto            lay both routes on the open floor around you
 //   !clear           forget both routes
 //   !go engine       one fight, the bot's own AI aims and shoots, the script only moves it
 //   !go script       one fight, the script moves, aims and deals the bullets itself
-//   !series          CONFIG.seriesFights fights in each mode, then a table in the console
+//   !series          CONFIG.seriesFights fights in each mode, then a table; lays routes itself if there are none
 //   !stop            stop and give the camera back
 // Everything measured goes to the console in lines that start with [PROBE].
 import {
-    Instance, Console, GameRules, CSPlayerPawn, CSDamageTypes, CSGearSlot,
+    Instance, Console, Entities, GameRules, CSPlayerPawn, CSDamageTypes, CSGearSlot,
     CSHitGroup, CSMoveType, CSRoundEndReason, CustomCameraMode,
 } from "cs_script/point_script";
 
@@ -50,6 +51,9 @@ const CONFIG = {
     slowShare: 0.3,
     stuckTime: 0.7,
     stepHeight: 18,
+    // Routes laid by !auto: tried from the longest to the shortest, in this many directions
+    autoLengths: [700, 550, 450, 350, 250],
+    autoTurns: 12,
     // Camera
     cameraMinHeight: 500,
     cameraMaxHeight: 3000,
@@ -95,8 +99,15 @@ const distToSegment = (p, a, b) => {
 
 // ---------- log ----------
 
+/** Last log lines, also written to the addon's save file so that they can be read outside the game. @type {string[]} */
+const history = [];
 /** @param {string} event @param {object} [data] */
-const log = (event, data) => Console.Log(`[PROBE] ${event} ${data ? JSON.stringify(data) : ""}`);
+const log = (event, data) => {
+    const line = `[PROBE] ${event} ${data ? JSON.stringify(data) : ""}`;
+    Console.Log(line);
+    history.push(line);
+    if (history.length > 400) history.shift();
+};
 /** @type {Set<string>} */
 const seenErrors = new Set();
 /** Run one engine call; an error is logged once and does not stop the trial. @template T @param {string} name @param {() => T} fn @returns {T|undefined} */
@@ -158,7 +169,8 @@ class Fighter {
     bind() {
         const bot = Instance.GetAllPlayerControllers()
             .find((c) => c.IsConnected() && c.IsBot() && c.GetTeamNumber() === this.team);
-        this.pawn = bot?.GetPlayerPawn();
+        const pawn = this.pawn = bot?.GetPlayerPawn();
+        if (pawn && !pawn.IsAlive()) attempt("Reset", () => pawn.Reset());
         return this.alive();
     }
 
@@ -342,7 +354,7 @@ const cameraDown = () => {
 
 // ---------- fights ----------
 
-/** @param {string} name @param {number|string} value */
+/** @param {string} name @param {number|string|boolean} value */
 const setConvar = (name, value) => {
     const before = attempt(name, () => Console.GetConvarString(name));
     if (before === undefined) { log("convar", { name, exists: false }); return; }
@@ -352,13 +364,8 @@ const setConvar = (name, value) => {
 };
 
 const setupServer = () => {
-    setConvar("sv_cheats", 1);
     setConvar("mp_autoteambalance", 0);
     setConvar("mp_limitteams", 0);
-    setConvar("mp_freezetime", 0);
-    setConvar("mp_ignore_round_win_conditions", 1);
-    setConvar("mp_respawn_on_death_ct", 1);
-    setConvar("mp_respawn_on_death_t", 1);
     setConvar("bot_difficulty", 3);
     setConvar("bot_quota_mode", "normal");
     setConvar("bot_quota", 2);
@@ -371,6 +378,7 @@ const setupServer = () => {
 /** @param {ShootMode[]} modes */
 const start = (modes) => {
     loadRoutesFromMap();
+    if (!routes.a.length && !routes.b.length) autoRoutes();
     if (routes.a.length < 2 || routes.b.length < 2) {
         say(`Нужно минимум по 2 точки: A ${routes.a.length}, B ${routes.b.length}. Встаньте на место и напишите !a или !b`);
         return;
@@ -403,10 +411,10 @@ const prepare = () => {
         const pawn = f.pawn;
         if (!pawn) continue;
         f.reset();
+        attempt("Reset", () => pawn.Reset()); // full health and ammo
         const look = { ...toAngles(sub(f.route[1], f.route[0])), pitch: 0 };
         pawn.Teleport({ position: f.route[0], angles: look, velocity: { x: 0, y: 0, z: 0 } });
         pawn.SetEyeAngles(look);
-        pawn.SetHealth(100);
         attempt("weapon", () => {
             pawn.SetArmor(100);
             pawn.SetHasHelmet(true);
@@ -432,6 +440,7 @@ const finish = (now, why) => {
     };
     results.push(result);
     log("fight", result);
+    save();
     nextFight();
 };
 
@@ -453,6 +462,7 @@ const report = () => {
         say(`${mode}: боёв ${row.fights}, убийств ${row.kills}, выстрелов ${row.shots}, попаданий ${row.hits}, уход с маршрута ${row.deviationMax}`);
     }
     log("done");
+    save();
 };
 
 const tick = () => {
@@ -496,7 +506,7 @@ const loadRoutesFromMap = () => {
         /** @type {Vec[]} */
         const points = [];
         for (let i = 1; ; i++) {
-            const e = Instance.FindEntityByName(`route_${side}_${i}`);
+            const e = Entities.FindByName(`route_${side}_${i}`)[0];
             if (!e) break;
             points.push(e.GetAbsOrigin());
         }
@@ -504,7 +514,42 @@ const loadRoutesFromMap = () => {
     }
 };
 
-const saveRoutes = () => attempt("save", () => Instance.SetSaveData(JSON.stringify(routes)));
+/** Two mirrored routes around the player: forward, then in towards each other. The fighters start back to back
+ *  with their first corner, so they meet only after the turn. */
+const autoRoutes = () => {
+    const pawn = viewers()[0]?.GetPlayerPawn();
+    if (!pawn?.IsAlive()) return;
+    const from = pawn.GetAbsOrigin(), yaw = pawn.GetEyeAngles().yaw;
+    /** @param {Vec} a @param {Vec} b */
+    const clear = (a, b) => !Instance.TracePlayer({ player: pawn, start: a, end: b }).didHit;
+    const lift = CONFIG.stepHeight;
+    for (const size of CONFIG.autoLengths) {
+        for (let i = 0; i < CONFIG.autoTurns; i++) {
+            const f = toForward({ pitch: 0, yaw: yaw + i * 360 / CONFIG.autoTurns, roll: 0 });
+            const side = { x: -f.y, y: f.x, z: 0 };
+            /** @param {number} s @returns {Vec[]} */
+            const path = (s) => {
+                const start = along(along(from, side, s * size), f, -size / 2);
+                const corner = along(start, f, size);
+                return [start, corner, along(corner, side, -s * size * 0.6)].map((p) => ({ ...p, z: from.z + lift }));
+            };
+            const a = path(1), b = path(-1);
+            const centre = { ...from, z: from.z + lift };
+            const open = [a, b].every((r) => clear(centre, r[0]) && clear(r[0], r[1]) && clear(r[1], r[2])
+                // there must be a floor under every point
+                && r.every((p) => !clear(p, { ...p, z: p.z - lift * 3 })));
+            if (!open) continue;
+            routes = { a: a.map((p) => ({ ...p, z: from.z })), b: b.map((p) => ({ ...p, z: from.z })) };
+            save();
+            log("auto", { size, routes });
+            return;
+        }
+    }
+    log("auto", { failed: true, from });
+    say("Здесь тесно для маршрутов. Встаньте на открытое место и повторите");
+};
+
+const save = () => attempt("save", () => Instance.SetSaveData(JSON.stringify({ ...routes, log: history })));
 const readRoutes = () => attempt("load", () => {
     const text = Instance.GetSaveData();
     const saved = text ? JSON.parse(text) : undefined;
@@ -519,12 +564,16 @@ const command = (line, who) => {
         const pawn = player?.GetPlayerPawn();
         if (!pawn) return;
         routes[name].push(pawn.GetAbsOrigin());
-        saveRoutes();
+        save();
         say(`Маршрут ${name.toUpperCase()}: точек ${routes[name].length}`);
+    } else if (name === "auto") {
+        stop();
+        routes = { a: [], b: [] };
+        autoRoutes();
     } else if (name === "clear") {
         stop();
         routes = { a: [], b: [] };
-        saveRoutes();
+        save();
         say("Маршруты стёрты");
     } else if (name === "go") {
         start([arg === "script" ? "script" : "engine"]);
@@ -552,6 +601,10 @@ Instance.OnPlayerDamage(({ player, attacker, damage, hitGroup, damageTypes }) =>
     f.stats.damage += damage;
     if (hitGroup === CSHitGroup.HEAD || damageTypes & CSDamageTypes.HEADSHOT) f.stats.heads++;
 });
+// The player watches from the attackers' side
+Instance.OnPlayerActivate(({ player }) => {
+    if (!player.IsBot()) attempt("JoinTeam", () => player.JoinTeam(TEAM_CT));
+});
 // The watching player must not take part in the fight
 Instance.OnModifyPlayerDamage(({ player }) => {
     if (fight && !player.GetPlayerController()?.IsBot()) return { abort: true };
@@ -565,5 +618,9 @@ Instance.SetThink(() => {
     attempt("tick", tick);
 });
 Instance.SetNextThink(Instance.GetGameTime());
+// Endless warmup: no round timer, and the dead come back
+setConvar("sv_cheats", true);
+setConvar("mp_warmup_offline_enabled", true);
+setConvar("mp_warmup_pausetimer", 1);
 readRoutes();
 log("loaded", { map: attempt("map", () => Instance.GetMapName()), pointsA: routes.a.length, pointsB: routes.b.length });

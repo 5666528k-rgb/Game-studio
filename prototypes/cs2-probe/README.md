@@ -5,8 +5,8 @@
 make them shoot each other properly, so the autobattler could live inside CS2 as a game mode.
 
 **Status.** In progress (2026-12-24). The script has not run in CS2 yet. It passes its own tests on a crude
-stand-in for the game, and a type check against Valve's `point_script.d.ts` as shipped in the npm package
-`v8_scripting` 0.33.0. Neither shows how the real engine behaves.
+stand-in for the game, and a type check against Valve's `point_script.d.ts` from the installed
+Workshop Tools. Neither shows how the real engine behaves.
 
 ## What the script API offers
 
@@ -23,16 +23,20 @@ So the script steers the legs itself, and the probe compares two ways to shoot:
 
 ## How to run
 
-1. In CS2 Workshop Tools open an addon whose map has a `point_script` entity (Valve's example `cs_script_demo` has one).
-2. Put `scripts/probe.js` next to that map's scripts and select it in the entity's `cs_script` field.
-3. Build and run the map, join a team.
-4. Walk the first fighter's route and type `!a` at each point (2 or more). Do the same with `!b` for the second.
-   The routes should meet where the fighters can see each other. They are saved between runs.
-5. `!go engine` or `!go script` plays one fight, `!series` plays five of each, `!stop` gives the camera back.
+The trial runs on Valve's example map in an addon of its own, `cs2_probe`, so Valve's `cs_script_demo` stays untouched:
+
+- `content/csgo_addons/cs2_probe/maps/scripts/`: the example's scripts, with `probe.js` saved as `hello.js` and our
+  `setup.js` in place of the original (which forbids bots to die); plus the example's `panorama` files.
+- `game/csgo_addons/cs2_probe/`: `addoninfo.txt` and the example's `maps/cs_script_demo.vpk`.
+
+1. Start CS2 from Steam, choose Workshop Tools, pick the addon `cs2_probe`.
+2. In the console: `map cs_script_demo`.
+3. Stand on open floor and type `!series` in chat: five fights in each mode. With no routes set, it lays them itself.
+4. Own routes: `!a` and `!b` at each point (2 or more each), `!clear` to forget them. `!go engine`, `!go script`, `!stop`.
 
 A map can carry the routes itself as entities named `route_a_1`, `route_a_2`, `route_b_1` and so on.
 
-Results are console lines that start with `[PROBE]`: `convar` (does the setting exist in CS2), `error` (a call the
+Routes and the last log lines are also written to the addon's save file. Results are console lines that start with `[PROBE]`: `convar` (does the setting exist in CS2), `error` (a call the
 engine refused), `mover` (the engine ignored our velocity), `fight` and `total`.
 
 ## What counts as success

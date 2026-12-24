@@ -18,7 +18,7 @@ export const world = {
     reset() {
         Object.assign(this, {
             walls: [], logs: [], save: "", controllers: [], round: 0, ignoresVelocity: false, botPull: 0,
-            cvars: { sv_cheats: "0", bot_stop: "0", bot_quota: "0", mp_respawn_on_death_ct: "0", mp_respawn_on_death_t: "0" },
+            cvars: { sv_cheats: "0", bot_stop: "0", bot_quota: "0" },
         });
         this.human = addPlayer(3, false, { x: 0, y: 0, z: 0 });
     },
@@ -68,7 +68,7 @@ export class CSPlayerPawn {
     Teleport(v) { if (v.position) this.pos = { ...v.position }; if (v.velocity) this.vel = { ...v.velocity }; }
     Move(v) { if (v.position) this.pos = { ...v.position }; if (v.velocity && !world.ignoresVelocity) this.vel = { ...v.velocity }; }
     SetMoveType(t) { this.moveType = t; }
-    SetHealth(h) { this.hp = h; }
+    Reset() { this.hp = 100; this.pos = { ...this.spawn }; this.weapon = undefined; }
     SetArmor() {} SetHasHelmet() {} DestroyWeapon() { this.weapon = undefined; }
     GiveNamedItem() { this.weapon = new Weapon(this); }
     FindWeaponBySlot() { return this.weapon; }
@@ -78,7 +78,6 @@ export class CSPlayerPawn {
         if (cb.modify(event)?.abort || !this.IsAlive()) return 0;
         this.hp -= d.damage;
         cb.damage(event);
-        if (this.hp <= 0) this.diedAt = world.time;
         return d.damage;
     }
 }
@@ -98,11 +97,7 @@ const step = () => {
     for (const c of world.controllers) {
         const p = c.pawn;
         if (!c.IsBot()) continue;
-        if (!p.IsAlive()) {
-            const side = c.GetTeamNumber() === 3 ? "ct" : "t";
-            if (world.time - p.diedAt > 1 && world.cvars[`mp_respawn_on_death_${side}`] === "1") { p.hp = 100; p.pos = { ...p.spawn }; }
-            continue;
-        }
+        if (!p.IsAlive()) continue;
         const v = { x: p.vel.x, y: p.vel.y + (stopped ? 0 : world.botPull) };
         p.pos = march(p.pos, { x: p.pos.x + v.x * DT, y: p.pos.y + v.y * DT, z: p.pos.z }, 16).end;
         p.path.push({ ...p.pos });
@@ -122,12 +117,14 @@ export const Instance = {
     SetThink: (f) => { cb.think = f; },
     SetNextThink: (t) => { cb.next = t; },
     GetAllPlayerControllers: () => world.controllers,
-    FindEntityByName: () => undefined,
     GetSaveData: () => world.save,
     SetSaveData: (s) => { world.save = s; },
     TraceLine: ({ start, end }) => march(start, end, 0),
     TraceSphere: ({ start, end }) => march(start, end, 0),
-    TracePlayer: ({ start, end }) => march(start, end, 16),
+    TracePlayer: ({ start, end }) => {
+        if (end.z < 0) return { end: { ...end, z: 0 }, didHit: true, fraction: 0.5 }; // the floor
+        return march(start, end, 16);
+    },
     TraceBullet: ({ start, end, shooter, damage }) => {
         const wall = march(start, end, 0).end;
         const reach = Math.hypot(wall.x - start.x, wall.y - start.y);
@@ -147,8 +144,10 @@ export const Instance = {
     OnGunFire: (f) => { cb.fire = f; },
     OnPlayerDamage: (f) => { cb.damage = f; },
     OnModifyPlayerDamage: (f) => { cb.modify = f; },
+    OnPlayerActivate() {},
     OnPlayerChat: (f) => { cb.chat = f; },
 };
+export const Entities = { FindByName: () => [] };
 export const GameRules = { TerminateRound() { world.round++; for (const c of world.controllers) c.pawn.hp = 100; } };
 export const Console = {
     Log: (t) => { world.logs.push(t); },
