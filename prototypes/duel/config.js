@@ -115,6 +115,7 @@ window.CONFIG = {
   nade_gap: { value: 2.5, min: 0, max: 15, step: 0.5 },        // s between two such throws of one squad
   nade_safe: { value: 1.5, min: 0, max: 6, step: 0.5 },        // m past the blast or the fire where no teammate may stand
   // ---- Smoke, fire and falling back (the person's rules, 2026-12-23) ----
+  fighter_lift: { value: 0.35, min: 0, max: 1, step: 0.05 },      // how much of its own colour a fighter's cloth gives back, so a dark uniform in the shade does not turn black
   plan_light: { value: 5, min: 0, max: 30, step: 1 },           // m around each own fighter the fog of war leaves lit while the round is planned
   full_keep: { value: 8000, min: 0, max: 20000, step: 500 },     // $ the squad's bank keeps when the full buy adds more grenades past the first one each
   smoke_depth: { value: 3, min: 0, max: 9, step: 0.5 },        // m of smoke a fighter standing in it sees through; past that, and across a cloud, nothing

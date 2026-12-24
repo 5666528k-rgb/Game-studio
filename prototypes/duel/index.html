@@ -642,8 +642,6 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <script src="assets/skin.js"></script>
 <script src="assets/floor.js"></script>
 <script src="assets/props.glb.js"></script>
-<script src="assets/attack.glb.js"></script>
-<script src="assets/defense.glb.js"></script>
 <script src="assets/icons.js"></script>
 <script src="assets/guns.glb.js"></script>
 <script src="assets/nades.glb.js"></script>
@@ -1012,6 +1010,34 @@ function frameMap() {
 
 const loader = new THREE.GLTFLoader();
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+/** Load one model and see that every picture in it really came out: a phone short of memory drops some, and a figure without them is white or black. Tried three times. */
+async function loadModel(b64, colour = Infinity, rest = Infinity) {
+  let g, lost = 1;
+  for (let k = 0; k < 3 && lost; k++) {
+    if (k) await new Promise(ok => setTimeout(ok, 250 * k));
+    g = await loader.parseAsync(b64buf(b64), ''); lost = 0;
+    for (const [i, d] of (g.parser.json.materials || []).entries()) { const p = d.pbrMetallicRoughness || {}, m = await g.parser.getDependency('material', i); if (p.baseColorTexture && !m.map || p.metallicRoughnessTexture && !m.roughnessMap || d.normalTexture && !m.normalMap) lost++; }
+  }
+  if (lost) throw new Error('не раскрылись картинки модели');
+  if (TOUCH) for (const [t, base] of texturesOf(g.scene)) await shrink(t, base ? colour : rest);
+  return g;
+}
+/** Every texture under root once, with a mark for the ones that carry colour. */
+function texturesOf(root) {
+  const all = new Map(); root.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) { const t = m[k]; if (t && t.image) all.set(t, all.get(t) || k === 'map'); } }); return all;
+}
+/** Bring a picture down to `cap` pixels on its long side: on a phone the figures are a finger tall, and every halving frees three quarters of its memory. */
+async function shrink(t, cap) {
+  const im = t.image, w = im.width, h = im.height, k = cap / Math.max(w, h); if (!(k < 1)) return;
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext('2d'); if (!x) return; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+  try { t.image = await createImageBitmap(c); c.width = c.height = 0; } catch (e) { t.image = c; }
+  t.needsUpdate = true; if (im.close) im.close();
+}
+/** Send a figure's pictures to the video card now, not in the middle of a round. If it answers "out of memory", they go again at half the size: a picture that did not fit draws as plain black. */
+async function upload(root) {
+  const gl = renderer.getContext(); while (gl.getError()) if (gl.isContextLost()) return;
+  for (const t of texturesOf(root).keys()) for (let k = 0; k < 3; k++) { renderer.initTexture(t); if (gl.getError() !== gl.OUT_OF_MEMORY) break; console.warn('texture memory', t.image.width); t.dispose(); await shrink(t, t.image.width / 2); }
+}
 function parallelTraverse(a, b, cb) { cb(a, b); for (let i = 0; i < a.children.length; i++) parallelTraverse(a.children[i], b.children[i], cb); }
 /** Clone a skinned model so each fighter animates on its own skeleton. */
 function cloneSkinned(src) {
@@ -1027,6 +1053,31 @@ function cloneSkinned(src) {
 }
 let models = {}, mapRoot = null, floorMeshes = [];
 const UNIT_H = 1.8;
+// ---- The fighters' looks: three different ones a side, or the earlier single one, which is lighter (looks only, all fighters are equal) ----
+const FIGHTERS = { new: ['attack1', 'attack2', 'attack3', 'defense1', 'defense2', 'defense3'], old: ['attack', 'defense'] };
+let looks = 'new', looksNote = '';
+/** Which model a fighter wears. */
+const lookOf = f => (f.side === 'atk' ? 'attack' : 'defense') + (looks === 'new' ? (f.i || 0) % 3 + 1 : '');
+const store = { get(k) { try { return localStorage.getItem('dust.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('dust.' + k, v); } catch (e) { /* a page without storage */ } } };
+const addScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = () => { e.remove(); ok(); }; e.onerror = () => { e.remove(); no(new Error(src)); }; document.head.append(e); });
+/** Load one set of fighters; only the chosen set is ever downloaded. */
+async function loadFighters(set, tick = () => {}) {
+  const got = {};
+  for (const [k, id] of FIGHTERS[set].entries()) { tick(k / FIGHTERS[set].length); await addScript(`assets/${id}.glb.js`); const b = window.GLB[id]; delete window.GLB[id]; const g = await loadModel(b, 1024, 512);
+    // a fighter's own cloth gives back a little light, or a dark uniform in the shade turns into a black blot from above
+    g.scene.traverse(o => { if (o.isMesh && o.material.map) { o.material.emissiveMap = o.material.map; o.material.emissive.set(0xffffff); o.material.emissiveIntensity = tune.fighter_lift; } });
+    await upload(g.scene); got[id] = prepModel(g); }
+  const was = models; models = got; looks = set; for (const id in got) gripFrame(id); if (!CHEAP) makePortraits();
+  for (const id in was) { for (const t of texturesOf(was[id].scene).keys()) t.dispose(); was[id].scene.traverse(o => o.isMesh && o.geometry.dispose()); }
+}
+/** Change the fighters from the menu, without reloading the page. */
+async function swapFighters(set) {
+  if (set === looks || swapFighters.busy) return; swapFighters.busy = true; const say = t => { const e = $('#looksay'); if (e) e.textContent = t; }; say('Загружаю бойцов…');
+  try { clearUnits(); for (const g of ghosts) if (g) scene3.remove(g.m.wrap); ghosts.length = 0; await loadFighters(set, k => say(`Загружаю бойцов… ${Math.round(k * 100)}%`)); store.set('looks', set); looksNote = '';
+    const old = spotGeo; buildSpotFigure(); for (const g of slotGfx.children) { g.children[0].geometry = g.children[1].geometry = spotGeo; g.children[0].material = spotMats; } old.dispose(); }
+  catch (e) { console.warn('fighters', e); looksNote = 'Не получилось загрузить, оставил прежний выбор.'; }
+  newMatch('bot', state.side); swapFighters.busy = false; if (scene === 'title') setScene('title');
+}
 function makeModel(side) {
   const g = models[side], o = cloneSkinned(g.scene);
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
@@ -1062,7 +1113,7 @@ const spotDepth = new THREE.MeshBasicMaterial({ colorWrite: false }); // drawn f
 /** The real defender with his rifle, posed once and shared by all the hiding places: same model and textures, grey and see-through.
  *  Vertices closer than 1.5 cm (3 cm on a phone, and close on the texture) are merged, so eighteen of them stay light. */
 function buildSpotFigure() {
-  const m = makeModel('defense'); holdGun(m, 'rifle_a'); play(m, 'idle', 0); m.mixer.update(0.3); m.wrap.updateMatrixWorld(true);
+  const m = makeModel(lookOf({ side: 'def' })); holdGun(m, 'rifle_a'); play(m, 'idle', 0); m.mixer.update(0.3); m.wrap.updateMatrixWorld(true);
   const pos = [], uv = [], cell = [], idx = [], v = new THREE.Vector3(), C = TOUCH ? 0.03 : 0.015; spotGeo = new THREE.BufferGeometry(); spotMats = [];
   m.wrap.traverseVisible(o => { if (!o.isMesh) return; if (o.isSkinnedMesh) o.skeleton.update();
     const g = o.geometry, n = g.attributes.position.count, t = g.attributes.uv, id = new Int32Array(n), at = new Map(), start = idx.length;
@@ -1468,7 +1519,7 @@ function setupSpawn() { // needs plantCells (buildZones) first
 const plantPts = [];
 const startPts = side => side === 'atk' ? spawnPts : plantPts;
 function makeUnitView(u) {
-  const m = makeModel(u.side === 'atk' ? 'attack' : 'defense');
+  const m = makeModel(lookOf(u));
   u.view = m; scene3.add(m.wrap); m.gunOf = () => u.unarmed ? null : u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
   const ring = ringMesh(0.55, u.color, 0.14, 0.95); ring.position.y = 0.05; m.wrap.add(ring); m.ring = ring;
   const lab = document.createElement('canvas'); lab.width = 256; lab.height = 72;
@@ -1489,7 +1540,7 @@ function drawLabel(u) {
   if (u.alive) { x.fillStyle = '#1a130c'; x.fillRect(38, 46, 180, 14); x.fillStyle = u.hp > 50 ? '#6cc46a' : u.hp > 20 ? '#e3b13c' : '#e5534b'; x.fillRect(40, 48, 176 * u.hp / 100, 10); }
   L.tex.needsUpdate = true;
 }
-function clearUnits() { for (const u of units) scene3.remove(u.view.wrap); units = []; }
+function clearUnits() { for (const u of units) { scene3.remove(u.view.wrap); u.view.wrap.traverse(o => o.isSkinnedMesh && o.skeleton.dispose()); } units = []; }
 function planUnits() {
   clearUnits();
   state.fighters.forEach((f, i) => {
@@ -1531,7 +1582,7 @@ function drawPastContacts() {
   const p = match && me(); if (!p || !match.showGhosts) return;
   const col = foeOf(p).side === 'atk' ? '#4c8fe0' : '#ff6a1a';
   (p.ghosts[1] || []).forEach(c => { const r = ringMesh(1.4, col, 0.25, 0.35); r.position.set(c.x, c.y + 0.07, c.z); planGfx.add(r); });
-  (p.ghosts[0] || []).forEach((c, k) => { const g = ghostFor(20 + k, c.side); poseGhost(g, true); g.mat.opacity = 0.6; g.m.wrap.visible = true; g.m.wrap.position.set(c.x, c.y, c.z); g.m.wrap.rotation.y = c.face;
+  (p.ghosts[0] || []).forEach((c, k) => { const g = ghostFor(20 + k, lookOf(c)); poseGhost(g, true); g.mat.opacity = 0.6; g.m.wrap.visible = true; g.m.wrap.position.set(c.x, c.y, c.z); g.m.wrap.rotation.y = c.face;
     const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthTest: false })); d.rotation.x = -Math.PI / 2; d.position.set(c.x, c.y + 0.1, c.z); d.renderOrder = 6; planGfx.add(d); });
 }
 
@@ -2473,7 +2524,7 @@ const ghostShown = k => k.e.alive && !k.e.seen && state.t - k.t < tune.ghost_tim
 function drawLastSeen() {
   const known = state.phase === 'live' && !match.spectate && state.intel ? [...state.intel[state.side].values()].filter(ghostShown) : [];
   ghosts.forEach(g => g.m.wrap.visible = false);
-  known.forEach((k, i) => { const g = ghostFor(i, k.e.side); poseGhost(g, k.crouch); g.mat.opacity = 0.2 + 0.6 * (1 - (state.t - k.t) / tune.ghost_time); g.m.wrap.visible = true; g.m.wrap.position.set(k.x, k.y, k.z); g.m.wrap.rotation.y = k.face; });
+  known.forEach((k, i) => { const g = ghostFor(i, lookOf(k.e)); poseGhost(g, k.crouch); g.mat.opacity = 0.2 + 0.6 * (1 - (state.t - k.t) / tune.ghost_time); g.m.wrap.visible = true; g.m.wrap.position.set(k.x, k.y, k.z); g.m.wrap.rotation.y = k.face; });
 }
 function drawQMarks() {
   drawLastSeen();
@@ -2534,19 +2585,20 @@ const nadeImg = t => NADE_ICON[t];
 const wIcon = w => (window.GUN_ICONS || {})[w.id] || ICON[w.cls === 'heavy' ? (w.pellets ? 'shotgun' : 'mg') : w.cls] || ICON.rifle;
 const armorIcon = () => ICON.armor; // vest and helmet; dimmed by .off when he has none
 let portraits = {};
-/** A head-and-shoulders picture of each side's 3D fighter, drawn once on a small canvas of its own. */
+/** A head-and-shoulders picture of each look, drawn once on a small canvas of its own. */
 function makePortraits() {
-  for (const side of ['attack', 'defense']) {
+  portraits = {}; const c = document.createElement('canvas'); c.width = c.height = 160; let r; // one drawing context for all: a phone allows few
+  try { r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }); } catch (e) { return; }
+  for (const side of Object.keys(models)) {
     try {
-      const c = document.createElement('canvas'); c.width = c.height = 160;
-      const r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
       r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping;
       const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xfff1d8, 0x6b4a2a, 2)); const l = new THREE.DirectionalLight(0xffffff, 2.4); l.position.set(1, 3, 3); sc.add(l);
       const m = makeModel(side); sc.add(m.wrap); play(m, 'idle', 0); m.mixer.update(0.6); m.wrap.updateMatrixWorld(true);
       const cm = new THREE.PerspectiveCamera(30, 1, 0.05, 20); cm.position.set(0.35, 1.58, 1.25); cm.lookAt(0.02, 1.48, 0);
-      r.render(sc, cm); portraits[side] = c.toDataURL('image/png'); r.dispose(); r.forceContextLoss();
+      r.render(sc, cm); portraits[side] = c.toDataURL('image/png');
     } catch (e) { portraits[side] = ''; }
   }
+  r.dispose(); r.forceContextLoss();
 }
 // ---- The interface wears the map's own textures (the person's rule, 2026-12-22: the bottom panel is part of the map, Dota-like) ----
 /** Copy the map's sandstone and crate textures into CSS variables, so panels are built of the same stone and planks. */
@@ -2577,7 +2629,7 @@ function ribs() {
 }
 /** Dress the map in the textures of assets/skin.js. Shapes, cover and sight stay as they were; the interface keeps its own stone and wood (worldSkin has read them by now). */
 async function mapLook(root) {
-  for (const [k, src] of Object.entries({ ...window.SKIN, base: window.FLOOR.base, site: window.FLOOR.site })) { const im = new Image(); im.src = src; await im.decode(); const t = LOOK.tex[k] = new THREE.Texture(im), data = k === 'shade' || k === 'noise', edge = k === 'shade' || k === 'base' || k === 'site';
+  for (const [k, src] of Object.entries({ ...window.SKIN, base: window.FLOOR.base, site: window.FLOOR.site })) { const im = new Image(); im.src = src; await im.decode(); const t = LOOK.tex[k] = new THREE.Texture(im); if (TOUCH) await shrink(t, k === 'base' ? 3400 : 1024); const data = k === 'shade' || k === 'noise', edge = k === 'shade' || k === 'base' || k === 'site';
     t.flipY = false; t.anisotropy = 8; if (!data) t.colorSpace = THREE.SRGBColorSpace; if (!edge) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; }
   const box4 = new THREE.Vector4(...window.FLOOR.box); delete window.SKIN; delete window.FLOOR; FOG.u.noiseTex.value = LOOK.tex.noise;
   const T = LOOK.tex, std = (look, o, paint) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, side: THREE.DoubleSide, ...o }); m.userData.look = look; m.userData.paint = paint; return m; };
@@ -2669,7 +2721,7 @@ function propMat(mt, tone, id) {
 /** Fit the models of assets/props.glb.js into the shapes' own boxes, so nothing sticks out of what gives cover; then hang the rest on the walls and build the town behind them. */
 async function putProps(root) {
   const G = window.PROPS || {}, kit = {}; let n = 0; root.updateMatrixWorld(true);
-  for (const id of Object.keys(G)) { try { const o = (await loader.parseAsync(b64buf(G[id]), '')).scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); kit[id] = { o, b, s: b.getSize(new THREE.Vector3()), c: b.getCenter(new THREE.Vector3()), mats: {} }; } catch (e) { console.warn('prop', id, e); } }
+  for (const id of Object.keys(G)) { try { const o = (await loadModel(G[id], 512, 256)).scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); kit[id] = { o, b, s: b.getSize(new THREE.Vector3()), c: b.getCenter(new THREE.Vector3()), mats: {} }; } catch (e) { console.warn('prop', id, e); } }
   const copy = (id, tone) => { const k = kit[id], m = k.o.clone(); m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const key = (tone || 0) + o.material.name; if (!k.mats[key]) propMat(k.mats[key] = o.material.clone(), tone, id); o.material = k.mats[key]; }); return m; };
   const walls = []; root.traverse(m => { if (m.isMesh && m.material.userData && m.material.userData.look === 'wall') walls.push(m); });
   for (const [id, names, tone, one] of PROP_FOR) {
@@ -2747,7 +2799,7 @@ function centreGun(o) {
 }
 /** Load the weapon models. One that fails to load leaves its drawn icon and the old gun in the hands. */
 async function loadGuns(tick) {
-  const get = async key => { const o = (await loader.parseAsync(b64buf(window.GLB[key]), '')).scene; delete window.GLB[key]; return o; };
+  const get = async key => { const o = (await loadModel(window.GLB[key], 512, 256)).scene; delete window.GLB[key]; return o; };
   for (const w of ARMORY.weapons) {
     if (!window.GLB['gun_' + w.id]) continue; tick();
     try { const o = await get('gun_' + w.id); let mat = null; o.traverse(m => { if (m.isMesh) mat = m.material; }); gunModels[w.id] = centreGun(o);
@@ -2758,7 +2810,7 @@ async function loadGuns(tick) {
 const nadeModels = {}, NADE_SCALE = 0.7;
 async function loadNades() {
   try {
-    const o = (await loader.parseAsync(b64buf(window.GLB.nades), '')).scene; delete window.GLB.nades;
+    const o = (await loadModel(window.GLB.nades, 512, 256)).scene; delete window.GLB.nades;
     for (const t of NADES) {
       const part = o.getObjectByName('nade_' + t); if (!part) continue;
       part.traverse(m => { if (m.isMesh) m.castShadow = true; }); part.position.multiplyScalar(NADE_SCALE); part.scale.multiplyScalar(NADE_SCALE);
@@ -2770,7 +2822,7 @@ const _v = Array.from({ length: 8 }, () => new THREE.Vector3()), _q = Array.from
 /** Where the fighter's hand holds a gun: a frame at the grip (x along the barrel, y up) in the right hand's space, read from the aimed idle pose. */
 function gripFrame(side) {
   const m = makeModel(side), hand = m.wrap.getObjectByName('RightHand'); play(m, 'idle', 0); m.mixer.update(0); m.wrap.updateMatrixWorld(true);
-  const p = hand.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.04, 0.1));
+  const p = hand.getWorldPosition(new THREE.Vector3()).add(looks === 'new' ? new THREE.Vector3(0.035, 0.02, 0.085) : new THREE.Vector3(0, 0.04, 0.1)); // the middle of the fist
   const f = new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, 0)).setPosition(p);
   models[side].grip = hand.matrixWorld.clone().invert().multiply(f);
 }
@@ -2780,7 +2832,7 @@ function holdGun(v, id) {
   if (v.gun) { v.gun.removeFromParent(); v.gun = null; }
   const ok = gunHeld[id] && h && models[side].grip; v.wrap.traverse(n => { if (n.name === 'SMG') n.visible = !ok && !!id; }); if (!ok) { v.fore = null; return; }
   const g = new THREE.Group(), k = h.len / gunHeld[id].userData.size.x, c = gunHeld[id].clone(); c.position.set(-h.grip[0], -h.grip[1], 0); g.add(c); g.applyMatrix4(models[side].grip.clone().multiply(new THREE.Matrix4().makeScale(k, k, k)));
-  if (h.fore) { v.fore = new THREE.Object3D(); v.fore.position.set(h.fore[0] - h.grip[0], h.fore[1] - h.grip[1], 0); g.add(v.fore); } else v.fore = null;
+  if (h.fore) { v.fore = new THREE.Object3D(); v.fore.position.set(h.fore[0] - h.grip[0], h.fore[1] - h.grip[1], 0); if (looks === 'new') v.fore.position.add(new THREE.Vector3(-0.08 / k, -0.03 / k, -0.025 / k)); /* the wrist: the palm lies on the forend */ g.add(v.fore); } else v.fore = null;
   v.bones.hand.add(g); v.gun = g;
 }
 /** Bend the left arm so its hand reaches the forend of a long gun (two-bone IK, after the clip has posed the body). */
@@ -2833,7 +2885,7 @@ function gunStage(dt) {
   const w = st.clientWidth || 300, h = st.clientHeight || 120; const R = gunRenderer(w, h); if (R.c.parentNode !== st) st.appendChild(R.c);
   R.t += dt; showGun(R, gunShow, 0.5 + Math.sin(R.t * 0.6) * 0.9, 0.16);
 }
-const portrait = f => portraits[f.side === 'atk' ? 'attack' : 'defense'] || '';
+const portrait = f => portraits[lookOf(f)] || '';
 
 /** A fighter's grenades in the fight, a cell for each kind: press one and then the map, or drag it onto the map. A thrown one stays as an empty cell. */
 const aimed = (k, i, t) => !!aim && aim.k === k && aim.i === i && aim.t === t;
@@ -3027,7 +3079,7 @@ glowMat.onBeforeCompile = sh => { sh.uniforms.glowW = { value: 0 }; glowMat.user
 /** A back-face shell around a fighter's skinned meshes, bound to the same skeleton, so it moves with the body. */
 function addGlow(u) {
   if (u.view.glow) return u.view.glow;
-  const k = models[u.side === 'atk' ? 'attack' : 'defense'].k, list = [];
+  const k = models[lookOf(u)].k, list = [];
   u.view.body.traverse(n => { if (!n.isSkinnedMesh || !n.visible) return; const g = new THREE.SkinnedMesh(n.geometry, glowMat); g.bind(n.skeleton, n.bindMatrix); g.position.copy(n.position); g.quaternion.copy(n.quaternion); g.scale.copy(n.scale); g.frustumCulled = false; g.renderOrder = 4; list.push([n.parent, g]); });
   for (const [p, g] of list) p.add(g);
   glowMat.userData.w = 0.035 / k; u.view.glow = list.map(l => l[1]); return u.view.glow;
@@ -3085,11 +3137,11 @@ function drawRadar() {
 const ghostMat = new THREE.MeshLambertMaterial({ color: 0xff4a30, emissive: 0x8a1a0c, transparent: true, opacity: 0.6, depthWrite: false, depthTest: false }); // shows through walls: from a low camera a wall would hide it
 const ghosts = [];
 /** A see-through red figure where an enemy was last seen; each has its own material, since they fade apart. */
-function ghostFor(k, side) {
-  if (!ghosts[k] || ghosts[k].side !== side) {
+function ghostFor(k, look) {
+  if (!ghosts[k] || ghosts[k].look !== look) {
     if (ghosts[k]) scene3.remove(ghosts[k].m.wrap);
-    const m = makeModel(side === 'atk' ? 'attack' : 'defense'); const mat = ghostMat.clone(); m.wrap.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; } });
-    scene3.add(m.wrap); ghosts[k] = { m, side, mat, low: null }; poseGhost(ghosts[k], true);
+    const m = makeModel(look), mat = ghostMat.clone(); m.wrap.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = false; } });
+    scene3.add(m.wrap); ghosts[k] = { m, look, mat, low: null }; poseGhost(ghosts[k], true);
   }
   return ghosts[k];
 }
@@ -3203,6 +3255,8 @@ function onClick(e) {
   if (!b) { if (planStep === 'buff') return; const c = e.target.closest('#dock [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; if (planStep === 'buy') wpick = sel; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
+  if (d.looks) { swapFighters(d.looks); return; }
+  if (swapFighters.busy) return;
   if (d.newmatch) { const [mode, side] = d.newmatch.split(':'); $('#overlay').hidden = true; $('#overlay').className = ''; newMatch(mode, side, rollSeed()); goPlan(); return; }
   if ('open' in d) return openPlan();
   if ('next' in d) return nextRound();
@@ -3480,10 +3534,11 @@ const scenes = {
         <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Раш, Контроль, Поддержка, Люркер, у защиты Штурм, Контроль, Поддержка) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
+        <h3>Вид бойцов</h3><div class="row"><button data-looks="new" aria-pressed="${looks === 'new'}">${looks === 'new' ? '✓ ' : ''}Новые, по три на сторону</button><button data-looks="old" aria-pressed="${looks === 'old'}">${looks === 'old' ? '✓ ' : ''}Прежние, легче</button></div><p class="tag" id="looksay">${esc(looksNote)}</p>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
       $('#overlay').className = ''; $('#overlay').hidden = false;
     },
-    update() { if (pressed('Enter')) { $('#overlay').hidden = true; newMatch('bot', 'atk', rollSeed()); goPlan(); } },
+    update() { if (pressed('Enter') && !swapFighters.busy) { $('#overlay').hidden = true; newMatch('bot', 'atk', rollSeed()); goPlan(); } },
     draw() {},
   },
   curtain: { update() { if (pressed('Enter')) openPlan(); }, draw() {} },
@@ -3522,7 +3577,7 @@ const scenes = {
       if (aim && !aimUnit()) aim = null; if (aim || aimGfx.children.length) drawAim(aim || (gear && gear.moved) ? aimAt : null); // he runs, the circle runs with him
       uiTimer -= dt; if (uiTimer <= 0 && !ptrDown) { uiTimer = 0.2; buildUI(); } // never under a finger: a button must live from press to release
       const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = tune.plant_at - state.t;
-      tm.innerHTML = paused() ? `<small>пауза</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>закладывают' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`; tm.className = paused() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
+      tm.innerHTML = paused() ? `<small>пауза</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>ставят' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`; tm.className = paused() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
     },
     draw() {},
   },
@@ -3596,23 +3651,25 @@ window.game = {
 
 // ---- Boot ----
 async function boot() {
-  const bar = $('#bar i'), parts = [['map', 'карта'], ['attack', 'атака'], ['defense', 'защита']], g = {};
-  for (let k = 0; k < parts.length; k++) {
-    const [id, name] = parts[k]; $('#lt').textContent = `Загружаю: ${name}…`; bar.style.width = (k / parts.length * 100) + '%';
-    g[id] = await loader.parseAsync(b64buf(window.GLB[id]), ''); delete window.GLB[id];
-  }
-  await loadGuns(() => { $('#lt').textContent = 'Загружаю: оружие…'; }); await loadNades();
+  const bar = $('#bar i'), step = (t, k) => { $('#lt').textContent = `Загружаю: ${t}…`; bar.style.width = k * 100 + '%'; }, g = {};
+  step('карта', 0); g.map = await loadModel(window.GLB.map); delete window.GLB.map;
+  let set = params.get('fighters') || store.get('looks'); if (!FIGHTERS[set]) set = 'new';
+  // a phone that ran out of memory reopens the page by itself: after two loads that never finished the lighter fighters come out
+  const tries = +store.get('tries') || 0; if (TOUCH) store.set('tries', tries + 1); if (TOUCH && tries >= 2 && set === 'new' && !params.get('fighters')) { set = 'old'; looksNote = 'Игра два раза не догрузилась, поэтому включены прежние бойцы: они легче.'; }
+  const tick = k => step('бойцы', 0.1 + 0.6 * k);
+  try { await loadFighters(set, tick); } catch (e) { console.warn('fighters', e); if (set === 'old') throw e; looksNote = 'Новые бойцы не загрузились, включены прежние.'; await loadFighters('old', tick); }
+  await loadGuns(() => { step('оружие', 0.8); }); await loadNades();
   bar.style.width = '100%';
   mapRoot = g.map.scene; scene3.add(mapRoot);
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); addProps(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
-  models.attack = prepModel(g.attack); models.defense = prepModel(g.defense); gripFrame('attack'); gripFrame('defense'); if (!CHEAP) makePortraits(); worldSkin(mapRoot); await mapLook(mapRoot);
+  worldSkin(mapRoot); await mapLook(mapRoot);
   slots = MAPDATA.spots.map(({ id, label, x, y, z }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
-  $('#load').remove();
+  $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
   for (const b of BUFFS) new Image().src = cardArt(b.id); // ready before the first cards turn over
   const want = params.get('scene') || 'title';
   if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else setScene(scenes[want] ? want : 'title');

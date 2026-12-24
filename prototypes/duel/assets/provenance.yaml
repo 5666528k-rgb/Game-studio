@@ -34,6 +34,42 @@
   model: meshy
   date: 2026-12-15
   ships: true
+- path: assets/attack1.glb.js
+  origin: ai
+  tool: "sketch by gpt-image-2.5-sunburst (ElevenLabs), Meshy image-to-3d (ultra, 4k), remesh 30k, rig; clips of the first fighters moved over, hands closed, 1024 webp: art/units/realistic/tools/pack.sh in the project files; quantized by tools/slim.mjs"
+  model: meshy
+  date: 2026-12-23
+  ships: true
+- path: assets/attack2.glb.js
+  origin: ai
+  tool: "sketch by gpt-image-2.5-sunburst (ElevenLabs), Meshy image-to-3d (ultra, 4k), remesh 30k, rig; clips of the first fighters moved over, hands closed, 1024 webp: art/units/realistic/tools/pack.sh in the project files; quantized by tools/slim.mjs"
+  model: meshy
+  date: 2026-12-23
+  ships: true
+- path: assets/attack3.glb.js
+  origin: ai
+  tool: "sketch by gpt-image-2.5-sunburst (ElevenLabs), Meshy image-to-3d (ultra, 4k), remesh 30k, rig; clips of the first fighters moved over, hands closed, 1024 webp: art/units/realistic/tools/pack.sh in the project files; quantized by tools/slim.mjs"
+  model: meshy
+  date: 2026-12-23
+  ships: true
+- path: assets/defense1.glb.js
+  origin: ai
+  tool: "sketch by gpt-image-2.5-sunburst (ElevenLabs), Meshy image-to-3d (ultra, 4k), remesh 30k, rig; clips of the first fighters moved over, hands closed, 1024 webp: art/units/realistic/tools/pack.sh in the project files; quantized by tools/slim.mjs"
+  model: meshy
+  date: 2026-12-23
+  ships: true
+- path: assets/defense2.glb.js
+  origin: ai
+  tool: "sketch by gpt-image-2.5-sunburst (ElevenLabs), Meshy image-to-3d (ultra, 4k), remesh 30k, rig; clips of the first fighters moved over, hands closed, 1024 webp: art/units/realistic/tools/pack.sh in the project files; quantized by tools/slim.mjs"
+  model: meshy
+  date: 2026-12-23
+  ships: true
+- path: assets/defense3.glb.js
+  origin: ai
+  tool: "sketch by gpt-image-2.5-sunburst (ElevenLabs), Meshy image-to-3d (ultra, 4k), remesh 30k, rig; clips of the first fighters moved over, hands closed, 1024 webp: art/units/realistic/tools/pack.sh in the project files; quantized by tools/slim.mjs"
+  model: meshy
+  date: 2026-12-23
+  ships: true
 - path: assets/nav.js
   origin: code
   tool: "tools/build_nav.py from tools/mask.png, the map file and tools/slots.json"
