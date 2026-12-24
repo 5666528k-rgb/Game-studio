@@ -13,6 +13,8 @@ const { chromium } = require('playwright'), path = require('path');
   const url = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?render=' + (process.env.SHOTS ? 'full' : 'cheap') + '&manual=1' + (patch ? '' : '&net=' + encodeURIComponent(via));
   const [A, B] = await Promise.all([0, 1].map(async i => { const p = await ctx.newPage(); p.on('pageerror', e => logs.push('page ' + i + ': ' + e.message)); await p.goto(url); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 60000, polling: 100 }); return p; }));
   const both = (f, a) => Promise.all([A, B].map((p, i) => p.evaluate(f, a === undefined ? i : a)));
+  // two unequal squads, one with a made card: both pages must fight with the same ten players
+  await A.evaluate(() => { CARDS.put(club, 1, CARDS.add(club, { name: 'Дон Фернандо', aim: 78, react: 78, head: 74 }, 'stats')); }); await B.evaluate(() => { club.coins = 9999; CARDS.buy(club, 'comet'); CARDS.put(club, 3, 'comet'); });
   await A.click('[data-net=new]'); await A.waitForFunction(() => /Комната/.test(document.querySelector('#obox').textContent), null, { polling: 50, timeout: 15000 }); const code = (await A.textContent('#obox h1')).replace('Комната ', '');
   await B.click('[data-net=join]'); await B.fill('#ncode', code); await B.click('[data-net=go]'); await Promise.all([A, B].map(p => p.waitForFunction(() => game.scene === 'plan', null, { polling: 50 })));
   console.log('room', code, 'both plan');

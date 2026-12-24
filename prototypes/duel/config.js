@@ -174,6 +174,14 @@ window.CONFIG = {
   buff_fear_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s added to every enemy's reaction by "Мандраж: реакция"
   buff_aim_floor: { value: 0.5, min: 0, max: 1, step: 0.05 },    // a shot never drops below this share of its own hit chance, however many "Мандраж" are on
   buff_kit_mult: { value: 0.5, min: 0.1, max: 1, step: 0.05 },   // x defuse time with "Сапёрный набор"
+  // ---- Player cards (the person's idea, 2026-12-24; rules and cards in players.js): 60 on the card changes nothing, every point away from it does ----
+  card_aim: { value: 0.006, min: 0, max: 0.02, step: 0.001 },    // of the hit chance per point of "Точность": 90 hits 18% more often than 60
+  card_react: { value: 0.002, min: 0, max: 0.004, step: 0.0005 },// s off the reaction per point of "Реакция": ten points are one "Тренер: реакция"
+  card_head: { value: 0.003, min: 0, max: 0.01, step: 0.001 },   // added to the share of hits on the head per point of "Хедшоты"
+  card_bot_follow: { value: 0.5, min: 0, max: 1, step: 0.1 },    // how far the bot's squad goes after the player's rating, away from 60 (1 = always as strong)
+  card_start_coins: { value: 600, min: 0, max: 10000, step: 50 },// coins a new captain has (only earned in the game, never sold)
+  card_win: { value: 300, min: 0, max: 5000, step: 10 },         // coins for a match won
+  card_loss: { value: 120, min: 0, max: 5000, step: 10 },        // and lost
   buff_cash: { value: 3000, min: 0, max: 20000, step: 250 },     // $ into the bank at once
   fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
 };
