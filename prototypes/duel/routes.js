@@ -194,9 +194,22 @@ function keyPoints(path, f, t) {
 }
 /** Every grenade a squad holds, with its place and time: [{i, t, target, s, from, at, pop, hand}]. at: seconds from the start to the throw, pop: to the blast. hand: put there by the player.
     What he has not placed himself is placed for him, each of one kind in a place of its own. It also writes the places into the fighters. */
+/** Metres along the path at the place the player chose for the throw; null when that place is not on this path any more or the target is out of reach from it. */
+function pinSpot(path, t, at, pin) {
+  if (!pin) return null; const n = nearOn(path, pin); if (n.off > 3) return null; const q = pointAt(path, n.s);
+  return Math.hypot(q.x - at.x, q.z - at.z) <= nadeRange(t) * 0.98 ? Math.max(1, n.s) : null;
+}
+/** A grenade pulled along the line to s metres: it keeps its place of landing while that is ahead and in reach, else it lands further along the line. */
+function slideNade(path, t, target, s) {
+  const L = pathLen(path), safe = t === 'he' || t === 'molotov' ? nadeSize(t) + tune.nade_safe + 0.5 : 4; s = Math.max(1, Math.min(L - safe, s)); if (!(s >= 1)) return null;
+  const q = pointAt(path, s), far = Math.hypot(q.x - target.x, q.z - target.z); let to = target;
+  if (far > nadeRange(t) * 0.98 || far < safe || nearOn(path, target).s < s) { const reach = nadeRange(t) * 0.98; to = null;
+    for (let k = Math.min(L, s + NADE_LEAD(t)); k > s && !to; k -= 0.5) { const c = pointAt(path, k), d = Math.hypot(c.x - q.x, c.z - q.z); if (d <= reach && d >= safe) to = { x: c.x, y: c.y, z: c.z }; } }
+  return to && { target: to, from: { x: q.x, y: q.y, z: q.z } };
+}
 function planNades(p, ban = new Set()) {
   const out = [], used = new Set(), past = pastOf(p), add = (f, t, n) => { f.utilTarget[t] = n.target; out.push({ i: f.i, t, hand: !!f.nadeSet[t], ...n }); };
-  for (const f of p.squad) { f.nadeSet = f.nadeSet || {}; for (const t of NADES) if (!f.util[t]) { f.utilTarget[t] = null; f.nadeSet[t] = false; } }
+  for (const f of p.squad) { f.nadeSet = f.nadeSet || {}; f.nadeFrom = f.nadeFrom || {}; for (const t of NADES) { if (!f.util[t]) { f.utilTarget[t] = null; f.nadeSet[t] = false; } if (!f.nadeSet[t]) f.nadeFrom[t] = null; } }
   if (p.side === 'def') {
     for (const f of p.squad) { const me0 = slots.find(s => s.name === f.slot); if (!me0) continue;
       for (const t of NADES) { if (!f.util[t]) continue; const far = q => Math.hypot(q.x - me0.x, q.z - me0.z), ok = q => q && far(q) <= nadeRange(t);
@@ -207,7 +220,7 @@ function planNades(p, ban = new Set()) {
     return out;
   }
   const lines = p.squad.map(f => f.zone ? planLine(p, planLead(p, f, f.zone)) : null);
-  for (const f of p.squad) for (const t of NADES) if (f.util[t] && f.nadeSet[t] && lines[f.i]) { const s = f.utilTarget[t] ? throwSpot(lines[f.i], t, f.utilTarget[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t], -99) : null; if (s === null) f.nadeSet[t] = false; else add(f, t, { target: f.utilTarget[t], s }); }
+  for (const f of p.squad) for (const t of NADES) if (f.util[t] && f.nadeSet[t] && lines[f.i]) { const s = f.utilTarget[t] ? pinSpot(lines[f.i], t, f.utilTarget[t], f.nadeFrom[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t], -99) : null; if (s === null) f.nadeSet[t] = false; else add(f, t, { target: f.utilTarget[t], s }); }
   for (const f of p.squad) { const path = lines[f.i]; if (!path) continue;
     for (const t of NADES) { if (!f.util[t] || f.nadeSet[t]) continue; let target = null, s = null, spot = null;
       if (t === 'he' || t === 'molotov') { // into a hiding place by the line: first where the enemy sat lately, then from the plant back
@@ -217,7 +230,7 @@ function planNades(p, ban = new Set()) {
       if (target) add(f, t, { target, s, spot }); else f.utilTarget[t] = null; } }
   const stops = {}; for (const n of out) (stops[n.i] = stops[n.i] || []).push(n);
   const run = rehearse(p, stops);
-  for (const n of out) { const q = pointAt(lines[n.i], n.s); n.from = { x: q.x, y: q.y, z: q.z }; n.at = timeAt(run[n.i], n.s); n.pop = n.at + popDelay(n.t, Math.hypot(q.x - n.target.x, q.z - n.target.z)); }
+  for (const n of out) { const q = pointAt(lines[n.i], n.s); n.path = lines[n.i]; n.from = { x: q.x, y: q.y, z: q.z }; n.at = timeAt(run[n.i], n.s); n.pop = n.at + popDelay(n.t, Math.hypot(q.x - n.target.x, q.z - n.target.z)); }
   // a mate would stand in it by then: another place for this one
   const metresAt = (r, at) => { const k = r.at.findIndex(q => q > at); return k < 0 ? r.len : k / 4; };
   const hit = out.filter(n => n.spot && run.some((r, i) => { if (!r) return false; const q = pointAt(lines[i], metresAt(r, n.at)); return Math.abs(q.y - n.target.y) < 2.5 && Math.hypot(q.x - n.target.x, q.z - n.target.z) < nadeSize(n.t) + tune.nade_safe + 0.3; }));
@@ -240,13 +253,13 @@ function arrival(at) {
 function liveNade(u, n) {
   if (!n.target || n.thrown || !u.alive) return null; const d0 = Math.hypot(u.x - n.target.x, u.z - n.target.z);
   if (u.side === 'def') { if (d0 > nadeRange(n.type)) return null; const at = Math.max(state.t + 0.3, arrival(n.target) - popDelay(n.type, d0)); return { from: { x: u.x, y: u.y, z: u.z }, at, pop: at + popDelay(n.type, d0) }; }
-  const m = u.lead || u; if (!m.path || m.pi >= m.path.length) return null; const path = wayOn(m), s = throwSpot(path, n.type, n.target) ?? (n.hand ? throwSpot(path, n.type, n.target, -99) : null); if (s === null) return null;
-  const q = pointAt(path, s), at = state.t + s / Math.max(0.5, moveSpeed(m)); return { s, from: { x: q.x, y: q.y, z: q.z }, at, pop: at + popDelay(n.type, Math.hypot(q.x - n.target.x, q.z - n.target.z)) }; // the second is a guess: livePlan works it out
+  const m = u.lead || u; if (!m.path || m.pi >= m.path.length) return null; const path = wayOn(m), s = (n.hand ? pinSpot(path, n.type, n.target, n.pin) : null) ?? throwSpot(path, n.type, n.target) ?? (n.hand ? throwSpot(path, n.type, n.target, -99) : null); if (s === null) return null;
+  const q = pointAt(path, s), at = state.t + s / Math.max(0.5, moveSpeed(m)); return { s, path, from: { x: q.x, y: q.y, z: q.z }, at, pop: at + popDelay(n.type, Math.hypot(q.x - n.target.x, q.z - n.target.z)) }; // the second is a guess: livePlan works it out
 }
 /** All grenades still in hand of one player in the middle of the fight, with the second each goes off: the rest of the way is walked through as before the round. moved: {i, t, target}, a grenade being dragged. */
 function livePlan(k, moved = null) {
   const out = [], mine = units.filter(u => u.owner === k && u.alive), stops = {};
-  for (const u of mine) for (const n of u.nades) { if (n.thrown || !n.target) continue; const w = moved && moved.i === u.i && moved.t === n.type ? { ...n, target: moved.target, hand: true } : n, q = liveNade(u, w); if (q) { const o = { i: u.i, t: n.type, target: w.target, hand: w.hand, ...q }; out.push(o); (stops[u.i] = stops[u.i] || []).push(o); } }
+  for (const u of mine) for (const n of u.nades) { if (n.thrown || !n.target) continue; const w = moved && moved.i === u.i && moved.t === n.type ? { ...n, target: moved.target, pin: moved.pin, hand: true } : n, q = liveNade(u, w); if (q) { const o = { i: u.i, t: n.type, target: w.target, hand: w.hand, ...q }; out.push(o); (stops[u.i] = stops[u.i] || []).push(o); } }
   if (!mine.length || mine[0].side === 'def') return out;
   const run = match.players[k].squad.map(f => { const u = mine.find(u => u.i === f.i), m = u && (u.lead || u); if (!m || !m.path || m.pi >= m.path.length) return null; const path = wayOn(m);
     return { f, L: { looks: u.looks, check: u.check, peek: u.peek, move: u.move }, path, len: pathLen(path), sights: sightsOn(path), near: closeOn(path, u.check ? 9 : 15), runLeft: path.runLen, s: 0, stop: 0, at: [state.t], lead: m === u ? null : m.i, base: tune.knife_speed * weaponOf(u).speed / 250, gap: 0, todo: (stops[f.i] || []).slice().sort((a, b) => a.s - b.s) }; });
@@ -268,90 +281,111 @@ function dueNade(u) {
 
 // ---- Drawing ----
 const lineMats = [];
-/** A flat band along a path. wide: metres across; slow: metres from which he walks (drawn as dashes). Arrows run along it the way he goes. */
-function bandMesh(path, color, { wide = 0.5, off = 0, slow = 1e9, op = 1, order = 6 } = {}) {
+const GLOW = 2.6; // the light round a line reaches this many times its half width
+/** A glowing line along a path. wide: metres across; slow: metres from which he walks (drawn as dashes); glow: 0 = a bare thin line. Light runs along it the way he goes. */
+function bandMesh(path, color, { wide = 0.5, off = 0, slow = 1e9, op = 1, order = 6, glow = 1 } = {}) {
   const pts = [path[0]]; // corners rounded a little: easier on the eye
   for (let i = 1; i < path.length - 1; i++) { const a = path[i - 1], b = path[i], c = path[i + 1], d1 = Math.hypot(b.x - a.x, b.z - a.z), d2 = Math.hypot(c.x - b.x, c.z - b.z), k1 = Math.min(1, d1 / 2) / (d1 || 1), k2 = Math.min(1, d2 / 2) / (d2 || 1);
     for (const q of [0, 0.5, 1]) { const w = [(1 - q) * (1 - q), 2 * q * (1 - q), q * q], g = v => w[0] * (b[v] + (a[v] - b[v]) * k1) + w[1] * b[v] + w[2] * (b[v] + (c[v] - b[v]) * k2); pts.push({ x: g('x'), y: g('y'), z: g('z'), layer: b.layer }); } }
   pts.push(path[path.length - 1]);
   const pos = [], uv = [], side = [], idx = [], L = pathLen(pts), n = Math.max(2, Math.ceil(L / 0.5));
   for (let k = 0; k <= n; k++) { const s = L * k / n, p = pointAt(pts, s), a = pointAt(pts, Math.max(0, s - 0.3)), b = pointAt(pts, Math.min(L, s + 0.3)), d = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / d, nz = (b.x - a.x) / d;
-    for (const e of [-1, 1]) { pos.push(p.x, p.y + 0.18, p.z); side.push(nx * (off + e * wide / 2), nz * (off + e * wide / 2)); uv.push(s, e); }
+    for (const e of [-1, 1]) { pos.push(p.x, p.y + 0.18, p.z); side.push(nx * (off + e * wide / 2 * GLOW), nz * (off + e * wide / 2 * GLOW)); uv.push(s, e); }
     if (k) idx.push(k * 2 - 2, k * 2 - 1, k * 2, k * 2 - 1, k * 2 + 1, k * 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('side', new THREE.Float32BufferAttribute(side, 2)); g.setIndex(idx);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(color) }, op: { value: op }, t: { value: 0 }, slow: { value: slow }, wide: { value: wide }, grow: { value: 1 } },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(color) }, op: { value: op }, t: { value: 0 }, slow: { value: slow }, glow: { value: glow }, grow: { value: 1 } },
     vertexShader: 'attribute vec2 side; uniform float grow; varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(side.x, 0.0, side.y) * grow, 1.0); }',
-    fragmentShader: `uniform vec3 col; uniform float op, t, slow, wide, grow; varying vec2 v;
-      void main() { float e = abs(v.y), walk = step(slow, v.x), a = op; vec3 c = col;
-        if (walk > 0.5 && fract((v.x - t * 1.6) / (1.5 * grow)) > 0.62) discard;
-        float w = fract((v.x + e * wide * grow * 0.6 - t * 5.0) / (3.2 * grow)); if (walk < 0.5 && w < 0.17) c = mix(c, vec3(1.0), 0.85);
-        c = mix(c, vec3(0.03, 0.025, 0.02), smoothstep(0.62, 0.86, e)); gl_FragColor = vec4(c, a);
+    fragmentShader: `uniform vec3 col; uniform float op, t, slow, glow, grow; varying vec2 v;
+      void main() { float e = abs(v.y) * %GLOW%, core = 1.0 - smoothstep(0.8, 1.05, e), halo = max(0.0, 1.0 - e / %GLOW%); vec3 c = col;
+        if (v.x > slow && fract((v.x - t * 1.6) / (1.5 * grow)) > 0.62) discard;
+        float w = fract((v.x - t * 9.0) / (14.0 * grow)); c = mix(c, vec3(1.0), glow * core * (0.04 + 0.6 * smoothstep(0.8, 1.0, w) * (1.0 - e * 0.5)));
+        gl_FragColor = vec4(c, op * max(core, halo * halo * 0.8 * glow));
         #include <colorspace_fragment>
-      }` });
+      }`.replaceAll('%GLOW%', GLOW.toFixed(1)) });;
   lineMats.push(m); const out = new THREE.Mesh(g, m); out.renderOrder = order; out.frustumCulled = false; return out;
 }
 /** The squad's lines and grenades over the map. */
-let nadePlan = [];
+let nadePlan = [], lineOff = [0, 0, 0, 0, 0];
+/** A rush is drawn thicker than a line with checks. */
+const lineWide = checks => checks ? 0.2 : 0.36;
 function drawRoutes() {
   lineMats.length = 0; const p = me(), atk = p.side === 'atk', order = [...p.squad].sort((a, b) => (a.i === sel) - (b.i === sel));
-  if (atk) for (const f of order) { if (!f.zone) continue;
-    const m = planLead(p, f, f.zone), path = planLine(p, m), L = legacy(m, p), on = f.i === sel, mates = p.squad.filter(q => q.zone === f.zone), off = (mates.indexOf(f) - (mates.length - 1) / 2) * 0.55, checks = L.looks === 'none' ? [] : lookNames(L.looks, pastOf(p), path);
-    planGfx.add(bandMesh(path, f.color, { wide: m !== f ? 0.26 : checks.length ? 0.32 : 0.62, off, slow: L.move === 'walk' ? path.runLen : 1e9, op: on ? 1 : 0.62, order: on ? 8 : 6 }));
+  lineOff = [0, 0, 0, 0, 0]; if (atk) for (const f of order) { if (!f.zone) continue;
+    const m = planLead(p, f, f.zone), path = planLine(p, m), L = legacy(m, p), on = f.i === sel, mates = p.squad.filter(q => q.zone === f.zone), off = lineOff[f.i] = (mates.indexOf(f) - (mates.length - 1) / 2) * 0.55, checks = L.looks === 'none' ? [] : lookNames(L.looks, pastOf(p), path);
+    planGfx.add(bandMesh(path, f.color, { wide: lineWide(m !== f || checks.length > 0), off, slow: L.move === 'walk' ? path.runLen : 1e9, op: on ? 1 : 0.7, order: on ? 8 : 6 }));
     if (on) for (const n of checks) { const q = slots.find(s => s.name === n), a = pointAt(path, sightsOn(path)[n]); const ray = lineMesh([a, q], '#ffffff', true, 0.4); ray.material.opacity = 0.35; planGfx.add(ray); const r = ringMesh(0.45, '#ffffff', 0.16, 0.9); r.position.set(a.x, a.y + 0.2, a.z); r.renderOrder = 9; planGfx.add(r); } }
   nadePlan = planNades(p); drawNades(nadePlan, i => p.squad[i]);
 }
-/** Where each grenade lands, how much ground it takes, and from where it is thrown. */
+/** Where each grenade lands: the ground it takes, and a thin line there from the place of the throw. */
 function drawNades(list, who) {
-  for (const n of list) { const f = who(n.i), on = f.i === sel, col = NADE_COL[n.t], r = nadeSize(n.t);
-    const d = new THREE.Mesh(new THREE.CircleGeometry(n.t === 'flash' ? 1.2 : r, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: on ? 0.28 : 0.12, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); d.rotation.x = -Math.PI / 2; d.position.set(n.target.x, n.target.y + 0.14, n.target.z); d.renderOrder = 5; planGfx.add(d);
-    const a = n.from, b = n.target, h = Math.min(8, 1.5 + Math.hypot(a.x - b.x, a.z - b.z) * 0.22), arc = Array.from({ length: 25 }, (_, k) => { const q = k / 24; return { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q + Math.sin(Math.PI * q) * h, z: a.z + (b.z - a.z) * q }; });
-    if (on) { planGfx.add(lineMesh(arc, col, true, 0.3)); const s = ringMesh(0.55, f.color, 0.25); s.position.set(a.x, a.y + 0.2, a.z); s.renderOrder = 9; planGfx.add(s); } }
+  for (const n of list) { const f = who(n.i), on = f.i === sel, col = NADE_COL[n.t], r = nadeSize(n.t), a = n.from, b = n.target;
+    if (on) { const d = new THREE.Mesh(new THREE.CircleGeometry(n.t === 'flash' ? 1.2 : r, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); d.rotation.x = -Math.PI / 2; d.position.set(b.x, b.y + 0.14, b.z); d.renderOrder = 5; planGfx.add(d); }
+    if (Math.hypot(a.x - b.x, a.z - b.z) > 0.5) planGfx.add(bandMesh([a, { ...b, layer: 0 }], on ? '#ffffff' : f.color, { wide: 0.09, glow: 0, op: on ? 0.95 : 0.5, order: on ? 9 : 7 })); }
   drawMarks(list, who);
 }
 const NADE_COL = { he: '#9fd05a', flash: '#9fdcff', smoke: '#e6e6e6', molotov: '#ff9a3a' };
 const boomSecs = s => s.toFixed(1).replace('.', ',') + ' с';
-/** The grenades as buttons over the map: the picture and the second it goes off. They lie on the page, so a finger can take one. */
+/** The grenades as rings on the line, at the place of the throw: the picture inside, the second it goes off beside it. Of the chosen fighter also the ends, where they land. They lie on the page, so a finger can take one. */
 function drawMarks(list, who) {
-  setHTML($('#nmarks'), list.map(n => { const f = who(n.i), nm = nadeOn(f.side, n.t).name; return `<button class="nmark n-${n.t} ${n.i === sel ? 'mine' : ''}" data-nm="${n.i}:${n.t}" style="--c:${f.color}" title="${esc(`${f.name}, ${nm}: ${state.phase === 'live' ? 'взорвётся' : 'взрыв'} на ${boomSecs(n.pop)}. Перетащите по линии`)}">${nadeImg(n.t)}<b>${boomSecs(state.phase === 'live' ? Math.max(0, n.pop - state.t) : n.pop)}</b><i></i></button>`; }).join(''));
-  markList = list; markEls = [...$('#nmarks').children]; markAt = '';
+  const atk = list.length && who(list[0].i).side === 'atk', live = state.phase === 'live';
+  setHTML($('#nmarks'), list.map(n => { const f = who(n.i), nm = nadeOn(f.side, n.t).name, held = nmDrag && nmDrag.moved && nmDrag.i === n.i && nmDrag.t === n.t; return `<button class="nmark ${n.i === sel ? 'mine' : ''} ${held && !nmDrag.end ? 'held' : ''}" data-nm="${n.i}:${n.t}" style="--c:${f.color}" title="${esc(`${f.name}, ${nm}: ${live ? 'взорвётся через' : 'взрыв на'} ${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}. ${atk ? 'Тяните по линии: оттуда бросит' : 'Тяните: туда бросит'}`)}">${nadeImg(n.t)}<b>${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}</b><i></i></button>`; }).join('')
+    + list.filter(n => n.i === sel).map(n => `<button class="nend" data-nm="${n.i}:${n.t}" data-end style="--c:${NADE_COL[n.t]}" title="${esc(`${nadeOn(who(n.i).side, n.t).name}: место взрыва, можно перетащить`)}"></button>`).join(''));
+  const els = [...$('#nmarks').children]; markList = list; markEls = els.slice(0, list.length); markEnds = els.slice(list.length); markAt = '';
 }
-let markList = [], markEls = [], markAt = '', nmDrag = null; const markV = new THREE.Vector3();
-/** Every picture: the arrows run along the lines, and the buttons stay over their places without covering each other. */
+let markList = [], markEls = [], markEnds = [], markAt = '', nmDrag = null; const markV = new THREE.Vector3();
+/** A point of the map on the screen. */
+function flat(p) { markV.set(p.x, p.y + 0.2, p.z).project(cam); return { x: (markV.x + 1) / 2 * innerWidth, y: (1 - markV.y) / 2 * innerHeight, out: markV.z > 1 }; }
+/** Metres along a line to its place nearest to a point of the screen, so a ring follows the finger over walls and roofs too. */
+function underFinger(path, at) {
+  let best = 0, bd = 1e9; const L = pathLen(path); for (let s = 0; s <= L; s += 0.5) { const q = flat(pointAt(path, s)), d = Math.hypot(q.x - at.clientX, q.y - at.clientY); if (!q.out && d < bd) { bd = d; best = s; } }
+  return best;
+}
+/** Every picture: light runs along the lines, and the rings stay on them without covering each other. */
 function placeMarks() {
   const box = $('#nmarks'), show = overlay.visible && planGfx.visible && (scene === 'plan' && planStep === 'plan' || paused()); box.hidden = !show; if (!show) return;
   if (nmDrag && nmDrag.at) moveMark();
-  const t = CALM.matches ? 0 : clock.now() % 1000; for (const m of lineMats) m.uniforms.t.value = t;
+  const time = CALM.matches ? 0 : clock.now() % 1000; for (const m of lineMats) m.uniforms.t.value = time;
   cam.updateMatrixWorld(); const w = innerWidth, h = innerHeight, sig = cam.matrixWorld.elements.map(v => v.toFixed(3)).join() + w + 'x' + h; if (sig === markAt) return; markAt = sig;
-  const mpp = 2 * cam.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / h; for (const m of lineMats) m.uniforms.grow.value = Math.max(1, 9 * mpp / 0.62); // from afar a line stays a few pixels wide
-  const box1 = openRect(), top = box1.top, low = box1.top + box1.height, tight = box1.height < 200, at = markList.map((n, k) => { markV.set(n.target.x, n.target.y + 0.2, n.target.z).project(cam); const x = (markV.x + 1) / 2 * w, y = (1 - markV.y) / 2 * h; return { k, x, y, out: markV.z > 1 || x < 0 || x > w || y < top || y > low, mine: n.i === sel }; }), done = [];
-  for (const a of at.sort((p, q) => q.mine - p.mine || p.y - q.y)) { const el = markEls[a.k]; el.hidden = a.out || !a.mine && tight; el.px = a.x; el.py = a.y; if (el.hidden) continue; const small = document.body.classList.contains('m') ? 25 : 0, W0 = a.mine ? 50 : small || 36, H0 = a.mine ? 54 : small || 38; let best = null, bw = 1e9;
-    for (let ring = 0; ring < 7; ring++) for (let q = 0; q < (ring ? 12 : 1); q++) { // over its place, or the nearest free room round it
-      const x = a.x + Math.sin(q / 12 * Math.PI * 2) * ring * W0 * 0.55, y = a.y - 9 - H0 / 2 - Math.cos(q / 12 * Math.PI * 2) * ring * H0 * 0.55, l = x - W0 / 2, u = y - H0 / 2;
-      if (l < 2 || l + W0 > w - 2 || u < top || u + H0 > low) continue; const over = done.reduce((s, d) => s + Math.max(0, (d.w + W0) / 2 + 2 - Math.abs(d.x - x)) * Math.max(0, (d.h + H0) / 2 + 2 - Math.abs(d.y - y)), 0), c = over * 10 + Math.hypot(x - a.x, y - (a.y - 9 - H0 / 2));
-      if (c < bw) { bw = c; best = { x, y, w: W0, h: H0 }; } }
-    if (!best) { el.hidden = true; continue; } done.push(best); el.style.transform = `translate(${(best.x - W0 / 2).toFixed(1)}px,${(best.y - H0 / 2).toFixed(1)}px)`;
-    const dx = a.x - best.x, dy = a.y - best.y, stem = el.lastElementChild; stem.style.width = Math.hypot(dx, dy).toFixed(1) + 'px'; stem.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`; }
+  const mpp = 2 * cam.position.distanceTo(controls.target) * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / h, grow = Math.max(1, 13 * mpp); for (const m of lineMats) m.uniforms.grow.value = grow; // from afar a line stays a few pixels wide
+  const phone = document.body.classList.contains('m'), room = openRect(), top = room.top, low = room.top + room.height, tight = room.height < 200, done = [];
+  const onLine = (n, s) => { const p = pointAt(n.path, s), a = pointAt(n.path, Math.max(0, s - 0.3)), b = pointAt(n.path, s + 0.3), d = Math.hypot(b.x - a.x, b.z - a.z) || 1, off = (lineOff[n.i] || 0) * grow; return flat({ x: p.x - (b.z - a.z) / d * off, y: p.y, z: p.z + (b.x - a.x) / d * off }); };
+  const cover = (l, u, r, d) => done.reduce((sum, o) => sum + Math.max(0, Math.min(r, o.r) - Math.max(l, o.l) + 3) * Math.max(0, Math.min(d, o.d) - Math.max(u, o.u) + 3), 0);
+  for (const { n, k } of markList.map((n, k) => ({ n, k })).sort((a, b) => (b.n.i === sel) - (a.n.i === sel) || a.n.at - b.n.at)) {
+    const el = markEls[k], mine = n.i === sel, at = n.path ? onLine(n, n.s) : flat(n.from), R2 = (mine ? 40 : phone ? 22 : 26) / 2, T = mine ? 50 : phone ? 0 : 36, base = flat(n.from); el.px = base.x; el.py = base.y;
+    el.hidden = at.out || at.x < 0 || at.x > w || at.y < top - R2 || at.y > low + R2 || !mine && tight; if (el.hidden) continue; let best = null, bw = 1e9;
+    const tryAt = (x, y, cost) => { if (x - R2 < 2 || x + R2 > w - 2 || y - R2 < top || y + R2 > low) return; for (const left of T ? [0, 1] : [0]) { const l = x - R2 - (left ? T : 0), r = x + R2 + (left ? 0 : T); if (l < 2 || r > w - 2) continue; const c = cover(l, y - R2, r, y + R2) * 4 + cost + left * 6; if (c < bw) { bw = c; best = { x, y, left, l, r, u: y - R2, d: y + R2 }; } } };
+    tryAt(at.x, at.y, 0); // at its place, or a little along the line, or beside it
+    if (n.path && bw > 6) { const L = pathLen(n.path); for (let j = 1; j <= 10; j++) for (const e of [-1, 1]) { const s = n.s + e * j * 6 * mpp; if (s < 0 || s > L) continue; const q = onLine(n, s); if (!q.out) tryAt(q.x, q.y, j * 6 * 1.2); } }
+    if (bw > 90) for (let ring = 1; ring < 7; ring++) for (let q = 0; q < 12; q++) tryAt(at.x + Math.sin(q / 6 * Math.PI) * ring * R2 * 1.1, at.y - Math.cos(q / 6 * Math.PI) * ring * R2 * 1.1, 60 + ring * R2);
+    if (!best) { el.hidden = true; continue; } done.push(best); el.classList.toggle('left', !!best.left); el.style.transform = `translate(${(best.x - R2).toFixed(1)}px,${(best.y - R2).toFixed(1)}px)`;
+    const dx = at.x - best.x, dy = at.y - best.y, d = Math.hypot(dx, dy), stem = el.lastElementChild; stem.hidden = d < R2; stem.style.width = d.toFixed(1) + 'px'; stem.style.transform = `rotate(${Math.atan2(dy, dx).toFixed(3)}rad)`; }
+  markList.filter(n => n.i === sel).forEach((n, k) => { const el = markEnds[k], q = flat(n.target); el.px = q.x; el.py = q.y; el.hidden = q.out || q.x < 0 || q.x > w || q.y < top || q.y > low; el.style.transform = `translate(${(q.x - 16).toFixed(1)}px,${(q.y - 16).toFixed(1)}px)`; });
+}
+/** The line of one of the player's fighters: the planned one, or in the fight what is left of it. Null for a defender. */
+function wayOf(i) {
+  const f = me().squad[i]; if (f.side !== 'atk') return null; if (state.phase !== 'live') return f.zone ? planLine(me(), planLead(me(), f, f.zone)) : null;
+  const u = unitOf(me().k, i), m = u.lead || u; return m.path && m.pi < m.path.length ? wayOn(m) : null;
 }
 /** Where a grenade dragged to a point of the floor lands: into a hiding place or onto the fighter's line when one is near, else right there. */
 function snapNade(i, p) {
   const s = slots.reduce((b, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z) + Math.abs(q.y - p.y); return d < b.d ? { d, q } : b; }, { d: 1.6, q: null }).q; if (s) return { x: s.x, y: s.y, z: s.z };
-  const f = me().squad[i], u = state.phase === 'live' && unitOf(me().k, i), m = u && (u.lead || u), path = f.side !== 'atk' ? null : u ? m.path && m.pi < m.path.length ? [{ x: m.x, y: m.y, z: m.z }, ...m.path.slice(m.pi)] : null : f.zone ? planLine(me(), planLead(me(), f, f.zone)) : null;
+  const path = wayOf(i);
   if (path) { const n = nearOn(path, p); if (n.off < tune.nade_snap) { const q = pointAt(path, n.s); return { x: q.x, y: q.y, z: q.z }; } }
   return { x: p.x, y: p.y, z: p.z };
 }
-/** The dragged grenade follows the pointer: its place, its time, the place of the throw. Where he cannot throw it stays at the last good place. */
+/** The dragged grenade follows the pointer. A ring slides along the line: from there he throws. An end moves the place where it lands. Where he cannot throw it stays at the last good place. */
 function moveMark() {
-  const g = nmDrag, h = floorAt(g.at); g.at = null; g.bad = true;
-  if (h) { const to = snapNade(g.i, h), p = me(), f = p.squad[g.i];
-    if (state.phase === 'live') { const u = unitOf(p.k, g.i), n = nadeOf(u, g.t), q = n && liveNade(u, { ...n, target: to }); if (q) { g.to = to; g.bad = false; drawOrders(); } }
-    else { const was = [f.utilTarget[g.t], f.nadeSet[g.t]]; f.utilTarget[g.t] = to; f.nadeSet[g.t] = true; planNades(p); if (f.nadeSet[g.t]) { g.bad = false; g.to = to; } else [f.utilTarget[g.t], f.nadeSet[g.t]] = was; drawPlan(); } }
-  const el = $(`[data-nm="${g.i}:${g.t}"]`); if (el) el.classList.add(g.bad ? 'bad' : 'held');
+  const g = nmDrag, at = g.at, p = me(), f = p.squad[g.i], live = state.phase === 'live', path = wayOf(g.i), n = markList.find(n => n.i === g.i && n.t === g.t); g.at = null; g.bad = true;
+  const h = g.end || !path ? floorAt(at) : null; if (n && (h || !g.end && path)) { const slid = h ? null : slideNade(path, g.t, n.target, underFinger(path, at)), to = slid ? slid.target : g.end || !path ? h && snapNade(g.i, h) : null, pin = slid ? slid.from : g.pin || n.from;
+    if (to && live) { const u = unitOf(p.k, g.i), own = nadeOf(u, g.t), q = own && liveNade(u, { ...own, target: to, pin, hand: true }); if (q) { g.to = to; g.pin = pin; g.bad = false; } drawOrders(); }
+    else if (to) { const was = [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t]]; f.utilTarget[g.t] = to; f.nadeSet[g.t] = true; f.nadeFrom[g.t] = path ? pin : null; planNades(p); if (f.nadeSet[g.t]) { g.bad = false; g.to = to; g.pin = pin; } else [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t]] = was; drawPlan(); } }
+  const el = $(`[data-nm="${g.i}:${g.t}"]${g.end ? '[data-end]' : ''}`); if (el) el.classList.add(g.bad ? 'bad' : 'held');
 }
 /** The grenades of the squad that has stopped the fight, for the map in a pause. */
-function liveList() { return livePlan(state.paused, nmDrag && nmDrag.to ? { i: nmDrag.i, t: nmDrag.t, target: nmDrag.to } : null); }
+function liveList() { return livePlan(state.paused, nmDrag && nmDrag.to ? { i: nmDrag.i, t: nmDrag.t, target: nmDrag.to, pin: nmDrag.pin } : null); }
 addEventListener('pointerdown', e => {
   const b = e.target.closest && e.target.closest('[data-nm]'); if (!b || e.button) return; e.stopImmediatePropagation(); e.preventDefault();
-  const [i, t] = b.dataset.nm.split(':'); nmDrag = { i: +i, t, id: e.pointerId, x: e.clientX, y: e.clientY, dx: b.px - e.clientX, dy: b.py - e.clientY, moved: false, at: null, to: null }; ptrDown = true; controls.enabled = false;
+  const [i, t] = b.dataset.nm.split(':'); nmDrag = { i: +i, t, end: 'end' in b.dataset, id: e.pointerId, x: e.clientX, y: e.clientY, dx: b.px - e.clientX, dy: b.py - e.clientY, moved: false, at: null, to: null, pin: null }; ptrDown = true; controls.enabled = false;
 }, true);
 addEventListener('pointermove', e => {
   const g = nmDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation();
@@ -364,8 +398,8 @@ function dropMark(e) {
   const g = nmDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation(); if (g.at && e.type === 'pointerup') moveMark();
   nmDrag = null; ptrDown = false; controls.enabled = true; $('#nmarks').classList.remove('drag'); if (!state || !match) return; const live = state.phase === 'live'; sel = g.i;
   if (g.moved) { suppressClick = true; setTimeout(() => suppressClick = false, 0);
-    if (g.bad) toast(`${me().squad[g.i].name}: ${nadeOn(me().side, g.t).name.toLowerCase()} туда не добросить`);
-    if (g.to) { tone(740, 0.07, 'triangle', 0.15); if (live) { if (e.type === 'pointerup') give({ c: 'nade', i: g.i, t: g.t, at: g.to }); } else events.push({ type: 'nade', f: g.i, t: g.t }); } }
+    if (g.bad && (g.end || !wayOf(g.i))) toast(`${me().squad[g.i].name}: ${nadeOn(me().side, g.t).name.toLowerCase()} туда не добросить`);
+    if (g.to) { tone(740, 0.07, 'triangle', 0.15); if (live) { if (e.type === 'pointerup') give({ c: 'nade', i: g.i, t: g.t, at: g.to, from: g.pin }); } else events.push({ type: 'nade', f: g.i, t: g.t }); } }
   if (live) { if (paused()) drawOrders(); } else if (scene === 'plan') drawPlan(); buildUI();
 }
 addEventListener('pointerup', dropMark, true); addEventListener('pointercancel', dropMark, true);
