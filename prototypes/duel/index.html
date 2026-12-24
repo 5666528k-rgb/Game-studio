@@ -3223,8 +3223,9 @@ function buildUI() {
   $('#gname').textContent = GAME.name;
   const tb = $('#topbar'); tb.hidden = false; tb.innerHTML = topbarHTML();
   const draft = !live && !pz && planStep === 'buff', df = $('#draft'); df.hidden = !draft; df.innerHTML = draft ? draftHTML() : ''; tb.hidden = draft || live || pz; const row = !draft && (live || pz || !document.body.classList.contains('m') && !(planStep === 'buy' && innerHeight < 760)); document.body.classList.toggle('rowtop', row); drawSquads(row, live || pz); document.documentElement.style.setProperty('--se', Math.round(topEdge()) + 'px');
-  const dk = $('#dock'); dk.hidden = live || draft; dk.innerHTML = dk.hidden ? '' : dockHTML();
-  const wp = $('#wpop'); wp.hidden = live || pz || wpick < 0; wp.innerHTML = wp.hidden ? '' : wpopHTML();
+  const dk = $('#dock'), strip = dk.querySelector('.cards'), at = strip ? strip.scrollLeft : 0; dk.hidden = live || draft; dk.innerHTML = dk.hidden ? '' : dockHTML();
+  if (at && !dk.hidden) dk.querySelector('.cards').scrollLeft = at; // the row is drawn anew on every press: it stays where the player slid it, not back at the first fighter (the person's rule, 2026-12-24)
+  const wp = $('#wpop'), down = wp.hidden ? 0 : wp.scrollTop; wp.hidden = live || pz || wpick < 0; wp.innerHTML = wp.hidden ? '' : wpopHTML(); if (!wp.hidden) wp.scrollTop = down; // so does the shop's list
   $('#mtabs').innerHTML = ''; $('#steps').innerHTML = ''; $('#topbtns').innerHTML = '';
   if (live) {
     const p1 = my(), mine = units.filter(u => u.side === p1.side), foes = units.filter(u => u.side !== p1.side);
