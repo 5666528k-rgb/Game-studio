@@ -16,6 +16,13 @@
   tool: "esbuild 0.28.2 through tools/vendor.mjs, one plain script for play from a file; holds three.js, its loaders and three.quarks 0.18.0 (MIT, github.com/Alchemist0823/three.quarks)"
   date: 2026-12-24
   ships: true
+- path: vendor/colyseus.js
+  origin: licensed
+  source: {product: "@colyseus/sdk", version: "0.18.10", url: https://colyseus.io}
+  licence: {id: MIT}
+  tool: "taken as it is from npm; loaded only for a duel through a Colyseus server"
+  date: 2026-12-24
+  ships: true
 - path: vendor/basis.js
   origin: licensed
   source: {product: Basis Universal transcoder, version: "as in three.js 0.186.1", url: https://github.com/BinomialLLC/basis_universal}

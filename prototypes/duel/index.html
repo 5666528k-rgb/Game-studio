@@ -638,6 +638,7 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <script src="vendor/three.js"></script>
 <script src="vendor/basis.js"></script>
 <script src="config.js"></script>
+<script src="net.js"></script>
 <script src="assets/sound.js"></script>
 <script src="snd.js"></script>
 <script src="fx.js"></script>
@@ -1357,6 +1358,9 @@ function newMatch(mode = 'bot', side = 'atk', roll = CONFIG.seed) {
 }
 const me = () => match.players[state.planner];
 const foeOf = p => match.players[1 - p.k];
+/** The player at this device: the first one, or the second in a duel over the network. */
+const my = () => match.players[match.mine || 0];
+const pair = () => [my(), foeOf(my())]; // his side stands on the left of every score
 const sideOwner = side => match.players.find(p => p.side === side);
 /** A match the player starts gets a seed of its own, so the cards differ every time (?seed= in the address repeats one). */
 const rollSeed = () => 1 + Math.floor(Math.random() * 1e9);
@@ -1925,6 +1929,8 @@ function throwAt(k, i, t, at) {
   if (no) { toast(`${u.name}: ${no}`); tone(160, 0.08, 'square', 0.08); return false; }
   n.target = at; u.face = Math.atan2(at.x - u.x, at.z - u.z); throwNade(u, n); return true;
 }
+/** The throw the player asks for by hand. */
+const handThrow = (k, i, t, at) => match.mode === 'net' ? give({ c: 'throw', i, t, at }) : throwAt(k, i, t, at);
 function popNade(g) {
   if (g.type !== 'smoke') scareHens(g.to.x, g.to.z, tune.hen_noise * 1.4);
   scene3.remove(g.m);
@@ -2479,7 +2485,7 @@ function runCalls() {
 }
 function endRound(winner, title, why, how = 'elim') {
   state.result = { winner, title, why, how };
-  if (paused()) resume(); aim = gear = null; drawAim(null); $('#ghost').style.display = 'none'; controls.enabled = true;
+  if (stopped()) resume(); aim = gear = null; drawAim(null); $('#ghost').style.display = 'none'; controls.enabled = true;
   state.phase = 'over'; events.push({ t: state.t, type: 'round_end', winner, title });
   for (const u of units) u.view.wrap.visible = true; // the round is over: show everyone
   tone(winner === 'atk' ? 784 : 196, 0.5, 'triangle', 0.2);
@@ -2945,9 +2951,9 @@ function setHTML(el, html) { if (el.htmlWas !== html) el.innerHTML = el.htmlWas 
 /** The row on top: player 1's squad, the clock with the score and who is left, the other squad. */
 function drawSquads(on, fight) {
   const el = $('#squads'); el.hidden = !on; if (!on) return;
-  const two = match.mode === 'hotseat', mine = fight ? match.players[0] : me(), team = match.spectate ? 'atk' : state.side;
+  const two = match.mode === 'hotseat', mine = fight ? my() : me(), team = match.spectate ? 'atk' : state.side;
   const row = p => p.squad.map((f, i) => squadCard(f, i, fight ? unitOf(p.k, i) : null, p === mine || two && fight, fight && p.side === team)).join('');
-  const [p1, p2] = match.players, left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : 5, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
+  const [p1, p2] = pair(), left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : 5, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
   setHTML($('#sqA'), row(p1)); setHTML($('#sqB'), row(p2)); el.classList.toggle('short', !fight);
   setHTML($('#sqS'), `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? `<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button></div>` : ''}`);
   if (!fight) { $('#timer').className = ''; setHTML($('#timer'), `<small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я половина' : ''}</small>`); }
@@ -2961,7 +2967,7 @@ function topEdge() {
 }
 /** The top bar (ТЗ 7.1): score, plan timer, the squad's bank, tempo or defence rule, the estimate of the other bank. */
 function topbarHTML() {
-  const [p1, p2] = match.players, live = state.phase !== 'plan', p = me(), foe = foeOf(p);
+  const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я пол.' : ''}</small></div>`;
   const st = '<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
   const mode = p.side === 'atk' ? `<span class="lab">Тактика</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : `<span class="lab">Правило</span>${sel3(RULES, 'rule', p.rule)}`;
@@ -3074,7 +3080,7 @@ function wpopHTML() {
 }
 /** The live bar: the captain's call buttons for whoever may call (both in hotseat). */
 function callsHTML() {
-  const sides = match.mode === 'hotseat' ? ['atk', 'def'] : [match.players[0].side];
+  const sides = match.mode === 'hotseat' ? ['atk', 'def'] : [my().side];
   return sides.map(side => { const used = state.callUsed[side];
     return `<div class="calls ${side}"><span class="lab">Колл ${side === 'atk' ? 'атаки' : 'защиты'}</span>${CALLS[side].map(([id, n, d]) => `<button data-call="${side}:${id}" ${used || id === 'switch' || state.phase !== 'live' ? 'disabled' : ''} aria-pressed="${used === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`; }).join('');
 }
@@ -3221,11 +3227,11 @@ function buildUI() {
   const wp = $('#wpop'); wp.hidden = live || pz || wpick < 0; wp.innerHTML = wp.hidden ? '' : wpopHTML();
   $('#mtabs').innerHTML = ''; $('#steps').innerHTML = ''; $('#topbtns').innerHTML = '';
   if (live) {
-    const p1 = match.players[0], mine = units.filter(u => u.side === p1.side), foes = units.filter(u => u.side !== p1.side);
-    $('#avatars').innerHTML = [mine, foes].filter(t => t.length && byHand(t[0])).map(t => `<div class="arow ntray">${t.map(nadeBtns).join('')}</div>`).join('');
+    const p1 = my(), mine = units.filter(u => u.side === p1.side), foes = units.filter(u => u.side !== p1.side);
+    $('#avatars').innerHTML = [mine, foes].filter(t => t.length && byHand(t[0]) && (match.mode !== 'net' || t === mine)).map(t => `<div class="arow ntray">${t.map(nadeBtns).join('')}</div>`).join('');
   } else $('#avatars').innerHTML = '';
   $('#right').innerHTML = ''; if (statsOpen) drawStats();
-  $('#foot').innerHTML = live ? `${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button>${(match.mode === 'hotseat' ? [0, 1] : [0]).map(k => `<button data-pause="${k}" ${state.pauseLeft[k] < 0.05 || state.phase !== 'live' ? 'disabled' : ''} title="${k ? 'O' : 'P'}: бой стоит, можно бросать гранаты, меняться оружием и менять тактику">Пауза${match.mode === 'hotseat' ? ' ' + (k + 1) : ''} · ${state.pauseLeft[k].toFixed(1)} с</button>`).join('')}<button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button></div>` : '';
+  $('#foot').innerHTML = live ? `${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button>${(match.mode === 'hotseat' ? [0, 1] : [my().k]).map(k => `<button data-pause="${k}" ${state.pauseLeft[k] < 0.05 || state.phase !== 'live' ? 'disabled' : ''} title="${k ? 'O' : 'P'}: бой стоит, можно бросать гранаты, меняться оружием и менять тактику">Пауза${match.mode === 'hotseat' ? ' ' + (k + 1) : ''} · ${state.pauseLeft[k].toFixed(1)} с</button>`).join('')}${match.mode === 'net' ? '' : `<button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button>`}</div>` : '';
   setHint(); applyView();
 }
 const placed = f => f.side === 'def' ? !!f.slot : !!f.zone;
@@ -3240,10 +3246,10 @@ function setHint() {
 }
 // ---- TAB: every fighter's own numbers ----
 let statsOpen = false;
-function showStats(on) { if (on && (!match || !state || scene === 'title' || scene === 'curtain')) return; statsOpen = on; $('#stats').hidden = !on; if (on) drawStats(); }
+function showStats(on) { if (on && (!match || !state || scene === 'title' || scene === 'curtain' || scene === 'wait')) return; statsOpen = on; $('#stats').hidden = !on; if (on) drawStats(); }
 /** Both squads, fighter by fighter. The enemy's cards stay hidden; the player's own fighters also show what his cards made of them. */
 function drawStats() {
-  const mine = me(), n = Math.max(1, match.round + (state.phase === 'plan' ? 0 : 1)), pc = v => (Math.round(v * 1000) / 10).toLocaleString('ru-RU') + '%', open = p => p === mine && (match.mode === 'bot' || state.phase === 'plan');
+  const mine = me(), n = Math.max(1, match.round + (state.phase === 'plan' ? 0 : 1)), pc = v => (Math.round(v * 1000) / 10).toLocaleString('ru-RU') + '%', open = p => p === mine && (match.mode !== 'hotseat' || state.phase === 'plan');
   const sq = p => { const own = open(p), foe = foeOf(p);
     return `<table><caption class="${p.side}">${esc(p.name)} · ${SIDE_NAME[p.side].toLowerCase()}</caption><thead><tr><th>Боец</th><th>Убийства</th><th>Смерти</th><th>Урон</th><th class="adr">Урон за раунд</th><th>В голову</th>${own ? '<th>Реакция</th><th>Точность</th><th>Крит</th>' : ''}</tr></thead><tbody>${p.squad.map((f, i) => { const s = p.stats[i], b = own && buffMods(p, f), u = state.phase !== 'plan' && unitOf(p.k, i);
       return `<tr class="${u && !u.alive ? 'dead' : ''}"><th style="--c:${f.color}">${esc(f.name)}</th><td>${s.kills}</td><td>${s.deaths}</td><td>${Math.round(s.dmg)}</td><td class="adr">${Math.round(s.dmg / n)}</td><td>${s.kills ? Math.round(s.heads / s.kills * 100) + '%' : '—'}</td>${own ? `<td>${Math.max(0.03, tune.react_base - b.bReact - permOf(foe, 'fearreact') * tune.buff_fear_react).toFixed(2).replace('.', ',')} с</td><td>+${pc(b.bAcc + permOf(foe, 'fearaim') * tune.buff_fear_aim)}</td><td>${pc(tune.headshot_chance + b.bHead + permOf(foe, 'fearcrit') * tune.buff_fear_head)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`; };
@@ -3256,18 +3262,18 @@ let toastT = null;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
 /** After a round: verdict, score, money for both, and the review of everyone's routes on the map (ТЗ 7.2). */
 function showResults() {
-  const r = state.result, [p1, p2] = match.players, wp = sideOwner(r.winner);
+  const r = state.result, [p1, p2] = pair(), wp = sideOwner(r.winner), solo = match.mode !== 'hotseat', won = wp === my();
   match.over = p1.score >= tune.wins_needed || p2.score >= tune.wins_needed;
-  const head = match.mode === 'bot' ? (wp.human ? 'РАУНД ВАШ' : 'РАУНД ПРОИГРАН') : 'РАУНД: ' + wp.name.toUpperCase();
+  const head = solo ? (won ? 'РАУНД ВАШ' : 'РАУНД ПРОИГРАН') : 'РАУНД: ' + wp.name.toUpperCase();
   const money = p => (r.money[p.k] || []).map(([w, n]) => `+${fmt$(n)} ${w}`).join(', ') || '—';
   const half = !match.over && match.round + 1 === tune.half_rounds;
-  $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${wp.human && match.mode === 'bot' || match.mode === 'hotseat' ? '#5fd36a' : '#ff5a4a'}">${match.mode === 'bot' ? (wp.human ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(wp.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${match.mode === 'hotseat' || wp.human ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
+  $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${solo ? (won ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(wp.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
     <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
-    <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff && p.human && match.mode === 'bot' ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
+    <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff && p === my() && solo ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
     <div class="kd">${match.players.map(p => `<span class="${p.side}">Убийства/смерти за матч</span> ${p.squad.map((f, i) => `${esc(f.name)} <b>${p.stats[i].kills}/${p.stats[i].deaths}</b>`).join(' · ')}`).join('<br>')}</div>
     <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * 5) + '.' : ''}</p>
-    <div class="row">${match.over ? `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-menu>В меню</button>`}</div>`;
+    <div class="row">${match.over ? match.mode === 'net' ? '<button class="go" data-menu>В меню</button>' : `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-menu>В меню</button>`}</div>`;
   $('#overlay').className = 'review'; $('#overlay').hidden = false; buildUI();
 }
 function nextRound() {
@@ -3275,9 +3281,9 @@ function nextRound() {
   if (match.over) return toTitle();
   match.round++;
   if (match.round === tune.half_rounds) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
-  goPlan();
+  if (match.mode === 'net') netColours(); goPlan();
 }
-function toTitle() { showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; setScene('title'); }
+function toTitle() { if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; $('#feed').innerHTML = ''; setScene('title'); }
 // clicks
 let suppressClick = false;
 // Some touch browsers drop the click of the first tap after a drag: then the release of the finger counts as the click.
@@ -3295,23 +3301,26 @@ function onClick(e) {
   if (d.looks) { swapFighters(d.looks); return; }
   if (swapFighters.busy) return;
   if (d.newmatch) { const [mode, side] = d.newmatch.split(':'); $('#overlay').hidden = true; $('#overlay').className = ''; newMatch(mode, side, rollSeed()); goPlan(); return; }
+  if (d.net === 'new') return netOpen(null);
+  if (d.net === 'join') { netWait('<h1>Код комнаты</h1><p><input id="ncode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"></p><div class="row"><button class="go" data-net="go">Войти</button><button data-menu>В меню</button></div>'); $('#ncode').focus(); return; }
+  if (d.net === 'go') { const c = $('#ncode').value.trim(); if (c) netOpen(c); return; }
+  if ('netlink' in d) { NET.link().then(u => { if (navigator.clipboard) navigator.clipboard.writeText(u).catch(() => {}); toast('Ссылка: ' + u); }); return; }
   if ('open' in d) return openPlan();
   if ('next' in d) return nextRound();
   if ('menu' in d) return toTitle();
-  if (d.call) { const [side, t] = d.call.split(':'); if (callCaptain(side, t)) toast(`Колл: ${CALLS[side].find(c => c[0] === t)[1]}`); buildUI(); return; }
+  if (d.call) { const [side, t] = d.call.split(':'); if (match.mode === 'net') give({ c: 'call', type: t }); else obey(sideOwner(side).k, { c: 'call', type: t }); return; }
   if ('stats' in d) { showStats(!statsOpen); return; }
-  if (d.pause !== undefined) { togglePause(+d.pause); return; }
+  if (d.pause !== undefined) { askPause(+d.pause); return; }
   if (d.speed) { simSpeed = +d.speed; buildUI(); return; }
   if (d.fol !== undefined) { const i = +d.fol; followIdx = follow && followIdx === i ? -1 : i; follow = true; buildUI(); return; }
   if ('cam' in d) { follow = !follow; followIdx = -1; buildUI(); return; }
   if (paused()) {
-    const p = me(); if (d.tempo) p.tempo = d.tempo; else if (d.rule) p.rule = d.rule;
-    else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; }
-    else if (d.order) { const [i, v] = d.order.split(':'); p.squad[+i][p.side === 'atk' ? 'haz' : 'fall'] = v; sel = +i; }
-    else if (d.zone) { const [i, z] = d.zone.split(':'); sel = +i; orderZone(unitOf(p.k, +i), z); }
-    else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите силуэт на карте: туда перейдёт ${p.squad[sel].name}`); }
+    const two = (t, c) => { const [i, v] = t.split(':'); sel = +i; give({ c, i: +i, v }); };
+    if (d.tempo) give({ c: 'tempo', v: d.tempo }); else if (d.rule) give({ c: 'rule', v: d.rule });
+    else if (d.stance) two(d.stance, 'stance'); else if (d.order) two(d.order, 'order'); else if (d.zone) two(d.zone, 'zone');
+    else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите силуэт на карте: туда перейдёт ${me().squad[sel].name}`); buildUI(); }
     else return;
-    reorder(p); tone(660, 0.05, 'triangle', 0.1); drawOrders(); buildUI(); return;
+    tone(660, 0.05, 'triangle', 0.1); return;
   }
   if (scene !== 'plan' || state.phase !== 'plan') return;
   const p = me();
@@ -3375,11 +3384,32 @@ function putOnSlot(i, s) {
 // ---- Gear by hand: a weapon or a grenade dragged from one fighter to another, a grenade thrown at the map ----
 let gear = null, aim = null, ptrDown = false; // gear: what is being dragged {kind 'w'|'u', k: player, i: fighter, t: kind of grenade}; aim: a fighter {k, i} whose grenade t waits for a point on the map
 const under = e => document.elementFromPoint(e.clientX, e.clientY); // a finger keeps its first target, so ask the page what lies under it
-const paused = () => !!state && state.phase === 'live' && state.paused !== null && state.paused !== undefined;
+/** The fight stands still, whoever stopped it. */
+const stopped = () => !!state && state.phase === 'live' && state.paused !== null && state.paused !== undefined;
+/** It stands still for the player at this device, so he may give orders. */
+const paused = () => stopped() && (match.mode !== 'net' || state.paused === match.mine);
+/** An order to one's own squad in the fight. Alone it is carried out at once; over the network both devices carry it out at the same step. */
+function give(c) { if (match.mode !== 'net') return obey(state.planner, c); NET.order(c); return true; }
+const aFighter = i => Number.isInteger(i) && i >= 0 && i < 5;
+/** Carry out player k's order c in the fight. An order from the network may hold anything, so what makes no sense is dropped. */
+function obey(k, c) {
+  const p = match.players[k]; if (!c || state.phase !== 'live') return false; const u = aFighter(c.i) ? unitOf(k, c.i) : null, mineNow = k === state.planner;
+  if (c.c === 'pause') { togglePause(k); return true; }
+  if (c.c === 'call') { const x = (CALLS[p.side] || []).find(q => q[0] === c.type); if (!x || !callCaptain(p.side, c.type)) return false; if (mineNow) toast(`Колл: ${x[1]}`); buildUI(); return true; }
+  if (c.c === 'throw') return !!u && NADES.includes(c.t) && !!c.at && [c.at.x, c.at.y, c.at.z].every(Number.isFinite) && throwAt(k, c.i, c.t, { x: c.at.x, y: c.at.y, z: c.at.z });
+  if (!stopped() || state.paused !== k) return false; // the rest is for a pause of one's own
+  if (c.c === 'swap') return aFighter(c.i) && aFighter(c.j) && (c.kind === 'w' || NADES.includes(c.t)) && swapGear(k, c.i, c.j, c.kind, c.t);
+  if (c.c === 'spot') { const s = slots.find(q => q.name === c.v); if (!s || p.side !== 'def' || !u || !u.alive) return false; orderSpot(u, s); }
+  else if (c.c === 'zone') { if (!MAPDATA.zones.some(z => z.id === c.v) || p.side !== 'atk' || !u || !u.alive) return false; orderZone(u, c.v); }
+  else if (c.c === 'tempo' && TEMPOS.some(q => q[0] === c.v)) p.tempo = c.v; else if (c.c === 'rule' && RULES.some(q => q[0] === c.v)) p.rule = c.v;
+  else if (c.c === 'stance' && u && typeof c.v === 'string') p.squad[c.i].stance = c.v; else if (c.c === 'order' && u && typeof c.v === 'string') p.squad[c.i][p.side === 'atk' ? 'haz' : 'fall'] = c.v;
+  else return false;
+  reorder(p); if (mineNow) { drawOrders(); buildUI(); } return true;
+}
 /** Swap the weapons ('w') or the grenades of kind t ('u') of two fighters of one squad, with what was already paid for them. */
 function swapGear(k, i, j, kind, t) {
   const p = match.players[k], a = p.squad[i], b = p.squad[j]; if (!a || !b || a === b) return false;
-  const live = state.phase === 'live', ua = live && unitOf(k, i), ub = live && unitOf(k, j); if (live && !(paused() && ua.alive && ub.alive)) return false;
+  const live = state.phase === 'live', ua = live && unitOf(k, i), ub = live && unitOf(k, j); if (live && !(stopped() && ua.alive && ub.alive)) return false;
   const sw = (x, y, key) => { [x[key], y[key]] = [y[key], x[key]]; };
   if (kind === 'w') {
     sw(a, b, 'weapon'); sw(a.own, b.own, 'weapon'); sw(a, b, 'gift');
@@ -3405,16 +3435,20 @@ function drawAim(at) {
   if (at) { const c = ok ? 0x6fe07a : 0xff4030; disc(nadeSize(n.type), c, 0.18, at); ring(nadeSize(n.type), c, 0.25, 0.95, at); aimGfx.add(lineMesh([u, at], c, true, 0.6)); }
 }
 const floorAt = e => { const h = under(e) === canvas && pick(e, floorMeshes); return h ? { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z } : null; };
+/** The pause button: over the network the other device stops at the same step. */
+function askPause(k) { if (match.mode === 'net') { if (!stopped() || paused()) give({ c: 'pause' }); } else togglePause(k); }
 /** A tactical pause: each side has pause_time seconds a round, spent in pieces. The fight stands still, orders and grenades do not. */
 function togglePause(k) {
   if (!state || state.phase !== 'live') return;
-  if (paused()) { if (state.paused === k) resume(); return; }
+  if (stopped()) { if (state.paused === k) resume(); return; }
   if (state.pauseLeft[k] < 0.05) { toast('Пауза на этот раунд закончилась'); return; }
+  if (match.mode === 'net' && k !== match.mine) { state.paused = k; toast('Соперник взял паузу'); buildUI(); return; }
   const p = match.players[k]; state.paused = k; state.viewSide = state.side; state.planner = k; state.side = p.side; state.fighters = p.squad; if (!p.squad[sel] || !unitOf(k, sel).alive) sel = Math.max(0, p.squad.findIndex(f => unitOf(k, f.i).alive));
   events.push({ t: state.t, type: 'pause', k }); tone(440, 0.12, 'sine', 0.2); drawOrders(); buildUI();
 }
 function resume() {
-  state.paused = null; state.planner = 0; state.side = state.viewSide; state.fighters = match.players[0].squad; if (gear && gear.kind === 'w') gear = null; if (drag) { drag = null; $('#ghost').style.display = 'none'; controls.enabled = true; }
+  if (!paused()) { state.paused = null; buildUI(); return; }
+  state.paused = null; state.planner = my().k; state.side = state.viewSide; state.fighters = my().squad; if (gear && gear.kind === 'w') gear = null; if (drag) { drag = null; $('#ghost').style.display = 'none'; controls.enabled = true; }
   overlay.visible = false; tone(620, 0.12, 'sine', 0.2); buildUI();
 }
 /** While the fight stands still the map shows where the squad is going, and the spots to choose from. */
@@ -3475,21 +3509,21 @@ addEventListener('pointerup', e => {
   if (gear) {
     const g = gear, c = g.moved && dropCard(e), at = g.moved && g.kind === 'u' && state.phase === 'live' && floorAt(e);
     if (g.moved && g.kind === 'u' && state.phase === 'live' && !c && !at && under(e) === canvas) toast('Сюда не бросить: выберите место на полу');
-    if (g.moved) { $('#ghost').style.display = 'none'; controls.enabled = true; suppressClick = true; setTimeout(() => suppressClick = false, 0); if (c) { if (swapGear(g.k, g.i, +c.dataset.f, g.kind, g.t)) { sel = +c.dataset.f; gunFor = -1; } } else if (at) throwAt(g.k, g.i, g.t, at); }
+    if (g.moved) { $('#ghost').style.display = 'none'; controls.enabled = true; suppressClick = true; setTimeout(() => suppressClick = false, 0); if (c) { if (state.phase === 'live' ? give({ c: 'swap', i: g.i, j: +c.dataset.f, kind: g.kind, t: g.t }) : swapGear(g.k, g.i, +c.dataset.f, g.kind, g.t)) { sel = +c.dataset.f; gunFor = -1; } } else if (at) handThrow(g.k, g.i, g.t, at); }
     else if (g.kind === 'u' && state.phase === 'live' && nadeOf(unitOf(g.k, g.i), g.t)) { aim = aimed(g.k, g.i, g.t) ? null : { k: g.k, i: g.i, t: g.t }; if (aim) toast(`${match.players[g.k].squad[g.i].name}, ${nadeOn(match.players[g.k].side, g.t).name.toLowerCase()}: ${TOUCH ? 'нажмите' : 'кликните'} точку на карте`); }
     gear = null; drawAim(null); if (g.moved || state.phase === 'live') { if (state.phase === 'plan') drawPlan(); buildUI(); } return;
   }
-  if (aim && downAt && under(e) === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) { const at = floorAt(e); if (!at) toast('Сюда не бросить: выберите место на полу'); else if (throwAt(aim.k, aim.i, aim.t, at)) aim = null; drawAim(null); downAt = null; buildUI(); return; }
+  if (aim && downAt && under(e) === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) { const at = floorAt(e); if (!at) toast('Сюда не бросить: выберите место на полу'); else if (handThrow(aim.k, aim.i, aim.t, at)) aim = null; drawAim(null); downAt = null; buildUI(); return; }
   if (drag) {
     $('#ghost').style.display = 'none'; controls.enabled = true;
-    if (paused()) { const u = unitOf(state.paused, drag.i); if (drag.zone) orderZone(u, drag.zone.id); if (drag.slot) orderSpot(u, drag.slot); drag = null; drawOrders(); buildUI(); return; }
+    if (paused()) { const u = unitOf(state.paused, drag.i); if (drag.zone) give({ c: 'zone', i: u.i, v: drag.zone.id }); if (drag.slot) give({ c: 'spot', i: u.i, v: drag.slot.name }); drag = null; drawOrders(); buildUI(); return; }
     if (drag.zone) { state.fighters[drag.i].zone = drag.zone.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: drag.i, zone: drag.zone.id }); }
     if (drag.slot) putOnSlot(drag.i, drag.slot);
     for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = 0.45; slotGfx.children.forEach(r => r.scale.setScalar(1));
     drag = null; drawPlan(); buildUI(); return;
   }
   if (downAt && e.target === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) {
-    if (paused()) { const f = state.side === 'def' && pick(e, floorMeshes), s = f && slotAt(f.point), u = unitOf(state.paused, sel); if (s && u.alive) { orderSpot(u, s); drawOrders(); buildUI(); }
+    if (paused()) { const f = state.side === 'def' && pick(e, floorMeshes), s = f && slotAt(f.point), u = unitOf(state.paused, sel); if (s && u.alive) give({ c: 'spot', i: u.i, v: s.name });
     } else if (scene === 'play') { /* a tap on the map in the fight does nothing */
     } else {
       const f = planStep === 'plan' && state.side === 'def' && pick(e, floorMeshes), s = f && slotAt(f.point); // a tap on a figure: the selected fighter stands there
@@ -3510,11 +3544,11 @@ function goPlan() {
   placeHens();
   for (const p of match.players) dealBuffs(p);
   for (const p of match.players) if (!p.human) botPlan(p);
-  match.queue = match.players.filter(p => p.human).map(p => p.k);
+  match.queue = match.mode === 'net' ? [match.mine] : match.players.filter(p => p.human).map(p => p.k);
   nextPlanner();
 }
 function nextPlanner() {
-  const k = match.queue.shift(); if (k === undefined) return goPlay();
+  const k = match.queue.shift(); if (k === undefined) return match.mode === 'net' ? netPlanned() : goPlay();
   const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1; planStep = p.buff ? 'buy' : 'buff'; draftPick = null; panelOpen = true;
   state.planLeft = tune.freeze_time || Infinity; state.planT = 0; state.foeReady = match.mode === 'hotseat' && match.queue.length === 0 && match.players.every(q => q.human);
   state.botReadyAt = match.players.some(q => !q.human) ? tune.bot_ready_min + fxr() * Math.max(0, tune.bot_ready_max - tune.bot_ready_min) : null;
@@ -3529,6 +3563,52 @@ function showCurtain(p) {
     <div class="row"><button class="go" data-open>Открыть план (Enter)</button></div>`;
   $('#overlay').className = 'curtain'; $('#overlay').hidden = false;
 }
+// ---- The duel over the network (net.js carries the messages) ----
+const NET_PLAN = ['weapon', 'armor', 'util', 'utilTarget', 'stance', 'zone', 'slot', 'fall', 'haz', 'gift', 'own'];
+const netVer = () => { let h = 7; for (const c of JSON.stringify([CONFIG, BUFFS, ARMORY])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+/** The enemy's fighters wear his side's colours, not the colours of the person's own squad. */
+function netColours() { for (const p of match.players) { p.name = p === my() ? 'Вы' : 'Соперник'; if (p !== my()) p.squad.forEach((f, i) => f.color = (p.side === 'atk' ? TEAM_COL : DEF_COL)[i]); } }
+const netGame = {
+  start(seed, mine, ver) {
+    if (ver !== netVer()) return netStop('У соперника другая версия игры. Обновите страницу на обоих устройствах.');
+    newMatch('hotseat', 'atk', seed); Object.assign(match, { mode: 'net', spectate: false, mine }); state.planner = mine; netColours(); $('#overlay').hidden = true; $('#overlay').className = ''; goPlan();
+  },
+  plan(r) { if (scene === 'wait' && r === match.round) netPlanned(); },
+  obey,
+  mark() { let h = 17; for (const u of units) for (const v of [u.x, u.z, u.hp, u.alive ? 1 : 0]) h = (h * 31 + Math.round(v * 1e6)) | 0; return (h * 31 + seed) | 0; },
+  gone() { if (match && match.mode === 'net' && match.over) return; netStop('Соперник вышел из игры.'); },
+  broken(r, t) { events.push({ type: 'net_broken', r, t }); netStop('Бой на двух устройствах разошёлся, матч остановлен.'); },
+};
+function netStop(why) { toTitle(); NET.leave(); scene = 'wait'; $('#obox').innerHTML = `<h1>${esc(why)}</h1><div class="row"><button class="go" data-menu>В меню</button></div>`; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
+function netWait(html) { scene = 'wait'; for (const q of ['#ui', '#topbar', '#dock', '#wpop', '#draft']) $(q).hidden = true; $('#obox').innerHTML = html; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
+/** Open a room, or come into one by its code. */
+async function netOpen(code) {
+  netWait('<h1>Соединяю…</h1>');
+  try {
+    const l = await NET.open(code, netGame, netVer(), rollSeed()); if (!l || match && match.mode === 'net') return;
+    if (code) return netWait('<h1>Вошли. Ждём начала…</h1><div class="row"><button data-menu>В меню</button></div>');
+    netWait(`<h1>Комната ${esc(l.code)}</h1><p>Отправьте сопернику код или ссылку. Матч начнётся, когда он войдёт. Вы начинаете за атаку.</p><div class="row"><button class="go" data-netlink>Скопировать ссылку</button><button data-menu>В меню</button></div>`);
+  } catch (e) { netStop('Не получилось соединиться: ' + (e.message || e.code || 'нет связи')); }
+}
+/** This device's plan is ready: send it, and start as soon as the other one is here. */
+function netPlanned() {
+  const p = my(), r = match.round;
+  if (match.sentPlan !== r) { match.sentPlan = r; NET.sendPlan(r, { buff: p.buff, tempo: p.tempo, rule: p.rule, squad: p.squad.map(f => Object.fromEntries(NET_PLAN.map(k => [k, f[k]]))) }); }
+  const d = NET.planOf(r); if (!d) return netWait('<h1>План готов</h1><p>Ждём, когда соперник закончит свой.</p><div class="row"><button data-menu>Выйти из матча</button></div>');
+  if (!netTake(foeOf(p), d)) return netStop('От соперника пришёл непонятный план, матч остановлен.');
+  NET.begin(r); goPlay();
+}
+/** Put the other player's plan into his squad; false when it breaks the rules of the shop or holds something unknown. */
+function netTake(p, d) {
+  const gun = id => typeof id === 'string' && !!W(id) && W(id).id === id, atk = p.side === 'atk';
+  if (!d || !d.buff || !BUFF(d.buff.id) || !Array.isArray(d.squad) || d.squad.length !== 5) return false;
+  const pick = BUFF(d.buff.id).pick; if (pick && !aFighter(d.buff.f) || !p.hand.includes(d.buff.id) || !takeBuff(p, d.buff.id, pick ? d.buff.f : null)) return false;
+  if (!TEMPOS.some(q => q[0] === d.tempo) || !RULES.some(q => q[0] === d.rule)) return false; p.tempo = d.tempo; p.rule = d.rule;
+  const had = p.squad.map(f => JSON.stringify([f.own.weapon])).sort().join();
+  for (const [i, f] of p.squad.entries()) { const q = d.squad[i]; if (!q || !q.own || !gun(q.weapon) || !gun(q.own.weapon) || ![0, 1].includes(q.armor) || atk && !MAPDATA.zones.some(z => z.id === q.zone) || !atk && !slots.some(s => s.name === q.slot)) return false;
+    for (const k of NET_PLAN) f[k] = q[k]; if (q.gift && !gun(q.gift.weapon)) return false; }
+  return p.squad.map(f => JSON.stringify([f.own.weapon])).sort().join() === had && spentOf(p) <= p.bank && new Set(p.squad.map(f => f.slot).filter(Boolean)).size === (atk ? 0 : 5);
+}
 function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay').className = ''; showStep(); }
 /** The buy screen (the person's rule, 2026-12-21): a screen of its own before the plan, the camera close on the squad at its start. */
 /** frame: set the camera on the squad (a new round, the cards are over). From the purchase to the plan and back the player's own view stays. */
@@ -3539,7 +3619,7 @@ function showStep(frame = true) {
   drawPlan(); buildUI(); squadLook(buy); if (frame) frameSquad();
 }
 function goPlay() {
-  const p1 = match.players[0]; state.planner = 0; state.side = p1.side; state.fighters = p1.squad;
+  const p1 = my(); state.planner = p1.k; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; wpick = -1; updateFire(0); squadLook(false);
   scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); $('#feed').innerHTML = '';
   const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
@@ -3570,7 +3650,7 @@ const scenes = {
         <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
         <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Раш, Контроль, Поддержка, Люркер, у защиты Штурм, Контроль, Поддержка) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
-        <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
+        <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button>${NET.can ? '<button data-net="new">Онлайн: открыть комнату</button><button data-net="join">Войти по коду</button>' : '<button disabled title="Нужен сервер: пробная версия уже собрана">Онлайн по ссылке — скоро</button>'}</div>
         <h3>Вид бойцов</h3><div class="row"><button data-looks="new" aria-pressed="${looks === 'new'}">${looks === 'new' ? '✓ ' : ''}Новые, по три на сторону</button><button data-looks="old" aria-pressed="${looks === 'old'}">${looks === 'old' ? '✓ ' : ''}Прежние, легче</button></div><p class="tag" id="looksay">${esc(looksNote)}</p>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
       $('#overlay').className = ''; $('#overlay').hidden = false;
@@ -3578,6 +3658,7 @@ const scenes = {
     update() { if (pressed('Enter') && !swapFighters.busy) { $('#overlay').hidden = true; newMatch('bot', 'atk', rollSeed()); goPlan(); } },
     draw() {},
   },
+  wait: { update() {}, draw() {} },
   curtain: { update() { if (pressed('Enter')) openPlan(); }, draw() {} },
   plan: {
     update(dt) {
@@ -3603,18 +3684,22 @@ const scenes = {
   },
   play: {
     update(dt) {
-      if (pressed('Escape') && aim) { aim = null; drawAim(null); buildUI(); } else if (pressed('KeyP') || pressed('Escape')) togglePause(paused() ? state.paused : 0);
+      if (pressed('Escape') && aim) { aim = null; drawAim(null); buildUI(); } else if (pressed('KeyP') || pressed('Escape')) askPause(paused() ? state.paused : 0);
       if (pressed('KeyO') && match.mode === 'hotseat') togglePause(paused() ? state.paused : 1);
-      if (paused()) { const k = state.paused; state.pauseLeft[k] -= dt; if (state.pauseLeft[k] <= 0) { state.pauseLeft[k] = 0; resume(); toast('Пауза на этот раунд закончилась'); } }
+      let ran = 0; const net = match.mode === 'net'; if (net) simSpeed = 1;
+      const rest = () => { if (stopped()) { const k = state.paused; state.pauseLeft[k] -= dt; if (state.pauseLeft[k] <= 0) { state.pauseLeft[k] = 0; resume(); toast('Пауза на этот раунд закончилась'); } } };
+      if (!net) rest();
       if (pressed('KeyX')) simSpeed = simSpeed === 2 ? 1 : 2;
       DIGITS.forEach((c, i) => { if (pressed(c)) { follow = true; followIdx = i; } }); if (pressed('Digit0')) { follow = true; followIdx = -1; }
-      for (let k = 0; k < simSpeed && scene === 'play' && !paused(); k++) simStep(dt);
+      for (let k = 0; k < (net ? NET.behind ? 3 : 1 : simSpeed) && scene === 'play' && (net || !stopped()); k++) {
+        if (net) { if (!NET.step(match.mine)) break; if (scene !== 'play') return; if (stopped()) { rest(); continue; } }
+        simStep(dt); ran++; }
       if (scene !== 'play') return;
-      const sd = paused() ? 0 : dt * simSpeed; syncUnits(sd); drawFx(sd); followCam(dt);
+      const sd = stopped() ? 0 : dt * ran; syncUnits(sd); drawFx(sd); followCam(dt);
       if (aim && !aimUnit()) aim = null; if (aim || aimGfx.children.length) drawAim(aim || (gear && gear.moved) ? aimAt : null); // he runs, the circle runs with him
       uiTimer -= dt; if (uiTimer <= 0 && !ptrDown) { uiTimer = 0.2; buildUI(); } // never under a finger: a button must live from press to release
       const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = tune.plant_at - state.t;
-      setHTML(tm, paused() ? `<small>пауза</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>ставят' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`); tm.className = paused() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
+      setHTML(tm, net && NET.late > 30 ? '<small>связь</small>ждём' : stopped() ? `<small>${paused() ? 'пауза' : 'пауза соперника'}</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>ставят' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`); tm.className = stopped() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
     },
     draw() {},
   },
@@ -3731,6 +3816,7 @@ async function boot() {
   for (const b of BUFFS) new Image().src = cardArt(b.id); // ready before the first cards turn over
   const want = params.get('scene') || 'title';
   if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else setScene(scenes[want] ? want : 'title');
+  if (NET.can) NET.waiting().then(code => { if (code && scene === 'title') netOpen(code); }).catch(() => {}); // opened by an invitation
   last = clock.now();
   if (params.get('manual') === '1') drawFrame();
   else { requestAnimationFrame(frame); setInterval(timer, 50); }
