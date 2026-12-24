@@ -634,6 +634,7 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <div id="overlay" hidden><div class="box" id="obox"></div></div>
 <div id="load"><div id="lt">Загружаю карту и бойцов…</div><div id="bar"><i></i></div></div>
 <script src="vendor/three.js"></script>
+<script src="vendor/basis.js"></script>
 <script src="config.js"></script>
 <script src="assets/sound.js"></script>
 <script src="snd.js"></script>
@@ -1009,6 +1010,13 @@ function frameMap() {
   controls.target.copy(MAPC); cam.position.set(MAPC.x, H, MAPC.z + H * 0.16); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 34, 52, MAPC.z + 20); }
 
 const loader = new THREE.GLTFLoader();
+/** Pictures in KTX2 stay packed on the video card and take an eighth of the memory. The unpacker comes from vendor/basis.js, not over fetch, so the game also opens from a file. */
+const ktx = new THREE.KTX2Loader().detectSupport(renderer).setWorkerLimit(TOUCH ? 2 : 4);
+{ const load = THREE.FileLoader.prototype.loadAsync; ktx.init = function () { // its own init, only handed the two files instead of loading them
+  if (!this.transcoderPending) { THREE.FileLoader.prototype.loadAsync = u => Promise.resolve(/wasm$/.test(u) ? b64buf(window.BASIS.wasm) : window.BASIS.js); try { THREE.KTX2Loader.prototype.init.call(this); } finally { THREE.FileLoader.prototype.loadAsync = load; } this.transcoderPending.then(() => { delete window.BASIS; }); }
+  return this.transcoderPending; }; }
+loader.setKTX2Loader(ktx); loader.setMeshoptDecoder(THREE.MeshoptDecoder);
+const PACKED = c => c.workerConfig.etc2Supported || c.workerConfig.etc1Supported || c.workerConfig.bptcSupported || c.workerConfig.dxtSupported;
 function b64buf(s) { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
 /** Load one model and see that every picture in it really came out: a phone short of memory drops some, and a figure without them is white or black. Tried three times. */
 async function loadModel(b64, colour = Infinity, rest = Infinity) {
@@ -1019,7 +1027,7 @@ async function loadModel(b64, colour = Infinity, rest = Infinity) {
     for (const [i, d] of (g.parser.json.materials || []).entries()) { const p = d.pbrMetallicRoughness || {}, m = await g.parser.getDependency('material', i); if (p.baseColorTexture && !m.map || p.metallicRoughnessTexture && !m.roughnessMap || d.normalTexture && !m.normalMap) lost++; }
   }
   if (lost) throw new Error('не раскрылись картинки модели');
-  if (TOUCH) for (const [t, base] of texturesOf(g.scene)) await shrink(t, base ? colour : rest);
+  if (TOUCH) for (const [t, base] of texturesOf(g.scene)) if (!(t.isCompressedTexture && PACKED(ktx))) await shrink(t, base ? colour : rest); // packed pictures are small enough as they are
   return g;
 }
 /** Every texture under root once, with a mark for the ones that carry colour. */
@@ -1029,6 +1037,7 @@ function texturesOf(root) {
 /** Bring a picture down to `cap` pixels on its long side: on a phone the figures are a finger tall, and every halving frees three quarters of its memory. */
 async function shrink(t, cap) {
   const im = t.image, w = im.width, h = im.height, k = cap / Math.max(w, h); if (!(k < 1)) return;
+  if (t.isCompressedTexture) { const mips = t.mipmaps.filter(m => Math.max(m.width, m.height) <= cap); if (mips.length) { t.dispose(); t.mipmaps = mips; t.image = { width: mips[0].width, height: mips[0].height }; t.needsUpdate = true; } return; } // a packed picture only drops its largest sizes
   const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); const x = c.getContext('2d'); if (!x) return; x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
   try { t.image = await createImageBitmap(c); c.width = c.height = 0; } catch (e) { t.image = c; }
   t.needsUpdate = true; if (im.close) im.close();
@@ -1076,7 +1085,7 @@ async function swapFighters(set) {
   try { clearUnits(); for (const g of ghosts) if (g) scene3.remove(g.m.wrap); ghosts.length = 0; await loadFighters(set, k => say(`Загружаю бойцов… ${Math.round(k * 100)}%`)); store.set('looks', set); looksNote = '';
     const old = spotGeo; buildSpotFigure(); for (const g of slotGfx.children) { g.children[0].geometry = g.children[1].geometry = spotGeo; g.children[0].material = spotMats; } old.dispose(); }
   catch (e) { console.warn('fighters', e); looksNote = 'Не получилось загрузить, оставил прежний выбор.'; }
-  newMatch('bot', state.side); swapFighters.busy = false; if (scene === 'title') setScene('title');
+  ktx.workerPool.dispose(); newMatch('bot', state.side); swapFighters.busy = false; if (scene === 'title') setScene('title');
 }
 function makeModel(side) {
   const g = models[side], o = cloneSkinned(g.scene);
@@ -2629,7 +2638,9 @@ function ribs() {
 }
 /** Dress the map in the textures of assets/skin.js. Shapes, cover and sight stay as they were; the interface keeps its own stone and wood (worldSkin has read them by now). */
 async function mapLook(root) {
-  for (const [k, src] of Object.entries({ ...window.SKIN, base: window.FLOOR.base, site: window.FLOOR.site })) { const im = new Image(); im.src = src; await im.decode(); const t = LOOK.tex[k] = new THREE.Texture(im); if (TOUCH) await shrink(t, k === 'base' ? 3400 : 1024); const data = k === 'shade' || k === 'noise', edge = k === 'shade' || k === 'base' || k === 'site';
+  for (const [k, src] of Object.entries({ ...window.SKIN, base: window.FLOOR.base, site: window.FLOOR.site })) { let t; if (src.startsWith('ktx2:')) { t = await new Promise((ok, no) => ktx.parse(b64buf(src.slice(5)), ok, no)); await shrink(t, renderer.capabilities.maxTextureSize); }
+    else { const im = new Image(); im.src = src; await im.decode(); t = new THREE.Texture(im); }
+    LOOK.tex[k] = t; if (TOUCH && !(t.isCompressedTexture && PACKED(ktx))) await shrink(t, k === 'base' ? 3400 : 1024); const data = k === 'shade' || k === 'noise', edge = k === 'shade' || k === 'base' || k === 'site';
     t.flipY = false; t.anisotropy = 8; if (!data) t.colorSpace = THREE.SRGBColorSpace; if (!edge) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; }
   const box4 = new THREE.Vector4(...window.FLOOR.box); delete window.SKIN; delete window.FLOOR; FOG.u.noiseTex.value = LOOK.tex.noise;
   const T = LOOK.tex, std = (look, o, paint) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0, side: THREE.DoubleSide, ...o }); m.userData.look = look; m.userData.paint = paint; return m; };
@@ -3669,6 +3680,7 @@ async function boot() {
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
+  ktx.workerPool.dispose(); // the unpackers' memory goes back; they start again if the fighters are changed
   $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
   for (const b of BUFFS) new Image().src = cardArt(b.id); // ready before the first cards turn over
   const want = params.get('scene') || 'title';

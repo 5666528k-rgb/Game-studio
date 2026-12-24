@@ -13,9 +13,17 @@
   origin: licensed
   source: {product: three.js, version: "0.186.1", url: https://threejs.org}
   licence: {id: MIT}
-  tool: "esbuild 0.28.2, one plain script for play from a file"
-  date: 2026-12-15
+  tool: "esbuild 0.28.2 through tools/vendor.mjs, one plain script for play from a file; holds three.js, its loaders and three.quarks 0.18.0 (MIT, github.com/Alchemist0823/three.quarks)"
+  date: 2026-12-24
   ships: true
+- path: vendor/basis.js
+  origin: licensed
+  source: {product: Basis Universal transcoder, version: "as in three.js 0.186.1", url: https://github.com/BinomialLLC/basis_universal}
+  licence: {id: Apache-2.0}
+  tool: "tools/vendor.mjs; two helpers rewritten so that no code is made from text"
+  date: 2026-12-24
+  ships: true
+# All pictures in assets/*.glb.js, props.glb.js, skin.js and floor.js were repacked as KTX2 and the shapes with meshopt by tools/ktx.mjs (glTF Transform, MIT; ktx2-encoder, MIT), 2026-12-24. Sources unchanged.
 - path: assets/map.glb.js
   origin: ai
   tool: "art/map3d/src/build.py (Blender bpy) from the person's map, base64 in a script so it loads from disk; map of 2026-12-16 (6 m cells)"
