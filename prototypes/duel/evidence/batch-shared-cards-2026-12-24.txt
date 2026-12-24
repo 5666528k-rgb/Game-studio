@@ -1,0 +1,2 @@
+Bots against each other after the shared cards, 2026-12-24 (tools/batch.js, three sets of seeds)
+attack won 58.2% of 12 matches, 53.8% of 80 rounds, 54.9% of 82 rounds; before the change, same seeds as the second set: 44.0% of 75 rounds
