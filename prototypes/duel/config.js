@@ -132,6 +132,19 @@ window.CONFIG = {
   past_rounds: { value: 2, min: 1, max: 5, step: 1 },          // "Дефолт" checks the spots held by the enemy in this many last rounds
   shot_alert: { value: 3, min: 0, max: 10, step: 0.5 },        // s after being shot at, or after taking a dead man's place, that even "Без чека" looks into the called spots
   lurk_fight: { value: 1.5, min: 0.2, max: 6, step: 0.1 },     // s: gunfire on another line this fresh sends the Lurker down his own
+  // ---- Routes (the person's rule, 2026-12-24: a rush takes the shortest way, a check comes out wide, along the far wall): the numbers are mine ----
+  lane_width: { value: 6, min: 2, max: 15, step: 0.5 },        // m either side of a line that still count as the same lane
+  wide_reach: { value: 7, min: 0, max: 15, step: 0.5 },        // m a checking fighter steps off the shortest way to come out wide; 0 = never
+  wide_gain: { value: 0.6, min: 0, max: 5, step: 0.1 },        // m he must win from the corner, or he does not step aside
+  wide_turn: { value: 4, min: 0, max: 10, step: 0.5 },         // m he keeps from the inner side of a turn
+  wide_end: { value: 10, min: 0, max: 30, step: 1 },          // m before the bomb where the stepping aside ends: he is on the plant
+  wide_apart: { value: 3, min: 1, max: 10, step: 0.5 },        // m between two such steps
+  // ---- Grenades on the line (the person's rule, 2026-12-24): how far ahead of himself a fighter throws onto his own line, m. The numbers are mine ----
+  lead_smoke: { value: 45, min: 5, max: 60, step: 1 },
+  lead_flash: { value: 22, min: 5, max: 36, step: 1 },         // far enough not to blind himself
+  lead_he: { value: 22, min: 5, max: 36, step: 1 },
+  lead_molotov: { value: 34, min: 5, max: 36, step: 1 },       // it burns out before he gets there
+  nade_snap: { value: 3, min: 0, max: 10, step: 0.5 },         // m from the line where a dragged grenade still lies on it
   trade_bonus: { value: 0.1, min: 0, max: 0.3, step: 0.01 },   // s off a Support's reaction to whoever just killed a teammate
   trade_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a teammate this close counts as his to trade
   rotate_range: { value: 45, min: 10, max: 80, step: 1 },      // m: on "Rotate on noise" free defenders this far from the noise move to it

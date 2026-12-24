@@ -612,6 +612,16 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 #dock .fcard .seg.st button,#dock .fcard .seg.ord button{flex:1 1 auto;width:auto;min-width:0;font-size:11px;letter-spacing:-.02em;padding:0 1px}#dock .fcard .seg.st,#dock .fcard .seg.ord{gap:1px;padding:1px}body.m #dock .fcard .seg.st button,body.m #dock .fcard .seg.ord button{font-size:10px;letter-spacing:-.04em;padding:0}
 /* a phone held upright has room for buttons a thumb can hit: wider cards, taller rows */
 @media (orientation:portrait){body.m.planning:not(.buying){--nt:56px}body.m.planning:not(.buying) .fcard:not(.buy){width:186px;gap:4px}body.m.planning:not(.buying) .fcard:not(.buy) .seg button,body.m.planning:not(.buying) .fcard:not(.buy) .st button{min-height:34px;height:34px;font-size:12px;letter-spacing:0}body.m.planning:not(.buying) .fcard:not(.buy) .gear button{height:46px;min-height:46px}body.m.planning:not(.buying) .fcard:not(.buy) .gear{grid-template-columns:1fr 40px}body.m.planning:not(.buying) #topbar .seg button{min-height:34px}}
+#nmarks{position:fixed;inset:0;pointer-events:none;overflow:hidden}#nmarks[hidden]{display:none}
+.nmark{position:absolute;left:0;top:0;width:42px;height:46px;min-height:0;padding:3px 0 5px;pointer-events:auto;touch-action:none;cursor:grab;display:grid;justify-items:center;align-content:start;border:2px solid var(--c);border-radius:6px;background:rgba(14,17,22,.86);color:var(--y);font:700 13px/14px var(--num);will-change:transform}
+.nmark[hidden]{display:none}
+.nmark:hover:not(:disabled){background:rgba(34,40,50,.95)}
+.nmark::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--c)}
+.nmark svg{width:24px;height:22px;fill:currentColor;pointer-events:none}.nmark b{color:#fff;white-space:nowrap;letter-spacing:-.01em;pointer-events:none}
+.nmark.on{width:50px;height:54px;font-size:15px;z-index:2;box-shadow:0 0 0 2px rgba(0,0,0,.6)}.nmark.on svg{width:29px;height:28px}
+.nmark.held{cursor:grabbing;box-shadow:0 0 0 3px #6fe07a}.nmark.bad{box-shadow:0 0 0 3px #ff4030}
+#nmarks.drag .nmark{pointer-events:none}
+.nmark::before{content:"";position:absolute;inset:-4px}
 </style>
 </head>
 <body>
@@ -633,6 +643,7 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <div id="feed"></div>
 <canvas id="radar" hidden aria-label="Радар"></canvas>
 <div id="ghost"></div>
+<div id="nmarks" hidden></div>
 <div id="overlay" hidden><div class="box" id="obox"></div></div>
 <div id="load"><div id="lt">Загружаю карту и бойцов…</div><div id="bar"><i></i></div></div>
 <script src="vendor/three.js"></script>
@@ -642,6 +653,7 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <script src="assets/sound.js"></script>
 <script src="snd.js"></script>
 <script src="fx.js"></script>
+<script src="routes.js"></script>
 <script src="assets/nav.js"></script>
 <script src="assets/map.glb.js"></script>
 <script src="assets/skin.js"></script>
@@ -1332,7 +1344,7 @@ let scene, state, match = null, bomb = null, sel = 0, planStep = 'map', simSpeed
 /** A fighter: what he carries (and what he already owned from last round), his stance and his place. */
 function newFighter(i, side, k) {
   return { id: side + i, i, side, name: NAMES[k][i], color: FIGHTER_COL[i],
-    weapon: STARTER, armor: 0, util: {}, utilTarget: {}, own: { weapon: STARTER, armor: 0, util: {} },
+    weapon: STARTER, armor: 0, util: {}, utilTarget: {}, nadeSet: {}, own: { weapon: STARTER, armor: 0, util: {} },
     stance: side === 'atk' ? ['assault', 'support', 'control', 'assault', 'lurk'][i] : ['control', 'assault', 'control', 'support', 'control'][i],
     zone: side === 'atk' ? ['long', 'long', 'short', 'short', 'mid'][i] : null, slot: null,
     fall: i === 1 || i === 3 ? 'back' : 'stand', haz: 'go' };
@@ -1454,7 +1466,7 @@ function setGear(p, f, key, val) {
 /** Buy or give back one kind of grenade. */
 const setNade = (p, f, t, on) => setGear(p, f, 'util', { ...f.util, [t]: on });
 /** Where a bot throws each grenade it holds. */
-const aimNades = f => { for (const t of NADES) f.utilTarget[t] = f.util[t] ? defaultTarget(f, t) : null; };
+const aimNades = f => { for (const t of NADES) if (!(f.util[t] && f.nadeSet && f.nadeSet[t])) f.utilTarget[t] = f.util[t] ? defaultTarget(f, t) : null; };
 /** What the shop shows a fighter: no card weapons and none of the other side's, except the one he already owns. */
 const sells = (f, w) => f.own.weapon === w.id || !w.card && (!w.side || w.side === f.side);
 const UTIL_PATTERN = ['smoke', 'flash', 'molotov', 'flash', 'smoke'];
@@ -1582,16 +1594,13 @@ function planUnits() {
 // Plan overlay: route lines.
 const planGfx = new THREE.Group(); overlay.add(planGfx);
 const routeCache = {};
-function routeFor(f, i) { // attack route through a zone, cached per start point
-  const k = i + ':' + f.zone; if (!routeCache[k]) routeCache[k] = routePath(spawnPts[i], MAPDATA.zones.find(z => z.id === f.zone));
-  return routeCache[k];
-}
+/** An attacker's line from the start: f.zone, f.looks ('all', 'past' or 'none': the shortest way) and, in the fight, state.past. See routes.js. */
+const routeFor = (f, i) => lineFor(f.zone, i, f.looks, state.past || new Set());
 function fighterRoute(i) {
   const f = state.fighters[i];
   if (f.side === 'def') { if (!f.slot) return null; const k = 'def' + i + ':' + f.slot; if (!routeCache[k]) routeCache[k] = slotPath(plantPts[i], slots.find(s => s.name === f.slot)); return routeCache[k]; }
   if (!f.zone) return null;
-  const k = i + ':' + f.zone; if (!routeCache[k]) routeCache[k] = routePath(spawnPts[i], MAPDATA.zones.find(z => z.id === f.zone));
-  return routeCache[k];
+  return planLine(me(), planLead(me(), f, f.zone));
 }
 function drawPlan() {
   drawQMarks(); drawSpots();
@@ -1599,12 +1608,8 @@ function drawPlan() {
   for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
   if (state.phase !== 'plan') return;
   drawPastContacts();
-  state.fighters.forEach((f, i) => {
-    const path = fighterRoute(i); if (!path) return;
-    const off = (i - 2) * 0.12, shifted = path.map(p => ({ x: p.x + off, y: p.y, z: p.z + off }));
-    if (f.side === 'atk') planGfx.add(lineMesh(shifted, f.color, false, 0.3 + i * 0.02));
-    const end = path[path.length - 1], tip = ringMesh(0.5, f.color, 0.18); tip.position.set(end.x + off, end.y + 0.1, end.z + off); planGfx.add(tip);
-  });
+  if (state.side === 'def') state.fighters.forEach(f => { const s = f.slot && slots.find(q => q.name === f.slot); if (!s) return; const tip = ringMesh(0.5, f.color, 0.18); tip.position.set(s.x, s.y + 0.1, s.z); planGfx.add(tip); });
+  drawRoutes();
 }
 
 /** "Засветы" (ТЗ 6.1): where the enemy was seen or heard one round ago (a dark figure) and two rounds ago (a faint mark). */
@@ -1632,13 +1637,14 @@ function startRound() {
   for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.own = { weapon: f.weapon, armor: f.armor, util: { ...f.util } }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
   for (const p of match.players) if (hasBuff(p, 'dispel')) stripBuffs(foeOf(p), p.buff.f);
   state.defRule = sideOwner('def').rule;
+  const thrown = match.players.map(p => p.side === 'def' && !p.human ? [] : planNades(p)); // the bot's defenders throw on contact, as before
   for (const p of match.players) for (const f of p.squad) {
     const i = f.i, L = legacy(f, p);
     // defenders start on their spots (the person's rule); attackers start on their spawn
-    const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor(f, i).slice();
-    path.knifeLen = f.side === 'def' ? 0 : routeFor(f, i).knifeLen; path.runLen = f.side === 'def' ? 0 : routeFor(f, i).runLen;
+    const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor({ zone: f.zone, looks: L.looks }, i).slice(), way = f.side === 'atk' && routeFor({ zone: f.zone, looks: L.looks }, i);
+    path.knifeLen = way ? way.knifeLen : 0; path.runLen = way ? way.runLen : 0;
     const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
-      nades: L.nades.map(n => ({ ...n, thrown: false })), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
+      nades: L.nades.map(n => { const q = thrown[p.k].find(m => m.i === i && m.t === n.type); return { ...n, thrown: false, from: q ? q.from : null, at: q ? q.at : null, pop: q ? q.pop : null, hand: !!q && q.hand }; }), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
       knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: false, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), lead: null, odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
   }
@@ -1811,7 +1817,8 @@ function infoNade(u) {
   for (const k of known) {
     const d = farFrom(u, k), clear = r => mates.every(m => farFrom(m, k) > r + tune.nade_safe || Math.abs(m.y - k.y) > 2.5);
     for (const t of ['flash', 'he', 'molotov', 'smoke']) {
-      const n = nadeOf(u, t), key = u.side + k.e.id + t; if (!n || state.t - (state.nadeOn[key] || -99) < (k.e.alive === undefined ? 99 : 6)) continue;
+      const n = nadeOf(u, t), key = u.side + k.e.id + t; if (!n || n.hand && n.from || // his place was chosen by the player: kept for it
+         state.t - (state.nadeOn[key] || -99) < (k.e.alive === undefined ? 99 : 6)) continue;
       if (u.role !== 'support' && mates.some(m => m.role === 'support' && !m.target && nadeOf(m, t) && farFrom(m, k) <= nadeRange(t))) continue; // the Support throws his
       let at = k;
       if (t === 'flash') { const p = { x: k.x, y: k.y + 1.3, z: k.z }; if (d < 6 || mates.filter(m => farFrom(m, k) < tune.flash_radius * 0.7 && los(eye(m), p)).length || u.side === 'atk' && !mates.some(m => m.help === k || farFrom(m, k) < 25)) continue; }
@@ -2259,12 +2266,10 @@ function think(u, dt) {
   if (u.loot && goLoot(u, dt)) return;
   if (u.side === 'def') return thinkDef(u, dt);
   if (u.mode === 'save') { if (u.path && u.pi < u.path.length) followPath(u, dt, 'run'); else anim(u, 'idle'); return; }
+  { const n = dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; } } // the plan of the grenades: routes.js
   if (infoNade(u)) return;
   if (u.role === 'lurk' && u.mode === 'route') lurk(u);
   if (u.lead) return followLead(u, dt);
-  // the bot also clears its way with smoke and flash without a call; the rest waits for one. Of the player's fighters only a Support does it (the person's rule, 2026-12-24), and he may throw what is left at any time
-  const n = (!byHand(u) || u.role === 'support') && !(aim && unitOf(aim.k, aim.i) === u) && u.nades.find(n => !n.thrown && n.target && (n.type === 'smoke' || n.type === 'flash') && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type));
-  if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
   // checking spots
   const hot = u.looks === 'none' && state.t - u.shotT > tune.shot_alert ? [] : calls('atk').map(k => k.slot).filter(Boolean); // spots an enemy was called in: he looks there first; on "Без чека" only when shot at
   if (u.looks !== 'none' || u.checking || hot.length) {
@@ -2364,7 +2369,7 @@ function takeOver(e) {
 }
 /** The way from where he stands onto a line and on to the bomb: {path, len: metres to the line}. */
 function joinLine(u, zone) {
-  const way = routeFor({ zone }, u.i); let bd = 1e9, bk = 1, bp = null;
+  const way = routeFor({ zone, looks: u.looks }, u.i); let bd = 1e9, bk = 1, bp = null;
   for (let k = 1; k < way.length; k++) { const a = way[k - 1], b = way[k], n = Math.max(1, Math.ceil(farFrom(a, b) / 2)); for (let q = 1; q <= n; q++) { const p = { x: a.x + (b.x - a.x) * q / n, y: a.y + (b.y - a.y) * q / n, z: a.z + (b.z - a.z) * q / n }, d = farFrom(p, u) + Math.abs(p.y - u.y) * 4; if (d < bd) { bd = d; bk = k; bp = p; } } }
   const seg = astar(snap(u.x, u.z, u.y), snap(bp.x, bp.z, bp.y)), way1 = seg && smooth(seg);
   if (!way1) { const p = astar(snap(u.x, u.z, u.y), bomb.node); return { path: p ? smooth(p) : null, len: 1e9 }; }
@@ -2378,11 +2383,12 @@ function lurk(u) {
     if (canSpare(u) && farFrom(u, bomb) > 15) { const best = MAPDATA.zones.filter(z => z.id !== u.zone).map(z => ({ z: z.id, ...joinLine(u, z.id) })).filter(q => q.path && q.len > 3).sort((a, b) => a.len - b.len)[0];
       if (best) { Object.assign(u, { zone: best.z, path: best.path, pi: 1, runLeft: best.len, checking: null, pushing: false, move: 'walk' }); events.push({ t: state.t, type: 'line', by: u.name, zone: best.z }); } }
   }
-  if (!u.pushing && fightElsewhere(u.zone)) { u.pushing = true; u.move = 'run'; u.looks = 'none'; u.check = u.peek = false; u.checking = null; events.push({ t: state.t, type: 'push_line', by: u.name, zone: u.zone }); }
+  if (!u.pushing && fightElsewhere(u.zone)) { u.pushing = true; u.move = 'run'; u.looks = 'none'; u.check = u.peek = false; u.checking = null; { const q = joinLine(u, u.zone); if (q.path) { u.path = q.path; u.pi = 1; } } events.push({ t: state.t, type: 'push_line', by: u.name, zone: u.zone }); }
 }
 /** A defender with no enemy in sight: get to the spot, hold it in his role, throw, change, retake. */
 function thinkDef(u, dt) {
   if (bomb.planter === u && !bomb.planted) return thinkPlanter(u, dt);
+  { const n = u.mode !== 'move' && dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; } }
   if (u.mode !== 'move' && infoNade(u)) return;
   const n = !byHand(u) && u.mode !== 'move' && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type)
     && units.some(c => c.side === 'atk' && c.alive && (calledRight(u, c) || heardBy(u, c)) && Math.hypot(c.x - n.target.x, c.z - n.target.z) < tune.t_nade_trigger));
@@ -2998,8 +3004,9 @@ function etaPath(p, f, path, runLen, L, checks) {
   return run / tune.knife_speed + (len - run) / (v * (L.move === 'walk' ? tune.walk_ratio : 1) * (L.check ? tune.check_ratio : 1)) + checks * (tune.check_time + (L.peek && L.move === 'run' ? 3 / (v * tune.walk_ratio) - 3 / v : 0));
 }
 /** Whom a Support will follow on a line, by the plan (the same rule as in the fight). */
-const planLead = (p, f, zone) => f.stance !== 'support' ? f : p.squad.find(m => m !== f && m.zone === zone && m.stance !== 'support') || p.squad.find(m => m === f || m.zone === zone && m.stance === 'support') || f;
-const etaZone = (p, f, zone) => { const m = planLead(p, f, zone), q = routeFor({ zone }, m.i), L = legacy(m, p); return etaPath(p, m, q, q.runLen, L, looksOn(p, L, q)); };
+const planLead = (p, f, zone) => { if (f.stance !== 'support') return f; const on = p.squad.filter(m => m !== f && m.zone === zone), mates = on.filter(m => m.stance !== 'support'); // the one with the least way to go
+  return mates.length ? mates.reduce((b, m) => pathLen(planLine(p, m, zone)) < pathLen(planLine(p, b, zone)) ? m : b) : p.squad.find(m => m === f || on.includes(m)); };
+const etaZone = (p, f, zone) => { const m = planLead(p, f, zone), q = planLine(p, m, zone), L = legacy(m, p); return etaPath(p, m, q, q.runLen, L, looksOn(p, L, q)); };
 /** The line under a fighter's orders: seconds to the plant from the start, or from where he stands now. */
 function etaLine(p, f, u) {
   if (u && !u.alive) return '';
@@ -3242,8 +3249,8 @@ function setHint() {
   const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
   if (planStep === 'buff') { h.textContent = ''; return; }
   if (planStep === 'buy') { h.textContent = `Закупка: выберите бойца на карточке или на земле, потом оружие справа. Броня — кнопка на карточке, гранаты — на панели над ней; оружие и гранату можно перетащить другому. Дальше «К ПЛАНУ».`; return; }
-  h.textContent = atk ? `Стойки и направления на карточках, под ними время до плента. Оружие и гранату можно перетащить другому бойцу. Гранаты бойцы бросают сами, когда знают, где враг; любую оставшуюся можете бросить вы.`
-    : `${tap} силуэт: туда встанет ${f.name}. Оружие и гранату можно перетащить другому бойцу. Гранаты бойцы бросают сами, когда знают, где враг; любую оставшуюся можете бросить вы.`;
+  h.textContent = atk ? `Роли и направления на карточках. Толстая линия: бежит коротким путём, тонкая с изгибами: проверяет нычки. Гранаты уже стоят на линиях, рядом секунда взрыва: ${TOUCH ? 'тяните' : 'перетащите'} гранату по линии, чтобы бросить в другое место.`
+    : `${tap} силуэт: туда встанет ${f.name}. Гранаты бойцов уже стоят на карте, рядом секунда взрыва: ${TOUCH ? 'тяните' : 'перетащите'} гранату, чтобы бросить в другое место.`;
 }
 // ---- TAB: every fighter's own numbers ----
 let statsOpen = false;
@@ -3399,6 +3406,7 @@ function obey(k, c) {
   if (c.c === 'call') { const x = (CALLS[p.side] || []).find(q => q[0] === c.type); if (!x || !callCaptain(p.side, c.type)) return false; if (mineNow) toast(`Колл: ${x[1]}`); buildUI(); return true; }
   if (c.c === 'throw') return !!u && NADES.includes(c.t) && !!c.at && [c.at.x, c.at.y, c.at.z].every(Number.isFinite) && throwAt(k, c.i, c.t, { x: c.at.x, y: c.at.y, z: c.at.z });
   if (!stopped() || state.paused !== k) return false; // the rest is for a pause of one's own
+  if (c.c === 'nade') { const n = u && u.alive && NADES.includes(c.t) && nadeOf(u, c.t); if (!n || !c.at || ![c.at.x, c.at.y, c.at.z].every(Number.isFinite)) return false; const to = { x: c.at.x, y: c.at.y, z: c.at.z }, q = liveNade(u, { ...n, target: to }); if (!q) return false; Object.assign(n, { target: to, from: q.from, at: q.at, hand: true }); if (mineNow) { drawOrders(); buildUI(); } return true; }
   if (c.c === 'swap') return aFighter(c.i) && aFighter(c.j) && (c.kind === 'w' || NADES.includes(c.t)) && swapGear(k, c.i, c.j, c.kind, c.t);
   if (c.c === 'spot') { const s = slots.find(q => q.name === c.v); if (!s || p.side !== 'def' || !u || !u.alive) return false; orderSpot(u, s); }
   else if (c.c === 'zone') { if (!MAPDATA.zones.some(z => z.id === c.v) || p.side !== 'atk' || !u || !u.alive) return false; orderZone(u, c.v); }
@@ -3418,8 +3426,8 @@ function swapGear(k, i, j, kind, t) {
     if (live) { sw(ua, ub, 'primary'); sw(ua, ub, 'pistol'); for (const u of [ua, ub]) { u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(p, u.ref)); } }
   } else {
     if (live ? nadeOf(ub, t) : b.util[t]) { toast(`${b.name}: ${nadeOn(p.side, t).name.toLowerCase()} уже есть`); return false; }
-    sw(a.util, b.util, t); sw(a.own.util, b.own.util, t); aimNades(a); aimNades(b);
-    if (live) { const na = nadeOf(ua, t); ua.nades = ua.nades.filter(n => n !== na); ub.nades = [...ub.nades.filter(n => n.type !== t), na]; }
+    sw(a.util, b.util, t); sw(a.own.util, b.own.util, t); for (const f of [a, b]) if (f.nadeSet) f.nadeSet[t] = false; aimNades(a); aimNades(b);
+    if (live) { const na = nadeOf(ua, t); ua.nades = ua.nades.filter(n => n !== na); ub.nades = [...ub.nades.filter(n => n.type !== t), na]; replanLive(p); }
   }
   tone(740, 0.07, 'triangle', 0.15); events.push({ type: 'swap', kind, k, i, j }); return true;
 }
@@ -3455,23 +3463,26 @@ function resume() {
 /** While the fight stands still the map shows where the squad is going, and the spots to choose from. */
 function drawOrders() {
   overlay.visible = true; slotGfx.visible = true; drawSpots(); planGfx.visible = true; spawnSheet.visible = spawnLab.visible = false;
-  for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
-  for (const u of units) if (u.owner === state.paused && u.alive && u.path && u.pi < u.path.length) planGfx.add(lineMesh([u, ...u.path.slice(u.pi)], u.color, false, 0.3 + u.i * 0.02));
+  for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); } lineMats.length = 0;
+  for (const u of units) if (u.owner === state.paused && u.alive && u.path && u.pi < u.path.length) planGfx.add(bandMesh([{ x: u.x, y: u.y, z: u.z }, ...u.path.slice(u.pi)], u.color, { wide: u.looks === 'none' ? 0.62 : 0.32, off: (u.i - 2) * 0.3, slow: u.move === 'walk' ? Math.max(0, u.runLeft) : 1e9, op: u.i === sel ? 1 : 0.62 }));
+  drawNades(liveList(), i => match.players[state.paused].squad[i]);
 }
 /** A new role, tactic or rule for fighters already on the move. */
 function reorder(p) {
   if (p.side === 'def') state.defRule = p.rule;
   for (const u of units) { if (u.owner !== p.k || !u.alive) continue;
-    const L = legacy(u.ref, p); u.stance = u.ref.stance; u.fall = u.ref.fall; u.haz = u.ref.haz; const was = u.role;
+    const L = legacy(u.ref, p); u.stance = u.ref.stance; u.fall = u.ref.fall; u.haz = u.ref.haz; const was = u.role, looked = u.looks;
     for (const key of ['role', 'looks', 'peek', 'move', 'check', 'task', 'style', 'hear']) u[key] = L[key];
     if (was !== u.role && u.side === 'atk') { u.pushing = false; u.killsSeen = u.kills; if (u.mode === 'follow') { u.mode = 'route'; u.path = joinLine(u, u.zone).path; u.pi = 1; } u.lead = null; }
     if (u.pushing && u.side === 'atk') { u.move = 'run'; u.looks = 'none'; u.check = u.peek = false; }
-    if (u.looks === 'none') u.checking = null; }
+    if (u.looks === 'none') u.checking = null;
+    if (u.side === 'atk' && u.looks !== looked && u.mode === 'route' && !u.lead) { const q = joinLine(u, u.zone); if (q.path) { u.path = q.path; u.pi = 1; } } } // another tactic, another line
+  replanLive(p);
 }
 function orderZone(u, z) {
   if (u.zone === z && u.mode === 'route') return; u.zone = u.ref.zone = z;
   if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; }
-  const path = routePath({ x: u.x, y: u.y, z: u.z }, MAPDATA.zones.find(q => q.id === z));
+  const at = { x: u.x, y: u.y, z: u.z }, short = lineFrom(at, z, null), names = lookNames(u.looks, state.past, short), path = names.length ? lineFrom(at, z, names) : short;
   Object.assign(u, { path, pi: 1, runLeft: path.runLen, knifeLeft: path.runLen, mode: 'route', reached: false, defusing: false, crouch: false, checking: null });
 }
 /** Send a defender to a spot; the teammate who held it takes his. */
@@ -3565,7 +3576,7 @@ function showCurtain(p) {
   $('#overlay').className = 'curtain'; $('#overlay').hidden = false;
 }
 // ---- The duel over the network (net.js carries the messages) ----
-const NET_PLAN = ['weapon', 'armor', 'util', 'utilTarget', 'stance', 'zone', 'slot', 'fall', 'haz', 'gift', 'own'];
+const NET_PLAN = ['weapon', 'armor', 'util', 'utilTarget', 'nadeSet', 'stance', 'zone', 'slot', 'fall', 'haz', 'gift', 'own'];
 const netVer = () => { let h = 7; for (const c of JSON.stringify([CONFIG, BUFFS, ARMORY])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
 /** The enemy's fighters wear his side's colours, not the colours of the person's own squad. */
 function netColours() { for (const p of match.players) { p.name = p === my() ? 'Вы' : 'Соперник'; if (p !== my()) p.squad.forEach((f, i) => f.color = (p.side === 'atk' ? TEAM_COL : DEF_COL)[i]); } }
@@ -3607,7 +3618,8 @@ function netTake(p, d) {
   if (!TEMPOS.some(q => q[0] === d.tempo) || !RULES.some(q => q[0] === d.rule)) return false; p.tempo = d.tempo; p.rule = d.rule;
   const had = p.squad.map(f => JSON.stringify([f.own.weapon])).sort().join();
   for (const [i, f] of p.squad.entries()) { const q = d.squad[i]; if (!q || !q.own || !gun(q.weapon) || !gun(q.own.weapon) || ![0, 1].includes(q.armor) || atk && !MAPDATA.zones.some(z => z.id === q.zone) || !atk && !slots.some(s => s.name === q.slot)) return false;
-    for (const k of NET_PLAN) f[k] = q[k]; if (q.gift && !gun(q.gift.weapon)) return false; }
+    for (const k of NET_PLAN) f[k] = q[k];
+    { const at = f.utilTarget || {}, set = f.nadeSet || {}, ok = t => !!at[t] && [at[t].x, at[t].y, at[t].z].every(Number.isFinite); f.nadeSet = Object.fromEntries(NADES.map(t => [t, !!set[t] && ok(t)])); f.utilTarget = Object.fromEntries(NADES.map(t => [t, ok(t) ? { x: at[t].x, y: at[t].y, z: at[t].z } : null])); } if (q.gift && !gun(q.gift.weapon)) return false; }
   return p.squad.map(f => JSON.stringify([f.own.weapon])).sort().join() === had && spentOf(p) <= p.bank && new Set(p.squad.map(f => f.slot).filter(Boolean)).size === (atk ? 0 : 5);
 }
 function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay').className = ''; showStep(); }
@@ -3761,7 +3773,7 @@ function keepPace(now) {
   const r = renderer.getPixelRatio(), low = Math.min(1, devicePixelRatio); if (r > low) renderer.setPixelRatio(Math.max(low, r - 0.25)); else if (!pace.light) { pace.light = true; renderer.shadowMap.autoUpdate = false; }
 }
 let radarT = 0;
-function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); scenes[scene].draw(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
+function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); scenes[scene].draw(); placeMarks(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
 function frame(now) { if (now) keepPace(now); tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 

@@ -1,0 +1,339 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Routes that follow the tactic, and the grenades that lie on them (the person's rules, 2026-12-24).
+// A fighter who checks nothing runs the shortest way. One who checks hiding places comes out on each of them wide, along the far wall,
+// so his line bends left and right. The line in the plan is the way he really goes. Every bought grenade has its place on the line
+// before the round, with the second it goes off; the player drags it along the line.
+// The globals used here (astar, los, slots, tune…) belong to index.html and are read only when a function is called.
+'use strict';
+
+// ---- The shape of a line ----
+/** A point s metres along a path, with the leg it lies on: {x, y, z, layer, k}. */
+function pointAt(path, s) {
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], d = Math.hypot(b.x - a.x, b.z - a.z);
+    if (s <= d || i === path.length - 1) { const q = d ? Math.max(0, Math.min(1, s / d)) : 0, x = a.x + (b.x - a.x) * q, z = a.z + (b.z - a.z) * q; return { x, z, y: groundY(x, z, b.layer ? BR[5] : a.y + (b.y - a.y) * q), layer: b.layer, k: i }; }
+    s -= d;
+  }
+  return { ...path[0], k: 1 };
+}
+/** Metres along a path to its point nearest to p on the same floor, and how far off p is: {s, off}. */
+function nearOn(path, p) {
+  let best = { s: 0, off: 1e9 }, L = 0;
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1], b = path[i], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); if (!d) continue;
+    const q = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (d * d))), off = Math.hypot(a.x + dx * q - p.x, a.z + dz * q - p.z) + Math.abs(a.y + (b.y - a.y) * q - (p.y === undefined ? a.y : p.y)) * 2;
+    if (off < best.off) best = { s: L + d * q, off };
+    L += d;
+  }
+  return best;
+}
+/** Walls are felt this far (cells) when a line is laid: a fighter does not scrape along them. */
+let WALLNEAR = null;
+function wallNear() {
+  if (WALLNEAR) return WALLNEAR; WALLNEAR = new Float32Array(NX * NZ).fill(1);
+  for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) { const i = iz * NX + ix; if (!walkable(i)) continue;
+    let near = 9; for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) { const jx = ix + dx, jz = iz + dz; if (jx < 0 || jz < 0 || jx >= NX || jz >= NZ || !walkable(jz * NX + jx)) near = Math.min(near, Math.hypot(dx, dz)); }
+    WALLNEAR[i] = near < 1.5 ? 1.9 : near < 2.5 ? 1.25 : 1; }
+  return WALLNEAR;
+}
+/** The shortest way down the same lane as a line: cells far from it cost too much to cut through another lane. */
+function tightRoute(base) {
+  const cost = new Float32Array(NX * NZ).fill(5), r = Math.ceil(tune.lane_width / R);
+  for (let s = 0, L = pathLen(base); s <= L; s += 1) { const p = pointAt(base, s), cx = Math.floor(p.x / R), cz = Math.floor(p.z / R);
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const ix = cx + dx, iz = cz + dz; if (ix >= 0 && iz >= 0 && ix < NX && iz < NZ && dx * dx + dz * dz <= r * r) cost[iz * NX + ix] = 1; } }
+  const p = astar(snap(base[0].x, base[0].z, base[0].y), bomb.node, cost); if (!p) return base;
+  const out = smooth([base[0], ...p.slice(1)]); return pathLen(out) < pathLen(base) ? out : base;
+}
+/** Where along a path each hiding place first comes in sight (metres): {name: s}. The same rule as the check in the fight. */
+function sightsOn(path) {
+  if (path.sights) return path.sights; const out = {}, L = pathLen(path);
+  for (let s = 0; s <= L; s += 0.5) { const p = pointAt(path, s), e = { x: p.x, y: p.y + 1.6, z: p.z };
+    for (const q of slots) if (out[q.name] === undefined && Math.hypot(q.x - p.x, q.z - p.z) < tune.check_range && levelSee(p, q) && los(e, { x: q.x, y: q.y + 1, z: q.z })) out[q.name] = s; }
+  path.seen = Object.keys(out); path.checks = path.seen.length; return path.sights = out;
+}
+/** The place to come out on a hiding place from: as far as the lane allows from the corner that hides it, just as it comes in sight. Null when no corner hides it. */
+function wideSpot(path, s0, q) {
+  const seen = pointAt(path, s0), was = pointAt(path, Math.max(0, s0 - 0.8)), eye1 = { x: q.x, y: q.y + 1, z: q.z };
+  if (s0 < 1 || s0 > pathLen(path) - tune.wide_end || los({ x: was.x, y: was.y + 1.6, z: was.z }, eye1)) return null; // it only came near enough: nothing to come round
+  const d = Math.hypot(q.x - was.x, q.z - was.z), n = Math.ceil(d / 0.25); let c = null; // the corner: the first wall between them, seen from him
+  for (let k = 1; k < n && !c; k++) { const x = was.x + (q.x - was.x) * k / n, z = was.z + (q.z - was.z) * k / n, i = cellIdx(x, z); if (i < 0 || !seeThrough(i) || COVER[i] > 1.3) c = { x, z }; }
+  if (!c || Math.hypot(c.x - seen.x, c.z - seen.z) > tune.wide_reach) return null; // a corner far ahead: a step aside here changes nothing
+  const r = Math.ceil(tune.wide_reach / R), cx = Math.floor(seen.x / R), cz = Math.floor(seen.z / R), cost = wallNear(), d0 = Math.hypot(seen.x - c.x, seen.z - c.z); let best = null, bw = d0 + tune.wide_gain;
+  for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+    const ix = cx + dx, iz = cz + dz; if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ) continue; const i = iz * NX + ix; if (!walkable(i) || bridgeCell[i] || cost[i] > 1.5) continue;
+    const x = (ix + .5) * R, z = (iz + .5) * R, y = NAV.h[i] / 10; if (Math.abs(y - seen.y) > 0.7) continue;
+    const near = nearOn(path, { x, z, y: seen.y }); if (near.off > tune.wide_reach || Math.abs(near.s - s0) > 5) continue;
+    const from = Math.hypot(x - c.x, z - c.z), dd = Math.hypot(x - q.x, z - q.z); if (dd > tune.check_range) continue;
+    const w = from - 0.45 * near.off - 0.25 * Math.abs(near.s - s0); if (w <= bw) continue;
+    if (!los({ x, y: y + 1.6, z }, eye1) || !clearWalk({ ...pointAt(path, near.s) }, { x, z, y })) continue;
+    bw = w; best = { x, y, z, layer: 0, s: near.s, spot: q.name, gain: from - d0, c, d0 };
+  }
+  return best;
+}
+/** Where a line turns round a corner, the outer side of the turn: the corner is passed along the far wall. */
+function wideTurns(path) {
+  const out = [], cost = wallNear(), L = pathLen(path); let s = 0;
+  for (let i = 1; i < path.length - 1; i++) {
+    const a = path[i - 1], b = path[i], c = path[i + 1], d1 = Math.hypot(b.x - a.x, b.z - a.z), d2 = Math.hypot(c.x - b.x, c.z - b.z); s += d1;
+    if (b.layer || s > L - tune.wide_end || !d1 || !d2) continue;
+    const ux = (b.x - a.x) / d1, uz = (b.z - a.z) / d1, vx = (c.x - b.x) / d2, vz = (c.z - b.z) / d2; if (ux * vx + uz * vz > 0.87) continue; // less than 30 degrees
+    const ox = ux - vx, oz = uz - vz, o = Math.hypot(ox, oz); let q = null; // away from the inside of the turn
+    for (let m = 0.5; m <= tune.wide_turn; m += 0.5) { const x = b.x + ox / o * m, z = b.z + oz / o * m, j = cellIdx(x, z); if (j < 0 || !walkable(j) || bridgeCell[j]) break; const p = { x, z, y: NAV.h[j] / 10, layer: 0 }; if (!clearWalk(b, p)) break; if (cost[j] < 1.5) q = { ...p, s, gain: m }; }
+    if (q && q.gain >= 1) out.push(q);
+  }
+  return out;
+}
+/** The way of a fighter who looks into these hiding places: from one wide spot to the next. */
+function wideRoute(tight, names) {
+  const sights = sightsOn(tight), outs = [];
+  for (const q of slots) if (names.includes(q.name) && sights[q.name] !== undefined) { const o = wideSpot(tight, sights[q.name], q); if (o) outs.push(o); }
+  const near = Object.entries(sights).filter(([n]) => names.includes(n)).map(([, s]) => s);
+  outs.push(...wideTurns(tight).filter(o => near.some(s => s > o.s - 8 && s < o.s + 20)));
+  outs.sort((a, b) => a.s - b.s); const via = [];
+  for (const o of outs) { const l = via[via.length - 1]; if (l && o.s - l.s < tune.wide_apart) { if (o.gain > l.gain) via[via.length - 1] = o; } else via.push(o); } // two spots behind one corner: one step aside
+  while (via.length) { // a step that does not help on the finished line is dropped: he must really come in sight farther from the corner than on the short way
+    const out = through(tight, via), sees = sightsOn(out), idle = via.findIndex(o => { const s = sees[o.spot]; if (!o.spot) return false; if (s === undefined) return true; const p = pointAt(out, s); return Math.hypot(p.x - o.c.x, p.z - o.c.z) < o.d0 + tune.wide_gain; });
+    if (idle < 0) { out.wide = via; return out; } via.splice(idle, 1);
+  }
+  return tight;
+}
+/** A line that keeps to the lane of another one and passes through the given points. */
+function through(tight, via) {
+  const out = [tight[0]]; let cur = snap(tight[0].x, tight[0].z, tight[0].y);
+  for (const o of [...via, null]) {
+    const to = o ? snap(o.x, o.z, o.y) : bomb.node, prev = out[out.length - 1], a = nearOn(tight, prev).s, b = o ? o.s : pathLen(tight), seg = astar(cur, to, laneCost(tight, a, b));
+    if (!seg) return tight; out.push(...smooth([prev, ...seg.slice(1)]).slice(1)); cur = to;
+  }
+  return out;
+}
+/** Prices for the way between two points of a line: near it, off the walls. */
+function laneCost(path, a, b) {
+  const w = wallNear(), cost = new Float32Array(NX * NZ).fill(6), r = Math.ceil(tune.lane_width / R);
+  for (let s = Math.max(0, a - 2); s <= b + 2; s += 1) { const p = pointAt(path, s), cx = Math.floor(p.x / R), cz = Math.floor(p.z / R);
+    for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) { const ix = cx + dx, iz = cz + dz; if (ix >= 0 && iz >= 0 && ix < NX && iz < NZ && dx * dx + dz * dz <= r * r) cost[iz * NX + ix] = w[iz * NX + ix]; } }
+  return cost;
+}
+
+// ---- Which line a fighter takes ----
+const lineCache = {};
+/** A line from a point through a zone to the bomb. names: the hiding places he looks into on the way (none: the shortest way). */
+function lineFrom(from, zone, names) {
+  const z = MAPDATA.zones.find(q => q.id === zone), tight = tightRoute(routePath(from, z)), out = names === null ? tight : wideRoute(tight, names);
+  out.knifeLen = out.runLen = lenTo(out, z.runTo); return out;
+}
+/** The names of the hiding places in sight on a zone's short way that a fighter would look into. looks: 'all', 'past' or 'none'; past: a set of names. */
+function lookNames(looks, past, path) { return looks === 'none' ? [] : Object.keys(sightsOn(path)).filter(n => looks === 'all' || past.has(n)).sort(); }
+/** Fighter i's line from the start of the attack, kept once laid. */
+function lineFor(zone, i, looks = 'none', past = new Set()) {
+  const k0 = i + ':' + zone, tight = lineCache[k0] || (lineCache[k0] = lineFrom(spawnPts[i], zone, null)), names = lookNames(looks, past, tight); if (!names.length) return tight;
+  const k = k0 + ':' + names.join(); if (lineCache[k]) return lineCache[k];
+  const out = wideRoute(tight, names); if (out !== tight) out.knifeLen = out.runLen = lenTo(out, MAPDATA.zones.find(q => q.id === zone).runTo); return lineCache[k] = out;
+}
+const pastOf = p => new Set(p.past.slice(0, tune.past_rounds).flatMap(q => [...q]));
+/** The line a fighter of squad p would take through a zone, by his role and the squad's tactic. */
+const planLine = (p, f, zone = f.zone) => lineFor(zone, f.i, legacy(f, p).looks, pastOf(p));
+
+// ---- The plan of the grenades ----
+/** The whole attack walked through without an enemy: when each fighter is where on his line. steps[i] = seconds by quarter metres; path, lead, gap: how he goes. stops: {i: [s, …]} where he stands to throw. */
+function rehearse(p, stops = {}) {
+  const past = pastOf(p), run = p.squad.map(f => { if (!f.zone) return null; const m = planLead(p, f, f.zone), L = legacy(f, p), path = planLine(p, m); return { f, L, path, len: pathLen(path), sights: sightsOn(path), near: closeOn(path, L.check ? 9 : 15), runLeft: path.runLen, s: 0, stop: 0, at: [0], lead: m === f ? null : m.i, base: tune.knife_speed * W(f.weapon).speed / 250, gap: 0, todo: (stops[f.i] || []).slice().sort((a, b) => a - b) }; });
+  for (const r of run) if (r && r.lead !== null) r.gap = tune.support_gap * (1 + 0.6 * run.filter(q => q && q.lead === r.lead && q.f.i < r.f.i).length);
+  const cleared = new Set(), dt = 1 / 30;
+  for (let t = dt; t < 90 && run.some(r => r && r.s < r.len); t += dt) for (const r of run) {
+    if (!r || r.s >= r.len) continue;
+    if (r.stop > 0) { r.stop -= dt; if (r.stop <= 0 && r.check) { cleared.add(r.check); r.check = null; } continue; }
+    if (r.todo.length && r.s >= r.todo[0]) { r.todo.shift(); r.stop = tune.throw_time; continue; }
+    const wanted = n => !cleared.has(n) && (r.L.looks === 'all' || r.L.looks === 'past' && past.has(n)); let v, ease = false;
+    if (r.lead === null) {
+      const look = Object.keys(r.sights).find(n => r.s >= r.sights[n] && wanted(n)); if (look) { r.check = look; r.stop = tune.check_time; continue; }
+      for (const n in r.near) if (r.s >= r.near[n]) cleared.add(n);
+      ease = r.L.peek && r.runLeft <= 0 && Object.keys(r.sights).some(n => wanted(n) && r.sights[n] - r.s < 3 && r.sights[n] > r.s);
+      v = r.runLeft > 0 ? tune.knife_speed : r.base * (r.L.move === 'walk' || ease ? tune.walk_ratio : 1) * (r.L.check ? tune.check_ratio : 1); r.s += v * dt;
+    } else { const l = run[r.lead]; v = tune.knife_speed; r.s = Math.max(r.s, l.s >= l.len ? r.s + r.base * dt : Math.min(r.s + v * tune.support_catch * dt, l.s - r.gap)); }
+    r.runLeft = r.path.runLen - r.s; while (r.at.length <= r.s * 4) r.at.push(t);
+  }
+  return run;
+}
+/** Where along a path a hiding place is so near that a passing fighter sees it empty without stopping. */
+function closeOn(path, reach) {
+  const key = 'near' + reach; if (path[key]) return path[key]; const out = {}, L = pathLen(path);
+  for (let s = 0; s <= L; s += 1) { const p = pointAt(path, s); for (const q of slots) if (out[q.name] === undefined && Math.hypot(q.x - p.x, q.z - p.z) < reach && levelSee(p, q) && los({ x: p.x, y: p.y + 1.6, z: p.z }, { x: q.x, y: q.y + 1, z: q.z })) out[q.name] = s; }
+  return path[key] = out;
+}
+const timeAt = (r, s) => r.at[Math.min(r.at.length - 1, Math.max(0, Math.round(s * 4)))];
+/** Seconds from a throw to the grenade going off. */
+const popDelay = (t, d) => { const flight = Math.max(0.5, d / 15); return t === 'smoke' ? flight : Math.max(flight, tune.grenade_fuse); };
+const NADE_LEAD = t => tune['lead_' + t];
+/** Metres along the path where he stops to throw a grenade of kind t at a point; null when he never comes near enough.
+    Into a hiding place: just before it comes in sight. Onto his own line: as far ahead of himself as this kind needs. Elsewhere: as soon as he is that near. */
+function throwSpot(path, t, at) {
+  const L = pathLen(path), reach = nadeRange(t) * 0.98, d = s => { const p = pointAt(path, s); return Math.hypot(p.x - at.x, p.z - at.z); }, near = nearOn(path, at);
+  const spot = slots.find(q => Math.hypot(q.x - at.x, q.z - at.z) < 1.5 && Math.abs(q.y - at.y) < 1.5), sees = spot && sightsOn(path)[spot.name];
+  let s = sees !== undefined && spot ? Math.max(1, sees - 2) : near.off < 10 ? Math.max(1, near.s - NADE_LEAD(t)) : 1;
+  const far = near.off < 10 || spot ? reach : Math.min(reach, NADE_LEAD(t));
+  for (; s <= L; s += 0.5) if (d(s) <= far) return s;
+  return d(near.s) <= reach ? Math.max(1, near.s) : null;
+}
+/** Places on a line worth a smoke or a flash, the way onto the plant first, then back towards the start, ten metres apart. */
+function keyPoints(path, f, t) {
+  const c = defaultTarget(f, t), L = pathLen(path), out = [Math.min(nearOn(path, c).s, L - 6)];
+  for (const s of Object.values(sightsOn(path)).map(s => s + 5).sort((a, b) => b - a)) if (s > path.runLen + 12 && s < L - 8 && out.every(q => Math.abs(q - s) > 10)) out.push(s);
+  return out;
+}
+/** Every grenade a squad holds, with its place and time: [{i, t, target, s, from, at, pop, hand}]. at: seconds from the start to the throw, pop: to the blast. hand: put there by the player.
+    What he has not placed himself is placed for him, each of one kind in a place of its own. It also writes the places into the fighters. */
+function planNades(p) {
+  const out = [], used = new Set(), past = pastOf(p), add = (f, t, n) => { f.utilTarget[t] = n.target; out.push({ i: f.i, t, hand: !!f.nadeSet[t], ...n }); };
+  for (const f of p.squad) { f.nadeSet = f.nadeSet || {}; for (const t of NADES) if (!f.util[t]) { f.utilTarget[t] = null; f.nadeSet[t] = false; } }
+  if (p.side === 'def') {
+    for (const f of p.squad) { const me0 = slots.find(s => s.name === f.slot); if (!me0) continue;
+      for (const t of NADES) { if (!f.util[t]) continue; const far = q => Math.hypot(q.x - me0.x, q.z - me0.z), ok = q => q && far(q) <= nadeRange(t);
+        if (!f.nadeSet[t] || !ok(f.utilTarget[t])) { f.nadeSet[t] = false; f.utilTarget[t] = null; }
+        const target = f.utilTarget[t] && f.nadeSet[t] ? f.utilTarget[t] : approaches().filter(q => ok(q) && far(q) > nadeSize(t) + 3 && !used.has(t + q.key)).sort((a, b) => far(a) - far(b))[0]; if (!target) continue;
+        if (target.key) used.add(t + target.key); const at0 = { x: target.x, y: target.y, z: target.z }, pop0 = arrival(at0) - (t === 'smoke' ? 1.5 : 0), wait = popDelay(t, far(at0)), at = Math.max(0.5, pop0 - wait);
+        add(f, t, { target: at0, s: null, from: { x: me0.x, y: me0.y, z: me0.z }, at, pop: at + wait }); } }
+    return out;
+  }
+  const lines = p.squad.map(f => f.zone ? planLine(p, planLead(p, f, f.zone)) : null);
+  for (const f of p.squad) for (const t of NADES) if (f.util[t] && f.nadeSet[t] && lines[f.i]) { const s = f.utilTarget[t] ? throwSpot(lines[f.i], t, f.utilTarget[t]) : null; if (s === null) f.nadeSet[t] = false; else add(f, t, { target: f.utilTarget[t], s }); }
+  for (const f of p.squad) { const path = lines[f.i]; if (!path) continue;
+    for (const t of NADES) { if (!f.util[t] || f.nadeSet[t]) continue; let target = null, s = null;
+      if (t === 'he' || t === 'molotov') { // into a hiding place by the line: first where the enemy sat lately, then from the plant back
+        const sees = sightsOn(path), list = slots.filter(q => sees[q.name] > path.runLen && nearOn(path, q).off < 14 && !used.has('spot' + q.name)).sort((a, b) => past.has(b.name) - past.has(a.name) || sees[b.name] - sees[a.name]);
+        for (const q of list) { const at = { x: q.x, y: q.y, z: q.z }; s = throwSpot(path, t, at); if (s !== null) { target = at; used.add('spot' + q.name); break; } }
+      } else for (const k of keyPoints(path, f, t)) { const c = pointAt(path, k), at = { x: c.x, y: c.y, z: c.z }; if (out.some(n => n.t === t && Math.hypot(n.target.x - at.x, n.target.z - at.z) < 8)) continue; s = throwSpot(path, t, at); if (s !== null) { target = at; break; } }
+      if (target) add(f, t, { target, s }); else f.utilTarget[t] = null; } }
+  const stops = {}; for (const n of out) (stops[n.i] = stops[n.i] || []).push(n.s);
+  const run = rehearse(p, stops);
+  for (const n of out) { const q = pointAt(lines[n.i], n.s); n.from = { x: q.x, y: q.y, z: q.z }; n.at = timeAt(run[n.i], n.s); n.pop = n.at + popDelay(n.t, Math.hypot(q.x - n.target.x, q.z - n.target.z)); }
+  return out;
+}
+/** Points on the three ways in where the defence meets the attack, for its own grenades. */
+let WAYSIN = null;
+function approaches() {
+  if (WAYSIN) return WAYSIN; WAYSIN = [];
+  for (const z of MAPDATA.zones) { const path = lineFor(z.id, 2), L = pathLen(path); for (const back of [20, 32, 46]) { const q = pointAt(path, L - back); if (WAYSIN.every(w => Math.hypot(w.x - q.x, w.z - q.z) > 7)) WAYSIN.push({ x: q.x, y: q.y, z: q.z, key: z.id + back }); } }
+  return WAYSIN;
+}
+/** The earliest second an attacker can be at a point, at a run: what the defence times its grenades by. */
+function arrival(at) {
+  let best = 1e9; for (const z of MAPDATA.zones) { const n = nearOn(lineFor(z.id, 2), at); if (n.off < 9) best = Math.min(best, n.s / tune.knife_speed); }
+  return best > 1e8 ? tune.plant_at : best;
+}
+/** The same for a fighter in the middle of the fight: from where he is now, along what is left of his way. Null when he will not come near enough. */
+function liveNade(u, n) {
+  if (!n.target || n.thrown || !u.alive) return null; const d0 = Math.hypot(u.x - n.target.x, u.z - n.target.z);
+  if (u.side === 'def') { if (d0 > nadeRange(n.type)) return null; const at = Math.max(state.t + 0.3, arrival(n.target) - popDelay(n.type, d0)); return { from: { x: u.x, y: u.y, z: u.z }, at, pop: at + popDelay(n.type, d0) }; }
+  const m = u.lead || u; if (!m.path || m.pi >= m.path.length) return null; const path = [{ x: m.x, y: m.y, z: m.z }, ...m.path.slice(m.pi)], s = throwSpot(path, n.type, n.target); if (s === null) return null;
+  const q = pointAt(path, s), run = Math.min(s, Math.max(0, m.runLeft)), at = state.t + run / tune.knife_speed + (s - run) / Math.max(0.5, moveSpeed({ ...m, knife: false, runLeft: 0 })); return { from: { x: q.x, y: q.y, z: q.z }, at, pop: at + popDelay(n.type, Math.hypot(q.x - n.target.x, q.z - n.target.z)) };
+}
+/** New ways in the fight: every grenade still in hand gets its throwing place on them. */
+function replanLive(p) { for (const u of units) if (u.owner === p.k && u.alive) for (const n of u.nades) if (!n.thrown) { const q = liveNade(u, n); n.from = q && q.from; n.at = q && q.at; } }
+/** Is it time for a grenade of the plan? An attacker throws at its place on his line, a defender at its second. One the player placed flies whatever happens; the game's own waits when a teammate would be hurt. */
+function dueNade(u) {
+  if (aim && unitOf(aim.k, aim.i) === u) return null;
+  return u.nades.find(n => !n.thrown && n.from && (u.side === 'atk' ? farFrom(u, n.from) < 0.8 && Math.abs(u.y - n.from.y) < 1.5 : byHand(u) && state.t >= n.at && state.t < n.at + 6)
+    && farFrom(u, n.target) <= nadeRange(n.type) && (n.hand || !units.some(m => m.alive && m.side === u.side && Math.abs(m.y - n.target.y) < 2.5 && (n.type === 'flash' ? m !== u && farFrom(m, n.target) < tune.flash_radius * 0.6 && los(eye(m), { x: n.target.x, y: n.target.y + 0.3, z: n.target.z }) : n.type !== 'smoke' && farFrom(m, n.target) < nadeSize(n.type) + tune.nade_safe)))) || null;
+}
+
+// ---- Drawing ----
+const lineMats = [];
+/** A flat band along a path. wide: metres across; slow: metres from which he walks (drawn as dashes). Arrows run along it the way he goes. */
+function bandMesh(path, color, { wide = 0.5, off = 0, slow = 1e9, op = 1, order = 6 } = {}) {
+  const pts = [path[0]]; // corners rounded a little: easier on the eye
+  for (let i = 1; i < path.length - 1; i++) { const a = path[i - 1], b = path[i], c = path[i + 1], d1 = Math.hypot(b.x - a.x, b.z - a.z), d2 = Math.hypot(c.x - b.x, c.z - b.z), k1 = Math.min(1, d1 / 2) / (d1 || 1), k2 = Math.min(1, d2 / 2) / (d2 || 1);
+    for (const q of [0, 0.5, 1]) { const w = [(1 - q) * (1 - q), 2 * q * (1 - q), q * q], g = v => w[0] * (b[v] + (a[v] - b[v]) * k1) + w[1] * b[v] + w[2] * (b[v] + (c[v] - b[v]) * k2); pts.push({ x: g('x'), y: g('y'), z: g('z'), layer: b.layer }); } }
+  pts.push(path[path.length - 1]);
+  const pos = [], uv = [], idx = [], L = pathLen(pts), n = Math.max(2, Math.ceil(L / 0.5));
+  for (let k = 0; k <= n; k++) { const s = L * k / n, p = pointAt(pts, s), a = pointAt(pts, Math.max(0, s - 0.3)), b = pointAt(pts, Math.min(L, s + 0.3)), d = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / d, nz = (b.x - a.x) / d;
+    for (const e of [-1, 1]) { pos.push(p.x + nx * (off + e * wide / 2), p.y + 0.18, p.z + nz * (off + e * wide / 2)); uv.push(s, e); }
+    if (k) idx.push(k * 2 - 2, k * 2 - 1, k * 2, k * 2 - 1, k * 2 + 1, k * 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, uniforms: { col: { value: new THREE.Color(color) }, op: { value: op }, t: { value: 0 }, slow: { value: slow }, wide: { value: wide } },
+    vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 col; uniform float op, t, slow, wide; varying vec2 v;
+      void main() { float e = abs(v.y), walk = step(slow, v.x), a = op; vec3 c = col;
+        if (walk > 0.5 && fract((v.x - t * 1.6) / 1.5) > 0.62) discard;
+        float w = fract((v.x + e * wide * 0.6 - t * 5.0) / 3.2); if (walk < 0.5 && w < 0.17) c = mix(c, vec3(1.0), 0.85);
+        c = mix(c, vec3(0.03, 0.025, 0.02), smoothstep(0.62, 0.86, e)); gl_FragColor = vec4(c, a);
+        #include <colorspace_fragment>
+      }` });
+  lineMats.push(m); const out = new THREE.Mesh(g, m); out.renderOrder = order; out.frustumCulled = false; return out;
+}
+/** The squad's lines and grenades over the map. */
+let nadePlan = [];
+function drawRoutes() {
+  lineMats.length = 0; const p = me(), atk = p.side === 'atk', order = [...p.squad].sort((a, b) => (a.i === sel) - (b.i === sel));
+  if (atk) for (const f of order) { if (!f.zone) continue;
+    const m = planLead(p, f, f.zone), path = planLine(p, m), L = legacy(m, p), on = f.i === sel, mates = p.squad.filter(q => q.zone === f.zone), off = (mates.indexOf(f) - (mates.length - 1) / 2) * 0.55, checks = L.looks === 'none' ? [] : lookNames(L.looks, pastOf(p), path);
+    planGfx.add(bandMesh(path, f.color, { wide: m !== f ? 0.26 : checks.length ? 0.32 : 0.62, off, slow: L.move === 'walk' ? path.runLen : 1e9, op: on ? 1 : 0.62, order: on ? 8 : 6 }));
+    if (on) for (const n of checks) { const q = slots.find(s => s.name === n), a = pointAt(path, sightsOn(path)[n]); planGfx.add(lineMesh([a, q], '#ffffff', true, 0.4)); const r = ringMesh(0.45, '#ffffff', 0.16, 0.9); r.position.set(a.x, a.y + 0.2, a.z); r.renderOrder = 9; planGfx.add(r); } }
+  nadePlan = planNades(p); drawNades(nadePlan, i => p.squad[i]);
+}
+/** Where each grenade lands, how much ground it takes, and from where it is thrown. */
+function drawNades(list, who) {
+  for (const n of list) { const f = who(n.i), on = f.i === sel, col = NADE_COL[n.t], r = nadeSize(n.t);
+    const d = new THREE.Mesh(new THREE.CircleGeometry(n.t === 'flash' ? 1.2 : r, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: on ? 0.28 : 0.12, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); d.rotation.x = -Math.PI / 2; d.position.set(n.target.x, n.target.y + 0.14, n.target.z); d.renderOrder = 5; planGfx.add(d);
+    const a = n.from, b = n.target, h = Math.min(8, 1.5 + Math.hypot(a.x - b.x, a.z - b.z) * 0.22), arc = Array.from({ length: 25 }, (_, k) => { const q = k / 24; return { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q + Math.sin(Math.PI * q) * h, z: a.z + (b.z - a.z) * q }; });
+    if (on) { planGfx.add(lineMesh(arc, col, true, 0.3)); const s = ringMesh(0.55, f.color, 0.25); s.position.set(a.x, a.y + 0.2, a.z); s.renderOrder = 9; planGfx.add(s); } }
+  drawMarks(list, who);
+}
+const NADE_COL = { he: '#9fd05a', flash: '#9fdcff', smoke: '#e6e6e6', molotov: '#ff9a3a' };
+const secs = s => s.toFixed(1).replace('.', ',') + ' с';
+/** The grenades as buttons over the map: the picture and the second it goes off. They lie on the page, so a finger can take one. */
+function drawMarks(list, who) {
+  setHTML($('#nmarks'), list.map(n => { const f = who(n.i), nm = nadeOn(f.side, n.t).name; return `<button class="nmark n-${n.t} ${n.i === sel ? 'on' : ''}" data-nm="${n.i}:${n.t}" style="--c:${f.color}" title="${esc(`${f.name}, ${nm}: ${state.phase === 'live' ? 'взорвётся' : 'взрыв'} на ${secs(n.pop)}. Перетащите по линии`)}">${nadeImg(n.t)}<b>${secs(state.phase === 'live' ? Math.max(0, n.pop - state.t) : n.pop)}</b></button>`; }).join(''));
+  markList = list; markEls = [...$('#nmarks').children]; markAt = '';
+}
+let markList = [], markEls = [], markAt = '', nmDrag = null; const markV = new THREE.Vector3();
+/** Every picture: the arrows run along the lines, and the buttons stay over their places without covering each other. */
+function placeMarks() {
+  const box = $('#nmarks'), show = overlay.visible && planGfx.visible && (scene === 'plan' && planStep === 'plan' || paused()); box.hidden = !show; if (!show) return;
+  if (nmDrag && nmDrag.at) moveMark();
+  const t = CALM.matches ? 0 : clock.now() % 1000; for (const m of lineMats) m.uniforms.t.value = t;
+  cam.updateMatrixWorld(); const w = innerWidth, h = innerHeight, sig = cam.matrixWorld.elements.map(v => v.toFixed(3)).join() + w + 'x' + h; if (sig === markAt) return; markAt = sig;
+  const at = markList.map((n, k) => { markV.set(n.target.x, n.target.y + 0.2, n.target.z).project(cam); return { k, x: (markV.x + 1) / 2 * w, y: (1 - markV.y) / 2 * h, out: markV.z > 1, on: n.i === sel }; }), done = [];
+  for (const a of at.sort((p, q) => q.on - p.on || p.y - q.y)) { const el = markEls[a.k]; el.hidden = a.out; if (a.out) continue; const W0 = a.on ? 50 : 42, H0 = a.on ? 54 : 46; let x = a.x, y = a.y;
+    for (let tries = 0; tries < 12; tries++) { const hitBy = done.find(d => Math.abs(d.x - x) < (d.w + W0) / 2 && Math.abs(d.y - y) < (d.h + H0) / 2); if (!hitBy) break; x = hitBy.x + (hitBy.w + W0) / 2 + 1; if (tries % 4 === 3) { x = a.x; y = hitBy.y - (hitBy.h + H0) / 2 - 1; } }
+    done.push({ x, y, w: W0, h: H0 }); el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; }
+}
+/** Where a grenade dragged to a point of the floor lands: into a hiding place or onto the fighter's line when one is near, else right there. */
+function snapNade(i, p) {
+  const s = slots.reduce((b, q) => { const d = Math.hypot(q.x - p.x, q.z - p.z) + Math.abs(q.y - p.y); return d < b.d ? { d, q } : b; }, { d: 1.6, q: null }).q; if (s) return { x: s.x, y: s.y, z: s.z };
+  const f = me().squad[i], u = state.phase === 'live' && unitOf(me().k, i), m = u && (u.lead || u), path = f.side !== 'atk' ? null : u ? m.path && m.pi < m.path.length ? [{ x: m.x, y: m.y, z: m.z }, ...m.path.slice(m.pi)] : null : f.zone ? planLine(me(), planLead(me(), f, f.zone)) : null;
+  if (path) { const n = nearOn(path, p); if (n.off < tune.nade_snap) { const q = pointAt(path, n.s); return { x: q.x, y: q.y, z: q.z }; } }
+  return { x: p.x, y: p.y, z: p.z };
+}
+/** The dragged grenade follows the pointer: its place, its time, the place of the throw. Where he cannot throw it stays at the last good place. */
+function moveMark() {
+  const g = nmDrag, h = floorAt(g.at); g.at = null; g.bad = true;
+  if (h) { const to = snapNade(g.i, h), p = me(), f = p.squad[g.i];
+    if (state.phase === 'live') { const u = unitOf(p.k, g.i), n = nadeOf(u, g.t), q = n && liveNade(u, { ...n, target: to }); if (q) { g.to = to; g.bad = false; drawOrders(); } }
+    else { const was = [f.utilTarget[g.t], f.nadeSet[g.t]]; f.utilTarget[g.t] = to; f.nadeSet[g.t] = true; planNades(p); if (f.nadeSet[g.t]) { g.bad = false; g.to = to; } else [f.utilTarget[g.t], f.nadeSet[g.t]] = was; drawPlan(); } }
+  const el = $(`[data-nm="${g.i}:${g.t}"]`); if (el) el.classList.add(g.bad ? 'bad' : 'held');
+}
+/** The grenades of the squad that has stopped the fight, for the map in a pause. */
+function liveList() {
+  const out = []; for (const u of units) if (u.owner === state.paused && u.alive) for (const n of u.nades) { if (n.thrown || !n.target) continue; const moved = nmDrag && nmDrag.to && nmDrag.i === u.i && nmDrag.t === n.type ? { ...n, target: nmDrag.to } : n, q = liveNade(u, moved); if (q) out.push({ i: u.i, t: n.type, target: moved.target, ...q }); }
+  return out;
+}
+addEventListener('pointerdown', e => {
+  const b = e.target.closest && e.target.closest('[data-nm]'); if (!b || e.button) return; e.stopImmediatePropagation(); e.preventDefault();
+  const [i, t] = b.dataset.nm.split(':'), r = b.getBoundingClientRect(); nmDrag = { i: +i, t, id: e.pointerId, x: e.clientX, y: e.clientY, dx: r.left + r.width / 2 - e.clientX, dy: r.bottom - e.clientY, moved: false, at: null, to: null }; ptrDown = true; controls.enabled = false;
+}, true);
+addEventListener('pointermove', e => {
+  const g = nmDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation();
+  if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 5) return;
+  if (!g.moved) { g.moved = true; sel = g.i; $('#nmarks').classList.add('drag'); }
+  g.at = { clientX: e.clientX + g.dx, clientY: e.clientY + g.dy };
+}, true);
+/** Let go: the grenade stays where it was last allowed. A press without a drag chooses its fighter. */
+function dropMark(e) {
+  const g = nmDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation(); if (g.at && e.type === 'pointerup') moveMark();
+  nmDrag = null; ptrDown = false; controls.enabled = true; $('#nmarks').classList.remove('drag'); if (!state || !match) return; const live = state.phase === 'live'; sel = g.i;
+  if (g.moved) { suppressClick = true; setTimeout(() => suppressClick = false, 0);
+    if (g.bad) toast(`${me().squad[g.i].name}: ${nadeOn(me().side, g.t).name.toLowerCase()} туда не добросить`);
+    if (g.to) { tone(740, 0.07, 'triangle', 0.15); if (live) { if (e.type === 'pointerup') give({ c: 'nade', i: g.i, t: g.t, at: g.to }); } else events.push({ type: 'nade', f: g.i, t: g.t }); } }
+  if (live) { if (paused()) drawOrders(); } else if (scene === 'plan') drawPlan(); buildUI();
+}
+addEventListener('pointerup', dropMark, true); addEventListener('pointercancel', dropMark, true);
