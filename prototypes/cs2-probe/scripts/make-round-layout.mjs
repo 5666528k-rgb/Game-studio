@@ -1,0 +1,140 @@
+// PROTOTYPE - NOT FOR PRODUCTION
+// Writes the HUD page of one whole round (round.js): buy, plan, fight and result share one page.
+// CS2 tells a script which button was clicked, never where the mouse is, so the map is covered by a grid of
+// see-through buttons whose names carry the cell.
+// Run: node scripts/make-round-layout.mjs   (COLS, ROWS and CELL must match CONFIG.hud in round.js)
+import { mkdirSync, writeFileSync } from "node:fs";
+
+const COLS = 96, ROWS = 54, CELL = 20;
+const WARES = [
+    ["rifle", "M4A4", "3000", "m4a1"], ["smg", "MP9", "1200", "mp9"], ["deagle", "Deagle", "600", "deagle"], ["armor", "Броня", "1000", "armor_helmet"],
+    ["flash", "Флеш", "200", "flashbang"], ["smoke", "Дым", "300", "smokegrenade"], ["he", "Осколочная", "300", "hegrenade"], ["fire", "Огонь", "500", "incgrenade"],
+];
+const FIVE = [1, 2, 3, 4, 5];
+
+const text = (id, cls = "") => `<Label id="${id}" class="${cls}" text="{s:t}" />`;
+const button = (id, label, cls = "Act") => `<Button id="${id}" class="${cls}"><Label text="${label}" /></Button>`;
+const panel = (attrs, inside) => `<Panel ${attrs}>\n${[].concat(inside).join("\n")}\n</Panel>`;
+
+const grid = panel(`id="grid"`, Array.from({ length: ROWS }, (_, r) =>
+    `<Panel class="Row">${Array.from({ length: COLS }, (_, c) => `<Button id="c_${c}_${r}" class="Cell" />`).join("")}</Panel>`));
+const card = (n) => panel(`class="Card"`, [
+    `<Panel class="Line"><Label class="Name" text="Боец ${n}" />${text(`sum_${n}`, "Sum")}</Panel>`,
+    ...WARES.map(([id, name, price, icon]) =>
+        `<Button id="b_${n}_${id}" class="Ware"><Panel class="Icon I_${icon}" /><Label class="WareName" text="${name}" /><Label class="Price" text="$${price}" /></Button>`),
+]);
+const team = (side, name) => panel(`class="Team Team${side}"`, [
+    `<Label class="Name" text="${name}" />`,
+    ...FIVE.map((n) => `<Panel id="row_${side}${n}" class="Man">${text(`r_${side}${n}`)}</Panel>`),
+]);
+const xml = `<root>
+<styles>
+<include src="file://{resources}/styles/custom_game/round.css" />
+</styles>
+${panel(`class="Root"`, panel(`id="dialog"`, [
+    grid,
+    panel(`id="top"`, [text("title"), text("hint")]),
+    panel(`id="shop"`, [
+        panel(`class="Line"`, FIVE.map(card)),
+        panel(`class="Line Bottom"`, [button("full", "Фулл"), button("force", "Форс"), button("eco", "Эко"), button("sell", "Очистить"), button("to_plan", "К плану", "Act Go")]),
+    ]),
+    panel(`id="squad" class="Side"`, [
+        ...FIVE.map((n) => `<Button id="fighter_${n}" class="Act Wide">${text(`f_${n}`)}</Button>`),
+        button("undo", "Отменить точку", "Act Wide"), button("clear", "Стереть путь", "Act Wide"),
+    ]),
+    panel(`id="nades" class="Side"`, [
+        ...WARES.slice(4).map(([id, name, , icon]) =>
+            `<Button id="nade_${id}" class="Act Wide"><Panel class="Icon I_${icon}" /><Panel class="Two"><Label text="${name}" />${text(`n_${id}`, "NadeTime")}</Panel></Button>`),
+        button("to_buy", "К закупке", "Act Wide"), button("start", "Старт", "Act Wide Go"),
+    ]),
+    panel(`id="result"`, [
+        panel(`class="Line"`, [team("A", "Атака"), team("D", "Защита")]),
+        text("score"),
+        panel(`class="Line Bottom"`, [button("same", "Тот же план"), button("again", "Новый раунд", "Act Go")]),
+    ]),
+]))}
+</root>
+`;
+
+const dot = (name, color, size) =>
+    `.${name} { background-color: gradient( radial, 50% 50%, 0% 0%, ${size}% ${size}%, from( ${color} ), color-stop( 0.85, ${color} ), to( ${color}00 ) ); }`;
+const ring = (name, color) =>
+    `.${name} { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( ${color}00 ), color-stop( 0.6, ${color}00 ), color-stop( 0.68, ${color} ), color-stop( 0.9, ${color} ), to( ${color}00 ) ); }`;
+const icon = (name) =>
+    `background-image: url("file://{images}/icons/equipment/${name}.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center;`;
+const css = `.Root { width: 100%; height: 100%; }
+Label { color: #e8edf2; font-size: 20px; }
+#dialog { width: 100%; height: 100%; visibility: collapse; }
+#dialog.Open { visibility: visible; }
+#grid { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; flow-children: down; visibility: collapse; }
+#dialog.Plan #grid { visibility: visible; }
+#dialog.Fight #grid { visibility: visible; }
+.Row { flow-children: right; height: ${CELL}px; }
+.Cell { width: ${CELL}px; height: ${CELL}px; background-color: #00000000; }
+#dialog.Plan .Cell:hover { background-color: #ffffff30; border: 1px solid #ffffff90; }
+${dot("LineOther", "#5ab0ff", 14)}
+${dot("PointOther", "#5ab0ff", 34)}
+${dot("LinePicked", "#ffe14a", 26)}
+${dot("PointPicked", "#ffe14a", 50)}
+${dot("PointHeld", "#ffffff", 50)}
+${dot("Throw", "#ffffff", 14)}
+${ring("From", "#ffffff")}
+${ring("Hold", "#d0d0d0")}
+${ring("Site", "#ff5a2e")}
+${dot("Bomb", "#ff2020", 50)}
+${dot("ManA", "#3d9bff", 50)}
+${dot("ManB", "#ff5a2e", 50)}
+.Pop_flash { background-color: #3a3f46; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; ${icon("flashbang")} }
+.Pop_smoke { background-color: #5c6b78; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; ${icon("smokegrenade")} }
+.Pop_he { background-color: #7a4a1c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; ${icon("hegrenade")} }
+.Pop_fire { background-color: #a3341c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; ${icon("incgrenade")} }
+
+#top { horizontal-align: center; vertical-align: top; flow-children: down; margin-top: 8px; padding: 4px 22px 6px 22px; background-color: #101418e0; border-radius: 6px; }
+#title { horizontal-align: center; font-size: 28px; font-weight: bold; }
+#title.Alarm { color: #ff6a4a; }
+#hint { horizontal-align: center; font-size: 18px; color: #b8c4d0; }
+.Line { flow-children: right; horizontal-align: center; }
+.Bottom { margin-top: 18px; }
+.Act { margin: 0px 6px; padding: 10px 18px; background-color: #2b333d; border: 1px solid #ffffff30; border-radius: 4px; }
+.Act:hover { background-color: #4a5766; }
+.Act.On { background-color: #3c6ea8; border: 1px solid #ffffff; }
+.Act.Go { background-color: #2f7d3b; }
+.Act.Go:hover { background-color: #3fa34e; }
+.Icon { width: 40px; height: 24px; vertical-align: center; margin-right: 8px; }
+${WARES.map((w) => `.I_${w[3]} { ${icon(w[3])} }`).join("\n")}
+
+#shop { visibility: collapse; horizontal-align: center; vertical-align: center; flow-children: down; padding: 20px; background-color: #101418ee; border: 1px solid #ffffff30; border-radius: 8px; }
+#dialog.Buy #shop { visibility: visible; }
+.Card { width: 260px; flow-children: down; margin: 0px 8px; padding: 12px; background-color: #1c232b; border-radius: 6px; }
+.Name { width: 130px; font-size: 22px; font-weight: bold; margin-bottom: 8px; }
+.Sum { width: 100px; text-align: right; color: #ffd75a; font-size: 22px; }
+.Ware { width: 236px; height: 44px; margin-top: 6px; padding: 0px 10px; flow-children: right; background-color: #2b333d; border: 1px solid #ffffff20; border-radius: 4px; }
+.Ware:hover { background-color: #4a5766; }
+.Ware.On { background-color: #3c6ea8; border: 1px solid #ffffff; }
+.WareName { width: 112px; font-size: 18px; vertical-align: center; }
+.Price { width: 54px; font-size: 18px; text-align: right; color: #ffd75a; vertical-align: center; }
+
+.Side { visibility: collapse; width: 196px; vertical-align: center; flow-children: down; }
+#dialog.Plan .Side { visibility: visible; }
+#squad { horizontal-align: left; margin-left: 6px; }
+#nades { horizontal-align: right; margin-right: 6px; }
+.Wide { width: 184px; margin: 4px 0px; padding: 10px 10px; flow-children: right; }
+.Wide Label { font-size: 16px; }
+.Two { flow-children: down; }
+.Wide .NadeTime { color: #ffd75a; }
+.Wide.None { opacity: 0.35; }
+
+#result { visibility: collapse; horizontal-align: center; vertical-align: center; flow-children: down; padding: 20px; background-color: #101418ee; border: 1px solid #ffffff30; border-radius: 8px; }
+#dialog.Result #result { visibility: visible; }
+.Team { width: 420px; flow-children: down; margin: 0px 10px; padding: 14px; background-color: #1c232b; border-radius: 6px; }
+.TeamA .Name { color: #6db6ff; }
+.TeamD .Name { color: #ff8a62; }
+.Man { width: 390px; padding: 8px 10px; margin-top: 4px; background-color: #2b333d; }
+.Man.Dead { opacity: 0.45; }
+#score { horizontal-align: center; margin-top: 14px; }
+`;
+const root = new URL("../panorama/", import.meta.url);
+for (const [dir, file, body] of [["layout", "round.xml", xml], ["styles", "round.css", css]]) {
+    mkdirSync(new URL(`${dir}/custom_game/`, root), { recursive: true });
+    writeFileSync(new URL(`${dir}/custom_game/${file}`, root), body);
+}
