@@ -40,7 +40,7 @@ test("engine mode: shots and hits of the bot's own AI are counted", () => {
     const [fight] = world.events("fight");
     assert.equal(fight.why, "kill");
     assert.ok(fight.fighters.A.hits + fight.fighters.B.hits >= 4);
-    assert.equal(world.cvars.bot_stop, "0");
+    assert.equal(world.cvars.bot_stop, "1");
 });
 
 test("an engine that ignores velocity makes the script switch to small steps", () => {

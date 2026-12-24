@@ -3,7 +3,7 @@
 // It proves the script's own logic only. It says nothing about how the real engine behaves.
 export const CSMoveType = { NONE: 0, WALK: 1 };
 export const CSGearSlot = { RIFLE: 0 };
-export const CSRoundEndReason = { DRAW: 2 };
+export const CSObserverMode = { ROAMING: 4 };
 export const CustomCameraMode = { DISABLED: 0, CONTROLLED: 1 };
 export const CSDamageTypes = { BULLET: 2, HEADSHOT: 8192 };
 export const CSHitGroup = { GENERIC: 0, HEAD: 1, CHEST: 2, STOMACH: 3, LEFTLEG: 6, RIGHTLEG: 7 };
@@ -84,6 +84,7 @@ export class CSPlayerPawn {
 const addPlayer = (team, bot, spawn) => {
     const c = {
         IsConnected: () => true, IsBot: () => bot, GetTeamNumber: () => team, GetPlayerPawn: () => c.pawn,
+        GetObserverPawn: () => undefined, JoinTeam() {},
     };
     c.pawn = new CSPlayerPawn(c, spawn);
     world.controllers.push(c);
@@ -148,7 +149,6 @@ export const Instance = {
     OnPlayerChat: (f) => { cb.chat = f; },
 };
 export const Entities = { FindByName: () => [] };
-export const GameRules = { TerminateRound() { world.round++; for (const c of world.controllers) c.pawn.hp = 100; } };
 export const Console = {
     Log: (t) => { world.logs.push(t); },
     GetConvarString: (n) => world.cvars[n],

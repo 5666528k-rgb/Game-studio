@@ -4,9 +4,7 @@
 **Hypothesis.** A CS2 workshop map script (`cs_script`) can drive bots along routes the player drew and
 make them shoot each other properly, so the autobattler could live inside CS2 as a game mode.
 
-**Status.** In progress (2026-12-24). The script has not run in CS2 yet. It passes its own tests on a crude
-stand-in for the game, and a type check against Valve's `point_script.d.ts` from the installed
-Workshop Tools. Neither shows how the real engine behaves.
+**Status.** Trial done (2026-12-24): the hypothesis holds for two bots on open floor. See Findings.
 
 ## What the script API offers
 
@@ -26,12 +24,12 @@ So the script steers the legs itself, and the probe compares two ways to shoot:
 The trial runs on Valve's example map in an addon of its own, `cs2_probe`, so Valve's `cs_script_demo` stays untouched:
 
 - `content/csgo_addons/cs2_probe/maps/scripts/`: the example's scripts, with `probe.js` saved as `hello.js` and our
-  `setup.js` in place of the original (which forbids bots to die); plus the example's `panorama` files.
+  `setup.js` in place of the original (which forbids bots to die) and an empty `chess.js`; plus the example's `panorama` files.
 - `game/csgo_addons/cs2_probe/`: `addoninfo.txt` and the example's `maps/cs_script_demo.vpk`.
 
 1. Start CS2 from Steam, choose Workshop Tools, pick the addon `cs2_probe`.
-2. In the console: `map cs_script_demo`.
-3. Stand on open floor and type `!series` in chat: five fights in each mode. With no routes set, it lays them itself.
+2. In the console: `map_workshop cs2_probe cs_script_demo` (plain `map` answers "invalid map name").
+3. Type `!series` in chat or `probe series` in the console: five fights in each mode. With no routes set, it lays them itself.
 4. Own routes: `!a` and `!b` at each point (2 or more each), `!clear` to forget them. `!go engine`, `!go script`, `!stop`.
 
 A map can carry the routes itself as entities named `route_a_1`, `route_a_2`, `route_b_1` and so on.
@@ -52,4 +50,22 @@ engine refused), `mover` (the engine ignored our velocity), `fight` and `total`.
 
 ## Findings
 
-None yet: waiting for the first run in CS2.
+One clean series in real CS2, map freshly loaded, two bots, 5 fights a mode:
+
+| Mode | Kills / fights | Shots | Hits | Largest step off the route | Share of asked distance walked |
+|---|---|---|---|---|---|
+| `engine` | 5 / 5 | 73 | 20 | 23 units | 0.96 |
+| `script` | 5 / 5 | 16 | 11 | 21 units | 0.95 |
+
+- The engine accepts our velocity: the fallback mover was never needed, and the poses change as the bots run.
+- `engine`: muzzle flash, tracers, blood and bullet marks are the game's own. The bot's AI decides when it notices the
+  enemy, sometimes before our own rule would, so reaction and accuracy are not ours to set exactly.
+- `script`: reaction, aim and spread are ours. The game draws no shot, only our debug line.
+- The top camera works through a spectating player.
+
+Traps: `bot_stop` takes a string, a number throws. The example map has one spawn point a side, and the second bot gets
+"Team is full" until `mp_randomspawn 1`. `Entities.Spawn` refuses spawn points. `bot_quota` above the bots already there,
+together with `bot_add`, brings a third bot.
+
+Not checked: sound, walls and corners between the fighters, more than two bots, grenades, a planning screen with a mouse,
+two human players, publishing to the Workshop.

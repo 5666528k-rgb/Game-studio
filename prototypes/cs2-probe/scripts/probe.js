@@ -12,8 +12,8 @@
 //   !stop            stop and give the camera back
 // Everything measured goes to the console in lines that start with [PROBE].
 import {
-    Instance, Console, Entities, GameRules, CSPlayerPawn, CSDamageTypes, CSGearSlot,
-    CSHitGroup, CSMoveType, CSRoundEndReason, CustomCameraMode,
+    Instance, Console, Entities, CSPlayerPawn, CSDamageTypes, CSGearSlot,
+    CSHitGroup, CSMoveType, CSObserverMode, CustomCameraMode,
 } from "cs_script/point_script";
 
 /** @typedef {{x:number,y:number,z:number}} Vec */
@@ -23,6 +23,7 @@ import {
 /** @typedef {import("cs_script/point_script").CSPlayerController} Controller */
 /** @typedef {import("cs_script/point_script").Entity} Ent */
 
+const TEAM_SPECTATOR = 1;
 const TEAM_T = 2;
 const TEAM_CT = 3;
 
@@ -32,7 +33,7 @@ const CONFIG = {
     pointReached: 24,
     prepareTime: 1.5,
     fightTimeout: 40,
-    respawnTimeout: 6,
+    respawnTimeout: 4,
     seriesFights: 5,
     // Shooting done by the script
     reaction: 0.3,
@@ -54,6 +55,7 @@ const CONFIG = {
     // Routes laid by !auto: tried from the longest to the shortest, in this many directions
     autoLengths: [700, 550, 450, 350, 250],
     autoTurns: 12,
+    autoCentres: [0, 300, 600, 900],
     // Camera
     cameraMinHeight: 500,
     cameraMaxHeight: 3000,
@@ -327,14 +329,23 @@ const cameraUp = () => {
     const roof = Instance.TraceSphere({ start: centre, end: { ...centre, z: centre.z + height }, radius: 16, ignorePlayers: true });
     const position = roof.end;
     for (const c of viewers()) {
-        const pawn = c.GetPlayerPawn();
-        if (!pawn?.IsAlive()) { log("camera", { ok: false, why: "player is not alive" }); continue; }
+        const pawn = c.GetPlayerPawn(), eye = c.GetObserverPawn(), angles = { pitch: 89, yaw: 0, roll: 0 };
+        if (!pawn?.IsAlive()) {
+            if (!eye) { log("camera", { ok: false, why: "no living player and no observer" }); continue; }
+            attempt("observer", () => {
+                eye.SetObserverMode(CSObserverMode.ROAMING);
+                eye.Teleport({ position, angles, velocity: { x: 0, y: 0, z: 0 } });
+                eye.SetEyeAngles(angles);
+                log("camera", { ok: true, observer: true, position, ceiling: roof.didHit });
+            });
+            continue;
+        }
         attempt("camera", () => {
             pawn.SetMoveType(CSMoveType.NONE);
             pawn.Teleport({ position, velocity: { x: 0, y: 0, z: 0 } });
             const camera = pawn.GetCustomCamera();
             camera.SetMode(CustomCameraMode.CONTROLLED);
-            camera.Teleport({ position, angles: { pitch: 89, yaw: 0, roll: 0 } });
+            camera.Teleport({ position, angles });
             log("camera", { ok: true, position, ceiling: roof.didHit });
         });
     }
@@ -343,7 +354,7 @@ const cameraUp = () => {
 const cameraDown = () => {
     for (const c of viewers()) {
         const pawn = c.GetPlayerPawn();
-        if (!pawn?.IsValid()) continue;
+        if (!pawn?.IsAlive()) continue;
         attempt("camera off", () => {
             pawn.GetCustomCamera().SetMode(CustomCameraMode.DISABLED);
             pawn.SetMoveType(CSMoveType.WALK);
@@ -363,14 +374,20 @@ const setConvar = (name, value) => {
     log("convar", { name, before, asked: value, after });
 };
 
+const botTeams = () => Instance.GetAllPlayerControllers().filter((c) => c.IsConnected() && c.IsBot()).map((c) => c.GetTeamNumber());
+
 const setupServer = () => {
     setConvar("mp_autoteambalance", 0);
     setConvar("mp_limitteams", 0);
+    // The example map has one spawn point a side. Without this the game answers "Team is full" to the second bot
+    setConvar("mp_randomspawn", 1);
     setConvar("bot_difficulty", 3);
     setConvar("bot_quota_mode", "normal");
-    setConvar("bot_quota", 2);
     setConvar("bot_ignore_players", 1);
-    const teams = Instance.GetAllPlayerControllers().filter((c) => c.IsConnected() && c.IsBot()).map((c) => c.GetTeamNumber());
+    const teams = botTeams();
+    log("bots", { teams });
+    // bot_add raises the quota by itself. A quota above what is there now would bring a third bot
+    setConvar("bot_quota", teams.length);
     if (!teams.includes(TEAM_CT)) attempt("bot_add_ct", () => Console.ServerCommand("bot_add_ct"));
     if (!teams.includes(TEAM_T)) attempt("bot_add_t", () => Console.ServerCommand("bot_add_t"));
 };
@@ -386,6 +403,8 @@ const start = (modes) => {
     stop();
     results = [];
     queue = [...modes];
+    // The example map has one spawn point a side, so the player gives the place up to a bot and watches
+    for (const c of viewers()) if (c.GetTeamNumber() !== TEAM_SPECTATOR) attempt("JoinTeam", () => c.JoinTeam(TEAM_SPECTATOR));
     fighters = [new Fighter("A", TEAM_CT, routes.a), new Fighter("B", TEAM_T, routes.b)];
     setupServer();
     nextFight();
@@ -395,14 +414,14 @@ const nextFight = () => {
     const mode = queue.shift();
     if (!mode) { report(); stop(); return; }
     fight = { mode, state: "spawn", since: Instance.GetGameTime() };
-    setConvar("bot_stop", 1);
+    setConvar("bot_stop", "1");
 };
 
 const stop = () => {
     const running = !!fight;
     fight = undefined;
     queue = [];
-    if (running) { setConvar("bot_stop", 0); cameraDown(); }
+    if (running) { setConvar("bot_stop", "1"); cameraDown(); }
 };
 
 /** Put both fighters at the start of their routes. */
@@ -430,7 +449,7 @@ const prepare = () => {
 const finish = (now, why) => {
     if (!fight) return;
     const result = {
-        mode: fight.mode, why, seconds: +(now - fight.since).toFixed(1),
+        mode: fight.mode, bots: botTeams().length, why, seconds: +(now - fight.since).toFixed(1),
         winner: fighters.filter((f) => f.alive()).map((f) => f.name).join("+") || "none",
         fighters: Object.fromEntries(fighters.map((f) => [f.name, {
             ...f.stats, mover: f.mover,
@@ -477,7 +496,7 @@ const tick = () => {
             fight.since = now;
         } else if (now - fight.since > CONFIG.respawnTimeout) {
             log("respawn", { note: "bots are missing or dead, restarting the round", alive: fighters.map((f) => f.alive()) });
-            attempt("TerminateRound", () => GameRules.TerminateRound(CSRoundEndReason.DRAW, 0.5));
+            attempt("restart", () => Console.ServerCommand("mp_restartgame 1"));
             attempt("setup", setupServer);
             fight.since = now;
         }
@@ -488,7 +507,7 @@ const tick = () => {
         if (now - fight.since < CONFIG.prepareTime) return;
         fight.state = "fight";
         fight.since = now;
-        if (fight.mode === "engine") setConvar("bot_stop", 0);
+        if (fight.mode === "engine") setConvar("bot_stop", "0");
         return;
     }
     if (fighters.some((f) => !f.alive())) { finish(now, "kill"); return; }
@@ -514,38 +533,46 @@ const loadRoutesFromMap = () => {
     }
 };
 
-/** Two mirrored routes around the player: forward, then in towards each other. The fighters start back to back
+/** Two mirrored routes around the player or the nearest open spot: forward, then in towards each other. The fighters start back to back
  *  with their first corner, so they meet only after the turn. */
 const autoRoutes = () => {
-    const pawn = viewers()[0]?.GetPlayerPawn();
-    if (!pawn?.IsAlive()) return;
-    const from = pawn.GetAbsOrigin(), yaw = pawn.GetEyeAngles().yaw;
+    const pawn = [...viewers(), ...Instance.GetAllPlayerControllers()].map((c) => c.GetPlayerPawn()).find((p) => p?.IsAlive());
+    if (!pawn?.IsAlive()) { log("auto", { failed: true, why: "no living player" }); return; }
+    const feet = pawn.GetAbsOrigin(), lift = CONFIG.stepHeight;
+    const from = { ...feet, z: feet.z + lift };
     /** @param {Vec} a @param {Vec} b */
     const clear = (a, b) => !Instance.TracePlayer({ player: pawn, start: a, end: b }).didHit;
-    const lift = CONFIG.stepHeight;
-    for (const size of CONFIG.autoLengths) {
-        for (let i = 0; i < CONFIG.autoTurns; i++) {
-            const f = toForward({ pitch: 0, yaw: yaw + i * 360 / CONFIG.autoTurns, roll: 0 });
-            const side = { x: -f.y, y: f.x, z: 0 };
-            /** @param {number} s @returns {Vec[]} */
-            const path = (s) => {
-                const start = along(along(from, side, s * size), f, -size / 2);
-                const corner = along(start, f, size);
-                return [start, corner, along(corner, side, -s * size * 0.6)].map((p) => ({ ...p, z: from.z + lift }));
-            };
-            const a = path(1), b = path(-1);
-            const centre = { ...from, z: from.z + lift };
-            const open = [a, b].every((r) => clear(centre, r[0]) && clear(r[0], r[1]) && clear(r[1], r[2])
-                // there must be a floor under every point
-                && r.every((p) => !clear(p, { ...p, z: p.z - lift * 3 })));
-            if (!open) continue;
-            routes = { a: a.map((p) => ({ ...p, z: from.z })), b: b.map((p) => ({ ...p, z: from.z })) };
-            save();
-            log("auto", { size, routes });
-            return;
+    /** @param {number} i */
+    const heading = (i) => toForward({ pitch: 0, yaw: i * 360 / CONFIG.autoTurns, roll: 0 });
+    /** @type {Vec[]} */
+    const centres = [];
+    for (const far of CONFIG.autoCentres) {
+        for (let i = 0; i < (far ? CONFIG.autoTurns : 1); i++) {
+            const c = along(from, heading(i), far);
+            if (!far || clear(from, c)) centres.push(c);
         }
     }
-    log("auto", { failed: true, from });
+    for (const size of CONFIG.autoLengths) for (const centre of centres) for (let i = 0; i < CONFIG.autoTurns; i++) {
+        const f = heading(i), side = { x: -f.y, y: f.x, z: 0 };
+        /** @param {number} s @returns {Vec[]} */
+        const path = (s) => {
+            const start = along(along(centre, side, s * size), f, -size / 2);
+            const corner = along(start, f, size);
+            return [start, corner, along(corner, side, -s * size * 0.6)];
+        };
+        const a = path(1), b = path(-1);
+        const open = [a, b].every((r) => clear(centre, r[0]) && clear(r[0], r[1]) && clear(r[1], r[2])
+            // there must be a floor under every point
+            && r.every((p) => !clear(p, { ...p, z: p.z - lift * 3 })));
+        if (!open) continue;
+        /** @param {Vec[]} r */
+        const ground = (r) => r.map((p) => ({ ...p, z: feet.z }));
+        routes = { a: ground(a), b: ground(b) };
+        save();
+        log("auto", { size, routes });
+        return;
+    }
+    log("auto", { failed: true, feet, centres: centres.length });
     say("Здесь тесно для маршрутов. Встаньте на открытое место и повторите");
 };
 
@@ -622,5 +649,6 @@ Instance.SetNextThink(Instance.GetGameTime());
 setConvar("sv_cheats", true);
 setConvar("mp_warmup_offline_enabled", true);
 setConvar("mp_warmup_pausetimer", 1);
+setConvar("bot_stop", "1"); // a string: the game refuses a number here. Outside a fight bots must not hunt the player
 readRoutes();
 log("loaded", { map: attempt("map", () => Instance.GetMapName()), pointsA: routes.a.length, pointsB: routes.b.length });
