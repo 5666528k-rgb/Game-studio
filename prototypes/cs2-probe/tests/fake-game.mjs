@@ -15,12 +15,13 @@ export class CustomHudLayout {
     SetDialogVariableString(id, name, value) { this.vars[name] = value; }
     SetInputCaptureEnabled(slot, on) { this.captured = on; }
     Reset() { this.classes.clear(); }
+    IsValid() { return true; }
 }
 const DT = 1 / 64, EYE = 64;
 const cb = {};
 /** Settings a test can change, and what it can look at. */
 export const world = {
-    time: 0, walls: [], logs: [], cvars: {}, save: "", controllers: [], round: 0,
+    time: 0, walls: [], logs: [], cvars: {}, save: "", controllers: [], round: 0, places: {},
     ignoresVelocity: false, // the engine drops the velocity a script sets on a bot
     botPull: 0,             // sideways speed the bot's own AI adds when it is not stopped
     reset() {
@@ -33,6 +34,11 @@ export const world = {
     },
     say(text) { cb.chat({ player: this.human, text, team: 3 }); },
     click(id) { cb.hud({ player: this.human, layout: this.hud, buttonId: id }); },
+    /** Lines of the squad script. */
+    squad(name) {
+        const head = `[SQUAD] ${name} `;
+        return this.logs.filter((l) => l.startsWith(head)).map((l) => JSON.parse(l.slice(head.length) || "null"));
+    },
     run(seconds) { for (let i = 0; i < seconds / DT; i++) step(); },
     events(name) {
         const head = `[PROBE] ${name} `;
@@ -88,13 +94,15 @@ export class CSPlayerPawn {
         if (cb.modify(event)?.abort || !this.IsAlive()) return 0;
         this.hp -= d.damage;
         cb.damage(event);
+        if (!this.IsAlive()) cb.kill?.(event);
         return d.damage;
     }
 }
 const addPlayer = (team, bot, spawn) => {
+    const name = `p${world.controllers.length}`;
     const c = {
         IsConnected: () => true, IsBot: () => bot, GetTeamNumber: () => team, GetPlayerPawn: () => c.pawn,
-        GetObserverPawn: () => undefined, GetPlayerSlot: () => 0, JoinTeam() {},
+        GetObserverPawn: () => undefined, GetPlayerSlot: () => 0, JoinTeam() {}, GetPlayerName: () => name,
     };
     c.pawn = new CSPlayerPawn(c, spawn);
     world.controllers.push(c);
@@ -113,9 +121,9 @@ const step = () => {
         p.pos = march(p.pos, { x: p.pos.x + v.x * DT, y: p.pos.y + v.y * DT, z: p.pos.z }, 16).end;
         p.path.push({ ...p.pos });
         // The bot's own AI: when free, it fires at an enemy in view ten times a second
-        const enemy = world.controllers.find((o) => o.IsBot() && o !== c)?.pawn;
+        const enemy = world.controllers.find((o) => o.IsBot() && o.GetTeamNumber() !== c.GetTeamNumber() && o.pawn.IsAlive()
+            && !march(p.GetEyePosition(), o.pawn.GetEyePosition(), 0).didHit)?.pawn;
         if (stopped || !enemy?.IsAlive() || !p.weapon || world.time < (p.fireAt ?? 0)) continue;
-        if (march(p.GetEyePosition(), enemy.GetEyePosition(), 0).didHit) continue;
         p.fireAt = world.time + 0.1;
         cb.fire({ weapon: p.weapon });
         if (Math.random() < 0.3) enemy.TakeDamage({ damage: 30, damageTypes: 2, hitGroup: 2, attacker: p });
@@ -160,10 +168,14 @@ export const Instance = {
     OnPlayerDamage: (f) => { cb.damage = f; },
     OnModifyPlayerDamage: (f) => { cb.modify = f; },
     OnCustomHudClicked: (f) => { cb.hud = f; },
-    OnPlayerActivate() {},
+    OnPlayerActivate() {}, OnPlayerKill: (f) => { cb.kill = f; },
     OnPlayerChat: (f) => { cb.chat = f; },
 };
-export const Entities = { FindByName: (n) => (n === "welcome_layout" ? [world.hud] : []) };
+export const Entities = {
+    FindByName: (n) => (n === "welcome_layout" || n === world.spawned?.targetname ? [world.hud] : []),
+    FindByClass: (n) => (world.places[n] ?? []).map((p) => ({ GetAbsOrigin: () => ({ ...p }) })),
+    Spawn: ([e]) => { world.spawned = e; return [world.hud]; },
+};
 export const Console = {
     Log: (t) => { world.logs.push(t); },
     GetConvarString: (n) => world.cvars[n],

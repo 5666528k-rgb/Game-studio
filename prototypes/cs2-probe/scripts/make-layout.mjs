@@ -1,17 +1,15 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Writes the planning screen's layout. CS2 tells a script which button was clicked, never where the mouse is,
 // so the map is covered by a grid of see-through buttons whose names carry the cell.
-// Run: node scripts/make-layout.mjs   (COLS, ROWS and CELL must match CONFIG.plan in probe.js)
+// Run: node scripts/make-layout.mjs   (COLS, ROWS and CELL must match CONFIG.plan in probe.js and CONFIG.hud in squad.js)
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const COLS = 96, ROWS = 54, CELL = 20;
 const rows = Array.from({ length: ROWS }, (_, r) =>
     `\t\t\t<Panel class="Row">${Array.from({ length: COLS }, (_, c) => `<Button id="c_${c}_${r}" class="Cell" />`).join("")}</Panel>`).join("\n");
-const buttons = [["fighter_a", "Боец CT"], ["fighter_b", "Боец T"], ["undo", "Отменить"], ["clear", "Стереть"],
-    ["start", "Старт"]];
-const xml = `<root>
+const page = (style, buttons) => `<root>
 \t<styles>
-\t\t<include src="file://{resources}/styles/custom_game/welcome.css" />
+\t\t<include src="file://{resources}/styles/custom_game/${style}.css" />
 \t</styles>
 
 \t<Panel class="Root">
@@ -29,6 +27,10 @@ ${buttons.map(([id, text]) => `\t\t\t\t\t<Button id="${id}" class="Act"><Label t
 \t</Panel>
 </root>
 `;
+const xml = page("welcome", [["fighter_a", "Боец CT"], ["fighter_b", "Боец T"], ["undo", "Отменить"], ["clear", "Стереть"], ["start", "Старт"]]);
+// Five attackers, and a camera that moves over a big map
+const squadXml = page("squad", [...[1, 2, 3, 4, 5].map((n) => [`fighter_${n}`, `${n}`]), ["undo", "Отменить"], ["clear", "Стереть"],
+    ["left", "◀"], ["right", "▶"], ["up", "▲"], ["down", "▼"], ["zoom_in", "+"], ["zoom_out", "−"], ["start", "Старт"]]);
 const dot = (name, color, size) => `.${name} { background-color: gradient( radial, 50% 50%, 0% 0%, ${size}% ${size}%, from( ${color} ), color-stop( 0.85, ${color} ), to( ${color}00 ) ); }`;
 const css = `.Root { width: 100%; height: 100%; }
 #dialog { width: 100%; height: 100%; }
@@ -54,8 +56,14 @@ ${dot("PointHeld", "#ffffff", 50)}
 #start { background-color: #2f7d3b; }
 #start:hover { background-color: #3fa34e; }
 `;
+const squadCss = `${css}${dot("LineOther", "#5ab0ff", 18)}
+${dot("PointOther", "#5ab0ff", 36)}
+${dot("LinePicked", "#ffe14a", 28)}
+${dot("PointPicked", "#ffe14a", 50)}
+`;
 const root = new URL("../panorama/", import.meta.url);
-for (const [dir, file, text] of [["layout", "welcome.xml", xml], ["styles", "welcome.css", css]]) {
+for (const [dir, file, text] of [["layout", "welcome.xml", xml], ["styles", "welcome.css", css],
+    ["layout", "squad.xml", squadXml], ["styles", "squad.css", squadCss]]) {
     mkdirSync(new URL(`${dir}/custom_game/`, root), { recursive: true });
     writeFileSync(new URL(`${dir}/custom_game/${file}`, root), text);
 }
