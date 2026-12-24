@@ -4,8 +4,9 @@
 **Hypothesis.** A CS2 workshop map script (`cs_script`) can drive bots along routes the player drew and
 make them shoot each other properly, so the autobattler could live inside CS2 as a game mode.
 
-**Status.** All three trials done (2026-12-24): the hypothesis holds for two bots on open floor, for five against five on
-Dust 2, and routes can be planned with the mouse inside CS2. See Findings.
+**Status.** All four trials done (2026-12-24): the hypothesis holds for two bots on open floor, for five against five on
+Dust 2, for planning routes with the mouse inside CS2, and for one whole round (buy, plan, fight, result) on a map of our own.
+See Findings.
 
 ## What the script API offers
 
@@ -38,6 +39,18 @@ The trial runs on Valve's example map in an addon of its own, `cs2_probe`, so Va
 Five against five on a stock map (`squad.js`, no map of our own needed): copy `squad.js`, `squad.xml` and `squad.css` to the
 same places, then in the console `map de_dust2`, join a team, `sv_cheats 1`, the two `ent_create` lines from the top of
 `squad.js`, and `squad series`, `squad plan` or `squad stop`.
+
+One whole round on our own map (`round.js`):
+
+1. `node scripts/make-round-layout.mjs` writes the screens. `python3 map/make_map.py <xxx_mapname_xxx.vmap> round.vmap` builds the
+   map from Valve's empty template (`content/csgo_addons/addon_template/maps/`, not kept here) and `map/round-map.json` for the tests.
+2. Copy to `content/csgo_addons/cs2_probe/`: `maps/round.vmap`, `maps/scripts/round.js`, `panorama/layout/custom_game/round.xml`,
+   `panorama/styles/custom_game/round.css`.
+3. Open `round.vmap` in Hammer, F9, build world, entities, visibility and navigation, without lighting. The first build took 16 minutes.
+4. The very first time in the game's console, so that CS2 compiles the screen: `sv_cheats 1`, then
+   `ent_create custom_hud_layout {"targetname" "x" "layout" "panorama/layout/custom_game/round.xml"}` and `ent_fire x kill`.
+5. `map_workshop cs2_probe round`, `mat_fullbright 1`. The buying screen opens by itself. `round series 5` plays rounds without the
+   mouse, `round buy`, `round go`, `round stop`. Log lines start with `[ROUND]`.
 
 A map can carry the routes itself as entities named `route_a_1`, `route_a_2`, `route_b_1` and so on.
 
@@ -108,4 +121,29 @@ More traps: a script cannot change the map (`map`, `changelevel` from ServerComm
 `custom_hud_layout`; its key wants `.xml`, not `.vxml`. `func_bomb_target` reports an origin near 0,0, so bomb sites need
 coordinates or marks. Spawn points hang above the floor. For the Workshop we need a map of our own that carries the two entities.
 
-Not checked: sound, grenades, bomb and buying, two human players, play outside tools mode, publishing to the Workshop.
+One whole round on our own map (`round.js`), real CS2, two rounds by mouse and two series of five:
+
+| Rounds | Attack won | Defence won | Bomb planted | Length |
+|---|---|---|---|---|
+| By mouse, first | 1 | 0 | 1 | 48 s |
+| Series before the defuse fix | 1 | 4 (2 only because of the bug) | 5 | 30-66 s |
+| By mouse, after the fix | 0 | 1 | 1 | 34 s |
+| Series after the fix | 3 | 2 | 4 | 29-48 s |
+
+- Buying by hand and by Фулл, routes, grenade targets with the time of the blast, the fight, the bomb and the result all work,
+  and the next round starts from the result. Grenades are the game's own: smoke, flash, frag and fire fly, blind and hurt.
+- The game's own bomb is not used: the script plants, defuses and blows up a bomb of its own.
+- 100-150 frames a second in the fight, 0.3-0.5 ms a tick for the script. The first grenades after CS2 starts freeze the game
+  for some seconds while it loads their effects.
+- A map can be made by code: Hammer opens it and builds it without errors.
+- **Lighting is open.** Hammer bakes light only on a graphics card with ray tracing, and the test PC (Radeon RX 570) has none.
+  Without it the map is purple; `mat_fullbright 1` shows it evenly lit, smoke stays black, and that command is a cheat that
+  players of a published map would not have.
+- CS2 delivers no clicks at the right edge of the screen (from about x = 1765 of 1920), though the button lights up.
+- Pictures in the screens: `url("s2r://panorama/images/icons/equipment/<name>.vsvg")` gives CS2's own icons; `file://{images}` does not compile.
+  After a change in the css alone, save the xml too, or nothing is compiled again.
+- First visibility pass: whole 64s for the outer walls and `visexclude` on inner walls and crates, or it never ends.
+- Fighters end up on each other's heads at the bomb, so distances to it are measured along the floor.
+- Bots still say "bot skill = 0.05" for most fighters, `bot_add ct expert` or not.
+
+Not checked: sound, two human players, play outside tools mode, publishing to the Workshop.

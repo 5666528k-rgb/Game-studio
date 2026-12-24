@@ -31,12 +31,13 @@ const CONFIG = {
     teamSize: 5,
     runSpeed: 215,
     pointReached: 10, // more than one tick's step, small enough not to cut corners
+    crowded: 60, // the last point counts as reached this near when somebody stands on it
     prepareTime: 1.5, respawnTimeout: 5, stuckTime: 1, slowShare: 0.3,
     // Grid of walkable floor
     cell: 40, subStep: 20, spawnDrop: 256, stepHeight: 18, sameFloor: 40, maxCells: 16000, buildMs: 6, wallCost: 0.6, reuseCost: 1.5,
     // The round, by the rules of the browser game
     money: 25000, // enough for a full buy with every grenade: the trial is about seeing them all
-    bomb: { plantAt: 20, plantTime: 2, blastAfter: 40, defuseTime: 4, noPlantLoses: 60, reach: 48, hurry: 8, radius: 900, damage: 500, model: "weapons/models/c4/weapon_c4.vmdl" },
+    bomb: { plantAt: 20, plantTime: 2, blastAfter: 40, defuseTime: 4, noPlantLoses: 60, reach: 60, hurry: 8, radius: 900, damage: 500, model: "weapons/models/c4/weapon_c4.vmdl" },
     /** @type {Record<string, {name:string, price:number, item:string, slot:"RIFLE"|"PISTOL", team?:number}>} */
     guns: {
         rifle: { name: "M4A4", price: 3000, item: "weapon_m4a1", slot: "RIFLE", team: TEAM_CT },
@@ -55,7 +56,7 @@ const CONFIG = {
         fire: { name: "Огонь", price: 500, priceT: 400, fly: 1.6, pop: 1.6, radius: 130, lasts: 7 },
     },
     gravity: 320, // a grenade falls slower than a man
-    throw: { min: 250, max: 850, step: 60, start: 24, near: 18, every: 0.5, sidePause: 2.5, mates: 260 },
+    throw: { min: 250, max: 850, step: 60, start: 24, near: 18, every: 0.5, sidePause: 2.5, mates: 260, heFuse: 1.65 },
     ecoHe: 10000, ecoDeagle: 12000,
     // Places
     lanes: ["left", "left", "middle", "right", "right"],
@@ -372,7 +373,7 @@ const bind = () => {
 };
 const callBots = () => {
     for (const [name, value] of /** @type {[string, number|string][]} */ ([
-        ["mp_autoteambalance", 0], ["mp_limitteams", 0], ["mp_solid_teammates", 0], ["mp_buytime", 0],
+        ["mp_autoteambalance", 0], ["mp_limitteams", 0], ["mp_solid_teammates", 0], ["mp_buytime", 0], ["mp_maxmoney", 0],
         ["bot_difficulty", 3], ["bot_quota_mode", "normal"], ["bot_ignore_players", 1], ["bot_stop", "1"], ["bot_quota", bots().length],
     ])) setConvar(name, value);
     for (const [team, cmd] of /** @type {[number, string][]} */ ([[TEAM_CT, "bot_add ct expert"], [TEAM_T, "bot_add t expert"]])) {
@@ -604,7 +605,8 @@ const nadeTick = (now) => {
         const alive = g.body.IsValid(), at = alive ? g.body.GetAbsOrigin() : g.at, age = now - g.since;
         const rests = g.kind === "smoke" && age > 1 && dist(at, g.at) < 0.5;
         g.at = at;
-        if (alive && !rests && age < 6) return true;
+        // The body of a frag grenade stays in the world for some seconds after it went off
+        if (alive && !rests && age < (g.kind === "he" ? CONFIG.throw.heFuse : 6)) return true;
         const { radius, lasts } = CONFIG.nades[g.kind];
         if (g.kind === "flash") {
             for (const f of fighters) {
@@ -707,6 +709,8 @@ const walk = (f, now, dt, hold) => {
         f.stats.stuck++;
         log("stuck", { fighter: f.name, at: flat(pos), to: flat(f.route[f.next]) });
         f.slowSince = -1;
+        // A mate already stands on the last point: close enough
+        if (f.next === f.route.length - 1 && l < CONFIG.crowded) { f.next++; return; }
         send(f, f.route[f.route.length - 1]);
     }
     go(d);
@@ -727,7 +731,7 @@ const think = (f, now, dt) => {
         f.enemy = seen;
     }
     const reacted = !!f.enemy && now - f.seenAt >= CONFIG.reaction;
-    const working = !!f.task && !!bomb && dist(pawn.GetAbsOrigin(), bomb.at) < CONFIG.bomb.reach;
+    const working = !!f.task && atBomb(pawn.GetAbsOrigin());
     const { every, stand, standAtWork } = CONFIG.push;
     const fights = reacted && (now - f.seenAt) % every < (f.task ? standAtWork : stand);
     walk(f, now, dt, fights || working || now < f.blindUntil);
@@ -758,13 +762,15 @@ const assign = (f, task) => {
     f.task = task;
     send(f, bomb.at);
 };
+/** Near enough to work on the bomb. Height does not count: fighters end up on top of each other there. @param {Vec} [pos] */
+const atBomb = (pos) => !!bomb && !!pos && len2d(sub(pos, bomb.at)) <= CONFIG.bomb.reach;
 /** @param {number} now @param {number} dt */
 const bombTick = (now, dt) => {
     if (!bomb || !fight) return;
     const rules = CONFIG.bomb, at = bomb.at, t = now - fight.since;
     const closest = (/** @type {Fighter[]} */ team) => team.filter((f) => f.up() && f.lastPos)
         .sort((a, b) => dist(/** @type {Vec} */ (a.lastPos), at) - dist(/** @type {Vec} */ (b.lastPos), at))[0];
-    const man = bomb.man, there = !!man?.up() && !!man.lastPos && dist(man.lastPos, at) < rules.reach;
+    const man = bomb.man, there = !!man?.up() && atBomb(man.lastPos);
     if (!bomb.planted) {
         if (t >= rules.noPlantLoses) { finish(now, "attack", "Бомбу не поставили вовремя"); return; }
         if (t < rules.plantAt) return;
@@ -856,8 +862,9 @@ const layout = () => {
     hud = found instanceof CustomHudLayout ? found : undefined;
     return hud;
 };
+// A script replaced while the map runs finds the old screen still open, so the first show() sends every stage
 /** What the HUD shows now, so that only changes are sent. @type {Map<string, string|boolean>} */
-const shown = new Map();
+const shown = new Map(Object.values(STAGES).map((css) => [`dialog.${css}`, "unknown"]));
 /** @param {string} id @param {string} text */
 const say = (id, text) => {
     if (shown.get(id) === text) return;
@@ -975,7 +982,7 @@ let pick = 0, held = 0;
 /** @type {NadeKind|undefined} */
 let aiming;
 let placed = false, placeSince = 0;
-const PLAN_HINT = "Кликайте по карте, куда идти бойцу. Гранату справа можно взять и кликнуть новую цель";
+const PLAN_HINT = "Кликайте по карте, куда идти бойцу. Гранату слева можно взять и кликнуть новую цель";
 /** @param {string} [text] */
 const planView = (text = PLAN_HINT) => {
     say("hint", text);

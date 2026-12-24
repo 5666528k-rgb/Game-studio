@@ -6,18 +6,22 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const COLS = 96, ROWS = 54, CELL = 20;
+// Columns at each side that lie outside the map's walls. At the right edge CS2 does not deliver clicks at all:
+// a button there lights up under the mouse, but the script hears nothing (seen from about x = 1765 of 1920).
+// So every button of the plan stands in the left column.
+const EMPTY = 8;
 const WARES = [
     ["rifle", "M4A4", "3000", "m4a1"], ["smg", "MP9", "1200", "mp9"], ["deagle", "Deagle", "600", "deagle"], ["armor", "Броня", "1000", "armor_helmet"],
     ["flash", "Флеш", "200", "flashbang"], ["smoke", "Дым", "300", "smokegrenade"], ["he", "Осколочная", "300", "hegrenade"], ["fire", "Огонь", "500", "incgrenade"],
 ];
 const FIVE = [1, 2, 3, 4, 5];
 
-const text = (id, cls = "") => `<Label id="${id}" class="${cls}" text="{s:t}" />`;
+const text = (id, cls = "") => `<Label id="${id}"${cls && ` class="${cls}"`} text="{s:t}" />`;
 const button = (id, label, cls = "Act") => `<Button id="${id}" class="${cls}"><Label text="${label}" /></Button>`;
 const panel = (attrs, inside) => `<Panel ${attrs}>\n${[].concat(inside).join("\n")}\n</Panel>`;
 
 const grid = panel(`id="grid"`, Array.from({ length: ROWS }, (_, r) =>
-    `<Panel class="Row">${Array.from({ length: COLS }, (_, c) => `<Button id="c_${c}_${r}" class="Cell" />`).join("")}</Panel>`));
+    `<Panel class="Row">${Array.from({ length: COLS - EMPTY * 2 }, (_, c) => `<Button id="c_${c + EMPTY}_${r}" class="Cell" />`).join("")}</Panel>`));
 const card = (n) => panel(`class="Card"`, [
     `<Panel class="Line"><Label class="Name" text="Боец ${n}" />${text(`sum_${n}`, "Sum")}</Panel>`,
     ...WARES.map(([id, name, price, icon]) =>
@@ -40,9 +44,7 @@ ${panel(`class="Root"`, panel(`id="dialog"`, [
     ]),
     panel(`id="squad" class="Side"`, [
         ...FIVE.map((n) => `<Button id="fighter_${n}" class="Act Wide">${text(`f_${n}`)}</Button>`),
-        button("undo", "Отменить точку", "Act Wide"), button("clear", "Стереть путь", "Act Wide"),
-    ]),
-    panel(`id="nades" class="Side"`, [
+        panel(`class="Pair"`, [button("undo", "Отмена", "Act Wide"), button("clear", "Стереть", "Act Wide")]),
         ...WARES.slice(4).map(([id, name, , icon]) =>
             `<Button id="nade_${id}" class="Act Wide"><Panel class="Icon I_${icon}" /><Panel class="Two"><Label text="${name}" />${text(`n_${id}`, "NadeTime")}</Panel></Button>`),
         button("to_buy", "К закупке", "Act Wide"), button("start", "Старт", "Act Wide Go"),
@@ -61,7 +63,7 @@ const dot = (name, color, size) =>
 const ring = (name, color) =>
     `.${name} { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( ${color}00 ), color-stop( 0.6, ${color}00 ), color-stop( 0.68, ${color} ), color-stop( 0.9, ${color} ), to( ${color}00 ) ); }`;
 const icon = (name) =>
-    `background-image: url("file://{images}/icons/equipment/${name}.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center;`;
+    `background-image: url("s2r://panorama/images/icons/equipment/${name}.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center;`;
 const css = `.Root { width: 100%; height: 100%; }
 Label { color: #e8edf2; font-size: 20px; }
 #dialog { width: 100%; height: 100%; visibility: collapse; }
@@ -69,7 +71,7 @@ Label { color: #e8edf2; font-size: 20px; }
 #grid { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; flow-children: down; visibility: collapse; }
 #dialog.Plan #grid { visibility: visible; }
 #dialog.Fight #grid { visibility: visible; }
-.Row { flow-children: right; height: ${CELL}px; }
+.Row { flow-children: right; height: ${CELL}px; margin-left: ${EMPTY * CELL}px; }
 .Cell { width: ${CELL}px; height: ${CELL}px; background-color: #00000000; }
 #dialog.Plan .Cell:hover { background-color: #ffffff30; border: 1px solid #ffffff90; }
 ${dot("LineOther", "#5ab0ff", 14)}
@@ -89,7 +91,7 @@ ${dot("ManB", "#ff5a2e", 50)}
 .Pop_he { background-color: #7a4a1c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; ${icon("hegrenade")} }
 .Pop_fire { background-color: #a3341c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; ${icon("incgrenade")} }
 
-#top { horizontal-align: center; vertical-align: top; flow-children: down; margin-top: 8px; padding: 4px 22px 6px 22px; background-color: #101418e0; border-radius: 6px; }
+#top { horizontal-align: center; vertical-align: top; flow-children: down; min-width: 720px; height: 84px; padding: 8px 22px; background-color: #101418; border-radius: 6px; }
 #title { horizontal-align: center; font-size: 28px; font-weight: bold; }
 #title.Alarm { color: #ff6a4a; }
 #hint { horizontal-align: center; font-size: 18px; color: #b8c4d0; }
@@ -116,10 +118,11 @@ ${WARES.map((w) => `.I_${w[3]} { ${icon(w[3])} }`).join("\n")}
 
 .Side { visibility: collapse; width: 196px; vertical-align: center; flow-children: down; }
 #dialog.Plan .Side { visibility: visible; }
-#squad { horizontal-align: left; margin-left: 6px; }
-#nades { horizontal-align: right; margin-right: 6px; }
-.Wide { width: 184px; margin: 4px 0px; padding: 10px 10px; flow-children: right; }
-.Wide Label { font-size: 16px; }
+#squad { horizontal-align: left; margin-left: 6px; margin-top: 130px; }
+.Pair { flow-children: right; }
+.Pair .Wide { width: 90px; margin-right: 4px; padding: 8px 6px; }
+.Wide { width: 184px; margin: 3px 0px; padding: 8px 10px; flow-children: right; }
+.Wide Label { font-size: 15px; }
 .Two { flow-children: down; }
 .Wide .NadeTime { color: #ffd75a; }
 .Wide.None { opacity: 0.35; }

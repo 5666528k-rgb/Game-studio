@@ -5,7 +5,7 @@ Label { color: #e8edf2; font-size: 20px; }
 #grid { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; flow-children: down; visibility: collapse; }
 #dialog.Plan #grid { visibility: visible; }
 #dialog.Fight #grid { visibility: visible; }
-.Row { flow-children: right; height: 20px; }
+.Row { flow-children: right; height: 20px; margin-left: 160px; }
 .Cell { width: 20px; height: 20px; background-color: #00000000; }
 #dialog.Plan .Cell:hover { background-color: #ffffff30; border: 1px solid #ffffff90; }
 .LineOther { background-color: gradient( radial, 50% 50%, 0% 0%, 14% 14%, from( #5ab0ff ), color-stop( 0.85, #5ab0ff ), to( #5ab0ff00 ) ); }
@@ -20,12 +20,12 @@ Label { color: #e8edf2; font-size: 20px; }
 .Bomb { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( #ff2020 ), color-stop( 0.85, #ff2020 ), to( #ff202000 ) ); }
 .ManA { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( #3d9bff ), color-stop( 0.85, #3d9bff ), to( #3d9bff00 ) ); }
 .ManB { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( #ff5a2e ), color-stop( 0.85, #ff5a2e ), to( #ff5a2e00 ) ); }
-.Pop_flash { background-color: #3a3f46; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("file://{images}/icons/equipment/flashbang.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.Pop_smoke { background-color: #5c6b78; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("file://{images}/icons/equipment/smokegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.Pop_he { background-color: #7a4a1c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("file://{images}/icons/equipment/hegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.Pop_fire { background-color: #a3341c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("file://{images}/icons/equipment/incgrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.Pop_flash { background-color: #3a3f46; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("s2r://panorama/images/icons/equipment/flashbang.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.Pop_smoke { background-color: #5c6b78; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("s2r://panorama/images/icons/equipment/smokegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.Pop_he { background-color: #7a4a1c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("s2r://panorama/images/icons/equipment/hegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.Pop_fire { background-color: #a3341c; border: 1px solid #ffffff; border-radius: 10px; pre-transform-scale2d: 1.7; background-image: url("s2r://panorama/images/icons/equipment/incgrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
 
-#top { horizontal-align: center; vertical-align: top; flow-children: down; margin-top: 8px; padding: 4px 22px 6px 22px; background-color: #101418e0; border-radius: 6px; }
+#top { horizontal-align: center; vertical-align: top; flow-children: down; min-width: 720px; height: 84px; padding: 8px 22px; background-color: #101418; border-radius: 6px; }
 #title { horizontal-align: center; font-size: 28px; font-weight: bold; }
 #title.Alarm { color: #ff6a4a; }
 #hint { horizontal-align: center; font-size: 18px; color: #b8c4d0; }
@@ -37,14 +37,14 @@ Label { color: #e8edf2; font-size: 20px; }
 .Act.Go { background-color: #2f7d3b; }
 .Act.Go:hover { background-color: #3fa34e; }
 .Icon { width: 40px; height: 24px; vertical-align: center; margin-right: 8px; }
-.I_m4a1 { background-image: url("file://{images}/icons/equipment/m4a1.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.I_mp9 { background-image: url("file://{images}/icons/equipment/mp9.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.I_deagle { background-image: url("file://{images}/icons/equipment/deagle.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.I_armor_helmet { background-image: url("file://{images}/icons/equipment/armor_helmet.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.I_flashbang { background-image: url("file://{images}/icons/equipment/flashbang.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.I_smokegrenade { background-image: url("file://{images}/icons/equipment/smokegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.I_hegrenade { background-image: url("file://{images}/icons/equipment/hegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
-.I_incgrenade { background-image: url("file://{images}/icons/equipment/incgrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_m4a1 { background-image: url("s2r://panorama/images/icons/equipment/m4a1.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_mp9 { background-image: url("s2r://panorama/images/icons/equipment/mp9.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_deagle { background-image: url("s2r://panorama/images/icons/equipment/deagle.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_armor_helmet { background-image: url("s2r://panorama/images/icons/equipment/armor_helmet.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_flashbang { background-image: url("s2r://panorama/images/icons/equipment/flashbang.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_smokegrenade { background-image: url("s2r://panorama/images/icons/equipment/smokegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_hegrenade { background-image: url("s2r://panorama/images/icons/equipment/hegrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
+.I_incgrenade { background-image: url("s2r://panorama/images/icons/equipment/incgrenade.vsvg"); background-size: contain; background-repeat: no-repeat; background-position: center; }
 
 #shop { visibility: collapse; horizontal-align: center; vertical-align: center; flow-children: down; padding: 20px; background-color: #101418ee; border: 1px solid #ffffff30; border-radius: 8px; }
 #dialog.Buy #shop { visibility: visible; }
@@ -59,10 +59,11 @@ Label { color: #e8edf2; font-size: 20px; }
 
 .Side { visibility: collapse; width: 196px; vertical-align: center; flow-children: down; }
 #dialog.Plan .Side { visibility: visible; }
-#squad { horizontal-align: left; margin-left: 6px; }
-#nades { horizontal-align: right; margin-right: 6px; }
-.Wide { width: 184px; margin: 4px 0px; padding: 10px 10px; flow-children: right; }
-.Wide Label { font-size: 16px; }
+#squad { horizontal-align: left; margin-left: 6px; margin-top: 130px; }
+.Pair { flow-children: right; }
+.Pair .Wide { width: 90px; margin-right: 4px; padding: 8px 6px; }
+.Wide { width: 184px; margin: 3px 0px; padding: 8px 10px; flow-children: right; }
+.Wide Label { font-size: 15px; }
 .Two { flow-children: down; }
 .Wide .NadeTime { color: #ffd75a; }
 .Wide.None { opacity: 0.35; }

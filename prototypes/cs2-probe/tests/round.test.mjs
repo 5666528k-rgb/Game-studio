@@ -51,6 +51,12 @@ test("the map's floor is one piece with eleven hiding places and five ways to th
     assert.ok(places.routes.every((l) => l > 1500 && l < 4500), `${places.routes}`);
 });
 
+test("see-through buttons cover the whole floor and none stands at the right edge, where CS2 delivers no clicks", () => {
+    const page = readFileSync(new URL("../panorama/layout/custom_game/round.xml", import.meta.url), "utf8");
+    assert.ok(!/id="c_(8[89]|9\d)_/.test(page));
+    for (const [x, y] of [[1270, 1500], [-1270, -2040], [-1270, 2040], [1270, -1300]]) assert.ok(page.includes(`id="${cell(x, y)}"`), cell(x, y));
+});
+
 test("buying takes money, gives it back and stops at an empty bank", () => {
     assert.match(says("title"), /\$25000/);
     press("b_1_rifle", "b_1_armor");

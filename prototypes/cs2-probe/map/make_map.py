@@ -11,7 +11,7 @@ import json, os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import dmx
 
-X, Y, EDGE = 1300, 2100, 64            # half sizes of the yard, thickness of the outer wall
+X, Y, EDGE = 1280, 2048, 64            # half sizes of the yard, thickness of the outer wall; whole 64s keep the visibility pass short
 SITE = (560, 1000, 380, 860)           # x0, x1, y0, y1
 FLOOR, SIDE, TOP, BOX, PLANT = (f'materials/{m}.vmat' for m in (
     'de_dust/groundsand03', 'de_dust/hr_dust/hr_dust_plaster_06b', 'concrete/hr_c/hr_concrete_roof_001',
@@ -79,7 +79,7 @@ class Builder:
         self.children.append(new)
         return new
 
-    def box(self, x0, x1, y0, y1, z0, z1, side, top=None, tile=TILE, add=True):
+    def box(self, x0, x1, y0, y1, z0, z1, side, top=None, tile=TILE, blocks_view=False):
         """A closed box. Faces run counter-clockwise when looked at from outside."""
         o = ((x0 + x1) / 2, (y0 + y1) / 2, float(z0))
         v = [(x - o[0], y - o[1], z - o[2]) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
@@ -110,7 +110,7 @@ class Builder:
                 normal[h], tangent[h] = tuple(map(float, nrm)), (*map(float, u), -1.0)
         mesh = self.clone(self.mesh)
         mesh.attrs['origin'] = (10, tuple(map(float, o)))
-        mesh.attrs['visexclude'] = (4, False)
+        mesh.attrs['visexclude'] = (4, not blocks_view)
         a = mesh.attrs['meshData'][1].attrs
         ints = {'vertexEdgeIndices': out, 'vertexDataIndices': range(8), 'edgeVertexIndices': end, 'edgeOppositeIndices': [i ^ 1 for i in range(n)],
                 'edgeNextIndices': nxt, 'edgeFaceIndices': owner, 'edgeDataIndices': [i // 2 for i in range(n)], 'edgeVertexDataIndices': range(n),
@@ -127,7 +127,7 @@ class Builder:
                 t = s.attrs['data'][0]
                 s.attrs['data'] = (t, list(data.get(s.name, [0] * size)))
         a['subdivisionData'][1].attrs['subdivisionLevels'] = (34, [0] * n)
-        if add: self.children.append(mesh)
+        self.children.append(mesh)
         return mesh
 
     def save(self, path):
@@ -161,9 +161,9 @@ def main(template, out, svg=None):
     for c in b.find('info_player_start') + b.find('team_select') + b.find('end_of_match') + b.find('counterterrorist_team_intro') + b.find('terrorist_team_intro'):
         c.attrs['origin'] = (10, (-1100.0, 0.0, 8.0))
 
-    b.box(-X - EDGE, X + EDGE, -Y - EDGE, Y + EDGE, -32, 0, FLOOR)
+    b.box(-X - EDGE, X + EDGE, -Y - EDGE, Y + EDGE, -64, 0, FLOOR, blocks_view=True)
     b.box(*SITE, 0, 2, PLANT, tile=128)
-    for x0, x1, y0, y1, h in WALLS: b.box(x0, x1, y0, y1, 0, h, SIDE, TOP)
+    for i, (x0, x1, y0, y1, h) in enumerate(WALLS): b.box(x0, x1, y0, y1, 0, h, SIDE, TOP, blocks_view=i < 4)
     for x, y, r, h in CRATES: b.box(x - r, x + r, y - r, y + r, 0, h, BOX, tile=r * 2)
 
     # Counter-terrorists attack here, so the game's own names of the sides are the other way round from Valve's maps
