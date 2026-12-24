@@ -638,6 +638,7 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 <script src="config.js"></script>
 <script src="assets/sound.js"></script>
 <script src="snd.js"></script>
+<script src="fx.js"></script>
 <script src="assets/nav.js"></script>
 <script src="assets/map.glb.js"></script>
 <script src="assets/skin.js"></script>
@@ -1602,7 +1603,7 @@ function startRound() {
   seed = match.seed + match.round * 7919;
   state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.cleared = new Set(); state.plantAlarm = state.recall = false;
   state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.fights = {}; state.held = new Set(); state.past = new Set(sideOwner('atk').past.slice(0, tune.past_rounds).flatMap(q => [...q])); state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
-  for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
+  FX.clear(); for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
   Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
   state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
   clearDrops(); smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
@@ -1714,6 +1715,7 @@ function fire(u, e) {
     hurt(e, Math.max(1, Math.round(dmg)), u, w.name, head);
     if (!e.alive) break;
   }
+  if (FX.on && (u.side === state.side || u.seen)) FX.shot(a, hitAny ? b : { x: b.x + (Math.random() - .5) * 2, y: Math.max(e.y + 0.05, b.y - 0.9 * Math.random()), z: b.z + (Math.random() - .5) * 2 }, !hitAny);
   if (u.side === state.side || u.seen) addTracer(a, hitAny ? b : { x: b.x + (fxr() - .5) * 2, y: b.y + (fxr() - .3), z: b.z + (fxr() - .5) * 2 }, u.side === 'atk' ? 0x9cc8ff : 0xffc070);
   // Gunfire gives the shooter away to every defender nearby.
   if (u.side === 'atk') for (const t of units) if (t.side === 'def' && t.alive && Math.hypot(t.x - u.x, t.z - u.z) < tune.hear_run_range * 1.5) t.heard.set(u.id, state.t);
@@ -1913,7 +1915,7 @@ function popNade(g) {
   const p = { x: g.to.x, y: g.to.y + 0.3, z: g.to.z };
   if (g.type === 'smoke') {
     const grp = new THREE.Group(); grp.position.set(p.x, g.to.y, p.z);
-    for (let k = 0; k < 14; k++) {
+    if (FX.on) FX.smoke(p.x, g.to.y, p.z, tune.smoke_radius, tune.smoke_duration); else for (let k = 0; k < 14; k++) {
       const s = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, transparent: true, opacity: 0.85, roughness: 1, depthWrite: false }));
       const a = k / 14 * Math.PI * 2, rr = k < 7 ? 0.45 : 0.2;
       s.position.set(Math.cos(a) * rr, 0.6 + (k % 3) * 0.55, Math.sin(a) * rr); grp.add(s);
@@ -1929,7 +1931,7 @@ function popNade(g) {
       const b = tune.flash_max * (1 - d / tune.flash_radius) * (u.side === g.by.side ? 0.5 : 1) + 0.3;
       u.blind = Math.max(u.blind, b); u.target = null;
     }
-    addBoom(p, 0xffffff, 2.4, 0.35); blastSound('flash', p);
+    if (FX.on) FX.flash(p.x, p.y, p.z); else addBoom(p, 0xffffff, 2.4, 0.35); blastSound('flash', p);
   } else {
     for (const u of units) {
       if (!u.alive) continue; const d = Math.hypot(u.x - p.x, u.z - p.z);
@@ -1937,21 +1939,21 @@ function popNade(g) {
       let dmg = tune.he_damage * (1 - d / tune.he_radius); if (u.armor > 0) dmg *= tune.he_armor_pen;
       hurt(u, Math.round(dmg), g.by, 'HE', false);
     }
-    addBoom(p, 0xff7a2a, 3.2, 0.5); blastSound('he', p);
+    if (FX.on) FX.blast(p.x, p.y, p.z, 1, tune.he_radius); else addBoom(p, 0xff7a2a, 3.2, 0.5); blastSound('he', p);
   }
   events.push({ t: state.t, type: 'pop', nade: g.type });
 }
 /** Molotov / incendiary: a burning patch on the ground; a smoke puts it out. */
 function startFire(at, by) {
-  if (smokes.some(k => Math.hypot(k.x - at.x, k.z - at.z) < tune.smoke_radius + tune.fire_radius * 0.5)) { addBoom({ x: at.x, y: at.y, z: at.z }, 0x9a9a9a, 1.2, 0.4); return; }
+  if (smokes.some(k => Math.hypot(k.x - at.x, k.z - at.z) < tune.smoke_radius + tune.fire_radius * 0.5)) { if (FX.on) FX.steam(at.x, at.y, at.z); else addBoom({ x: at.x, y: at.y, z: at.z }, 0x9a9a9a, 1.2, 0.4); return; }
   const grp = new THREE.Group(); grp.position.set(at.x, at.y, at.z);
   const r = tune.fire_radius, tongues = [];
-  for (let k = 0; k < 40; k++) { const a = k * 2.399, rr = Math.sqrt((k + 0.5) / 40) * r * 0.92;
+  if (!FX.on) for (let k = 0; k < 40; k++) { const a = k * 2.399, rr = Math.sqrt((k + 0.5) / 40) * r * 0.92;
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0xff7a1a, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     sp.position.set(Math.cos(a) * rr, 0.5, Math.sin(a) * rr); sp.userData.ph = (k * 0.618) % 1; sp.renderOrder = 6; grp.add(sp); tongues.push(sp); }
   const scorch = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.35, depthWrite: false }));
   scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.07; grp.add(scorch);
-  scene3.add(grp); fires.push({ x: at.x, y: at.y, z: at.z, t: 0, by, m: grp, tongues }); blastSound('fire', at);
+  scene3.add(grp); fires.push({ x: at.x, y: at.y, z: at.z, t: 0, by, m: grp, tongues, scorch, fx: FX.fire(at.x, at.y, at.z, r, tune.fire_duration) }); blastSound('fire', at);
   events.push({ t: state.t, type: 'fire', by: by && by.name });
 }
 const inFire = u => fires.find(f => Math.hypot(u.x - f.x, u.z - f.z) < tune.fire_radius && Math.abs(u.y - f.y) < 1.5);
@@ -1959,7 +1961,7 @@ function updateFires(dt) {
   for (let k = fires.length - 1; k >= 0; k--) {
     const f = fires[k]; f.t += dt;
     const out = f.t > tune.fire_duration || smokes.some(s => s.r > 1 && Math.hypot(s.x - f.x, s.z - f.z) < s.r + tune.fire_radius * 0.5);
-    if (out) { scene3.remove(f.m); fires.splice(k, 1); continue; }
+    if (out) { FX.douse(f.fx); if (f.t < tune.fire_duration) FX.steam(f.x, f.y, f.z); scene3.remove(f.m); fires.splice(k, 1); continue; }
     for (const u of units) {
       if (!u.alive || Math.hypot(u.x - f.x, u.z - f.z) > tune.fire_radius || Math.abs(u.y - f.y) > 1.5) continue;
       u.burn = (u.burn || 0) + tune.fire_dps * dt; if (u.burn >= 1) { const d = Math.floor(u.burn); u.burn -= d; hurt(u, d, f.by, 'Огонь', false); }
@@ -1972,7 +1974,7 @@ function updateFires(dt) {
   }
 }
 function drawFires(t) {
-  for (const f of fires) { const fade = Math.min(1, (tune.fire_duration - f.t) / 1.5, f.t / 0.3);
+  for (const f of fires) { const fade = Math.min(1, (tune.fire_duration - f.t) / 1.5, f.t / 0.3); f.scorch.material.opacity = 0.35 * fade;
     for (const sp of f.tongues) { const p = (sp.userData.ph + t * 1.6) % 1, sc = (0.6 + Math.sin(p * Math.PI) * 0.9) * fade;
       sp.position.y = 0.1 + p * 0.9; sp.scale.set(sc * 0.42, sc * 0.85, 1); sp.material.opacity = Math.sin(p * Math.PI) * 0.6 * fade; sp.material.color.setHSL(0.07 - p * 0.05, 1, 0.55); } }
 }
@@ -2188,7 +2190,7 @@ function simStep(dt) {
     else { bomb.progress += dt; if (bomb.progress >= defuseTime()) return endRound('atk', 'Заряд обезврежен', d.name + ' обезвредил заряд', 'obj'); }
   }
   if (left <= 0) {
-    bomb.exploded = true; addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); blastSound('bomb', bomb);
+    bomb.exploded = true; if (FX.on) FX.blast(bomb.x, bomb.y + 0.3, bomb.z, 4, tune.bomb_kill_radius); else addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); blastSound('bomb', bomb);
     for (const u of units) if (u.alive && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.bomb_kill_radius) hurt(u, 500, null, 'Заряд', false);
     return endRound('def', 'Заряд взорвался', 'Атака не успела за ' + tune.bomb_time + ' с после закладки', 'obj');
   }
@@ -2541,6 +2543,7 @@ function drawQMarks() {
   for (const g of qGfx.children) g.visible = scene === 'plan'; // in the fight the map is clean: only ghosts where an enemy was seen (the person's rule)
 }
 function drawFx(dt) {
+  FX.update(dt);
   drawQMarks(); drawBodies(state.t); drawFires(state.t); updateFog(); moveHens(dt); if (scene === 'play') stepSounds(dt);
   for (let k = tracers.length - 1; k >= 0; k--) { const t = tracers[k]; t.t -= dt; t.m.material.opacity = Math.max(0, t.t / 0.08); if (t.t <= 0) { scene3.remove(t.m); t.m.geometry.dispose(); tracers.splice(k, 1); } }
   for (let k = booms.length - 1; k >= 0; k--) { const b = booms[k]; b.t -= dt; const s = 1 - b.t / b.t0; b.m.scale.setScalar(0.2 + s * b.r); b.m.material.opacity = 0.9 * (1 - s); if (b.t <= 0) { scene3.remove(b.m); booms.splice(k, 1); } }
@@ -3084,7 +3087,7 @@ const flameTex = (() => { const c = document.createElement('canvas'); c.width = 
 const flame = new THREE.Group(); flame.visible = false;
 const FLAMES = Array.from({ length: 42 }, (_, k) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: 0x6fd0ff, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
   s.userData = { a: k * 2.399, ph: (k * 0.618) % 1, sp: 0.7 + (k % 5) * 0.12 }; s.renderOrder = 7; flame.add(s); return s; });
-const fireLight = new THREE.PointLight(0x4fb8ff, 0, 6, 1.6); scene3.add(fireLight); // always in the scene: lights coming and going would recompile every material
+const fireLight = new THREE.PointLight(0x4fb8ff, 0, 6, 1.6); scene3.add(fireLight); FX.light = fireLight; if (!CHEAP) FX.init(scene3, TOUCH); // always in the scene: lights coming and going would recompile every material
 const glowMat = new THREE.MeshBasicMaterial({ color: 0x55d6ff, transparent: true, opacity: 0.7, side: THREE.BackSide, blending: THREE.AdditiveBlending, depthWrite: false });
 glowMat.onBeforeCompile = sh => { sh.uniforms.glowW = { value: 0 }; glowMat.userData.sh = sh; sh.vertexShader = 'uniform float glowW;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3( position ) + normalize( normal ) * glowW;'); };
 /** A back-face shell around a fighter's skinned meshes, bound to the same skeleton, so it moves with the body. */
@@ -3478,7 +3481,7 @@ addEventListener('pointerup', e => {
 /** A new round's planning: the bot plans at once, each human in turn (behind the curtain in hotseat). */
 function goPlan() {
   scene = 'plan'; state.phase = 'plan'; planStep = 'buy'; wpick = -1; panelOpen = true; $('#overlay').hidden = true; $('#feed').innerHTML = '';
-  for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0; clearDrops();
+  FX.clear(); for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0; clearDrops();
   clearReview(); overlay.visible = spawnSheet.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
   placeHens();
