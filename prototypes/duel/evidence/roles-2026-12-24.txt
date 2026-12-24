@@ -3,3 +3,4 @@ Walk to the plant on Long with no enemies, five alike: Rush 18.0 s (No check, De
 Support behind a rusher: 2.5 m behind on the median, never ahead of him, looks into a spot in the same steps (43 of 43, 128 of 128).
 23 rounds with roles, tactics and lines changed at random in the fight: no error, no stuck round, nobody off the floor.
 Camera before the fight: gun, buy, armour, grenade, preset, card, "to the plan", role, tactic, line and back leave it in place on a computer, a phone upright and on its side.
+Later the same day the defence got its earlier roles back: attack 41 of 96 rounds (43%). "Стоять": 100 of 100 defenders stayed in place before a defuse, a call or their own bomb work.

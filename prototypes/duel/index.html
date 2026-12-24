@@ -1219,14 +1219,20 @@ const DEF_COL = ['#ff7a1a', '#ffa040', '#e06010', '#ffb870', '#d84a00'];
 /** A human squad's five colours, hotkeys 1–5 (ТЗ 3.1): blue, green, yellow, orange, purple. */
 const FIGHTER_COL = ['#2f8cff', '#35c85a', '#f2cf1f', '#ff8a1f', '#a259f0'];
 const SIDE_NAME = { atk: 'Атака', def: 'Защита' };
-/** The roles (the person's rules, 2026-12-24): [id, name, short, what he does in attack, what he does in defence]. */
+/** The attack's roles (the person's rules, 2026-12-24): [id, name, short, what he does]. */
 const ROLES = [
-  ['assault', 'Раш', 'Раш', 'Бежит к пленту. Нычки проверяет так, как сказано в тактике.', 'Стреляет первым, стоя. Как только враг замечен, бежит в свободную нычку у плента.'],
-  ['control', 'Контроль', 'Контр', 'Бежит к пленту и проверяет все нычки при любой тактике.', 'Тихо сидит в нычке. К бомбе идёт шагом, с оружием наготове.'],
-  ['support', 'Поддержка', 'Подд', 'Идёт сзади за первым бойцом своей линии, его маршрутом и с его скоростью, выглядывает вместе с ним. Бросает гранаты и занимает место первого, если тот погиб. Если впереди никого, идёт медленно и проверяет все нычки.', 'Держится ближайшего бойца: тот перешёл, и он за ним. Мгновенно разменивает и берёт роль погибшего.'],
-  ['lurk', 'Люркер', 'Люрк', 'Идёт тихо по своей линии. После убийства бежит на ближайшую другую линию. Когда на другой линии стреляют, сразу бежит по своей врагам в спину.', 'Тихо сидит в нычке. После убийства переходит на другую линию. Когда стреляют на другой линии, заходит врагам в спину.'],
+  ['assault', 'Раш', 'Раш', 'Бежит к пленту. Нычки проверяет так, как сказано в тактике.'],
+  ['control', 'Контроль', 'Контр', 'Бежит к пленту и проверяет все нычки при любой тактике.'],
+  ['support', 'Поддержка', 'Подд', 'Идёт сзади за первым бойцом своей линии, его маршрутом и с его скоростью, выглядывает вместе с ним. Бросает гранаты и занимает место первого, если тот погиб. Если впереди никого, идёт медленно и проверяет все нычки.'],
+  ['lurk', 'Люркер', 'Люрк', 'Идёт тихо по своей линии. После убийства бежит на ближайшую другую линию. Когда на другой линии стреляют, сразу бежит по своей врагам в спину.'],
 ];
-const rolesOf = side => side === 'atk' ? ROLES : ROLES.map(r => r[0] === 'assault' ? [r[0], 'Пуш', 'Пуш', r[3], r[4]] : r);
+/** The defence keeps its three roles from before (the person's word, 2026-12-24: to be redone later). */
+const DEF_ROLES = [
+  ['assault', 'Штурм', 'Штурм', 'Первым выглядывает и стреляет первым, стоя.'],
+  ['control', 'Контроль', 'Контр', 'Сидит в укрытии до конца, бонус первого выстрела.'],
+  ['support', 'Поддержка', 'Подд', 'Мгновенно меняет погибшего. С приказом «Отступать» перебегает и после убийства.'],
+];
+const rolesOf = side => side === 'atk' ? ROLES : DEF_ROLES;
 /** What a defender does in a shootout, and what an attacker does at smoke or fire on his way (the person's rules, 2026-12-22). */
 const FALLS = [['stand', 'Стоять', 'Стоит в своей нычке, пока не погибнет'], ['back', 'Отступать', 'Когда в него попали, уходит в соседнюю нычку, если туда не простреливают']];
 const HAZARDS = [['go', 'Сквозь дым', 'Бежит сквозь дым и огонь'], ['wait', 'Ждать', 'Ждёт перед дымом и огнём, пока развеется']];
@@ -1249,7 +1255,7 @@ let scene, state, match = null, bomb = null, sel = 0, planStep = 'map', simSpeed
 function newFighter(i, side, k) {
   return { id: side + i, i, side, name: NAMES[k][i], color: FIGHTER_COL[i],
     weapon: STARTER, armor: 0, util: {}, utilTarget: {}, own: { weapon: STARTER, armor: 0, util: {} },
-    stance: side === 'atk' ? ['assault', 'support', 'control', 'assault', 'lurk'][i] : ['control', 'assault', 'control', 'support', 'lurk'][i],
+    stance: side === 'atk' ? ['assault', 'support', 'control', 'assault', 'lurk'][i] : ['control', 'assault', 'control', 'support', 'control'][i],
     zone: side === 'atk' ? ['long', 'long', 'short', 'short', 'mid'][i] : null, slot: null,
     fall: i === 1 || i === 3 ? 'back' : 'stand', haz: 'go' };
 }
@@ -1420,7 +1426,7 @@ function legacy(f, p, role = f.stance) {
   if (f.side === 'atk') { // looks: which spots he looks into; peek: he walks out onto each of them
     const looks = role === 'control' || role === 'support' || p.tempo === 'careful' ? 'all' : p.tempo === 'default' ? 'past' : 'none';
     Object.assign(o, { looks, peek: p.tempo === 'careful', check: looks === 'all', move: role === 'lurk' || role === 'support' ? 'walk' : 'run', task: role === 'assault' ? 'defuse' : 'kill' });
-  } else Object.assign(o, role === 'assault' ? { style: 'kill', hear: 'peek' } : role === 'support' ? { style: 'hold', hear: 'peek' } : role === 'lurk' ? { style: 'change', hear: 'sit' } : { style: 'stay', hear: 'sit' });
+  } else Object.assign(o, role === 'assault' ? { style: 'kill', hear: 'peek' } : role === 'support' ? { style: 'change', hear: 'peek' } : { style: 'stay', hear: 'sit' });
   return o;
 }
 /** The bot's plan: a buy from its bank, then places, stances and a tempo or a rule, with some chance in each. */
@@ -1439,7 +1445,7 @@ function botPlan(p) {
     for (const f of p.squad) {
       const tot = free.reduce((a, s) => a + s.w, 0); let r = rng() * tot, k = 0;
       while (k < free.length - 1 && (r -= free[k].w) > 0) k++;
-      f.slot = free.splice(k, 1)[0].name; f.stance = role(); f.fall = rng() < 0.5 ? 'stand' : 'back';
+      f.slot = free.splice(k, 1)[0].name; f.stance = DEF_ROLES[Math.floor(rng() * 3)][0]; f.fall = rng() < 0.5 ? 'stand' : 'back';
     }
     p.rule = RULES[Math.floor(rng() * 3)][0];
   }
@@ -1615,12 +1621,10 @@ function reactionFor(u, e) {
 }
 /** Is he walking now? He runs to the end of his zone's run first, runs to help a teammate, and eases out onto a called enemy. */
 const walks = u => u.easing || u.mode === 'follow' && u.quiet || u.mode !== 'follow' && u.move === 'walk' && u.runLeft <= 0 && !u.help;
-/** A defender on Control comes to the bomb at a walk, ready to shoot, unless it is being defused. */
-const defWalks = u => u.role === 'control' && u.mode === 'retake' && !bomb.defuser;
 function moveSpeed(u) {
   if (u.knife) return tune.knife_speed;
   const w = weaponOf(u), base = tune.knife_speed * w.speed / 250;
-  if (u.side === 'def') return base * (defWalks(u) ? tune.walk_ratio : 1);
+  if (u.side === 'def') return base;
   if (u.mode === 'follow') return u.pace;
   return base * (walks(u) ? tune.walk_ratio : 1) * (u.check && !u.help ? tune.check_ratio : 1);
 }
@@ -1680,8 +1684,7 @@ function intelStep() {
     if (!k.e.alive) { if (side === 'atk' && k.slot) state.cleared.add(k.slot); state.intel[side].delete(id); }
     else if (age > Math.max(tune.intel_time, tune.ghost_time) || age > 0.4 && gone()) state.intel[side].delete(id); // looked there: he has left
   }
-  for (const u of units) if (u.alive && u.side === 'def') { if (u.mode === 'hold') state.held.add(u.slot); // for "Дефолт" next round
-    if (u.help && (!u.help.e.alive || !state.intel.def.has(u.help.e.id))) u.help = null; else if (u.help && u.mode === 'assist' && !u.target && farFrom(u.path[u.path.length - 1], u.help) > tune.intel_near) goHelp(u, u.help, true); }
+  for (const u of units) if (u.alive && u.side === 'def' && u.mode === 'hold') state.held.add(u.slot); // for "Дефолт" next round
   const known = calls('atk'); pickLeads();
   for (const u of units) if (u.side === 'atk' && u.alive) {
     if (u.help && (!known.includes(u.help) || !u.path || u.pi >= u.path.length || !canSpare(u))) endHelp(u);
@@ -2269,10 +2272,10 @@ function followLead(u, dt) {
 }
 /** A dead fighter's Support steps into his place: his role, his way, and first claim on his gun. */
 function takeOver(e) {
-  const heirs = units.filter(a => a.alive && a.side === e.side && a.role === 'support' && (e.side === 'atk' ? a.lead === e : a.near === e)).sort((a, b) => farFrom(a, e) - farFrom(b, e)), a = heirs[0]; if (!a) return;
-  const L = legacy(a.ref, match.players[a.owner], e.role); for (const key of ['role', 'looks', 'peek', 'check', 'move', 'task', 'style', 'hear']) a[key] = L[key];
-  a.heirOf = e; a.lead = a.near = null; a.checking = null; a.shotT = state.t; events.push({ t: state.t, type: 'take_over', by: a.name, of: e.name, role: a.role });
-  if (e.side === 'atk') { a.mode = 'route'; a.zone = e.zone; a.runLeft = e.runLeft; const own = joinLine(a, a.zone); a.path = own.path; a.pi = 1; }
+  const heirs = units.filter(a => a.alive && a.side === e.side && a.lead === e).sort((a, b) => farFrom(a, e) - farFrom(b, e)), a = heirs[0]; if (!a) return;
+  const L = legacy(a.ref, match.players[a.owner], e.role); for (const key of ['role', 'looks', 'peek', 'check', 'move', 'task']) a[key] = L[key];
+  a.heirOf = e; a.lead = null; a.checking = null; a.shotT = state.t; events.push({ t: state.t, type: 'take_over', by: a.name, of: e.name, role: a.role });
+  a.mode = 'route'; a.zone = e.zone; a.runLeft = e.runLeft; a.path = joinLine(a, a.zone).path; a.pi = 1;
   if (a.side === state.side || match.spectate) toast(`${a.name} занял место: ${e.name} погиб`);
 }
 /** The way from where he stands onto a line and on to the bomb: {path, len: metres to the line}. */
@@ -2293,31 +2296,6 @@ function lurk(u) {
   }
   if (!u.pushing && fightElsewhere(u.zone)) { u.pushing = true; u.move = 'run'; u.looks = 'none'; u.check = u.peek = false; u.checking = null; events.push({ t: state.t, type: 'push_line', by: u.name, zone: u.zone }); }
 }
-/** The line a spot of the defence looks onto. */
-const slotLines = new Map();
-function slotLine(name) {
-  if (slotLines.has(name)) return slotLines.get(name); const s = slots.find(s => s.name === name); if (!s) return null;
-  const d = z => { const w = routeFor({ zone: z.id }, 2); let b = 1e9; for (let k = 1; k < w.length; k++) b = Math.min(b, segPointDist(w[k - 1], w[k], s) + Math.abs((w[k].y + w[k - 1].y) / 2 - s.y) * 2); return b; };
-  const id = MAPDATA.zones.map(z => ({ id: z.id, d: d(z) })).sort((a, b) => a.d - b.d)[0].id; slotLines.set(name, id); return id;
-}
-const moveTo = (u, s, type) => { u.slot = s.name; u.mode = 'relocate'; u.help = null; u.hidden = false; setPath(u, { x: s.x, z: s.z }, s.y); events.push({ t: state.t, type, by: u.name, slot: s.name }); };
-/** What a defender's role does while he holds a spot in peace. True when he has left it. */
-function defRole(u, dt) {
-  if (u.role === 'assault' && !u.pushed && calls('def').length) { u.pushed = true; const s = freeSlotNear(bomb, u); if (s && farFrom(s, bomb) + 6 < farFrom(u, bomb)) { moveTo(u, s, 'push_plant'); return true; } }
-  if (u.role === 'support') {
-    if (u.heirOf && !u.near) return false;
-    if (!u.near || !u.near.alive) { u.near = units.filter(m => m !== u && m.alive && m.side === 'def' && m.role !== 'support').sort((a, b) => farFrom(a, u) - farFrom(b, u))[0] || null; u.nearSlot = u.near && u.near.slot; }
-    if (u.near && u.near.slot !== u.nearSlot) { u.nearSlot = u.near.slot; const t = slots.find(s => s.name === u.nearSlot); if (u.fall === 'back' && farFrom(t, u) > 8) { const s = freeSlotNear(t, u); if (s && s.name !== u.slot && farFrom(s, t) < farFrom(u, t)) { moveTo(u, s, 'follow_mate'); return true; } } }
-  }
-  if (u.role === 'lurk') {
-    const line = slotLine(u.slot);
-    if (u.kills > u.killsSeen) { if ((u.quietT += dt) < tune.change_wait) return false; u.killsSeen = u.kills; u.quietT = 0;
-      const s = slots.filter(s => slotLine(s.name) !== line && !units.some(t => t.alive && t.side === 'def' && t.slot === s.name)).sort((a, b) => farFrom(a, u) + Math.abs(a.y - u.y) * 3 - farFrom(b, u) - Math.abs(b.y - u.y) * 3)[0];
-      if (s) { moveTo(u, s, 'change'); return true; } }
-    if (!u.pushing && fightElsewhere(line)) { const k = calls('def').filter(k => k.e.zone !== line).sort((a, b) => farFrom(a, u) - farFrom(b, u))[0]; if (k && goHelp(u, k, true)) { u.pushing = true; events.push({ t: state.t, type: 'push_line', by: u.name, zone: line }); return true; } }
-  }
-  return false;
-}
 /** A defender with no enemy in sight: get to the spot, hold it in his role, throw, change, retake. */
 function thinkDef(u, dt) {
   if (bomb.planter === u && !bomb.planted) return thinkPlanter(u, dt);
@@ -2325,12 +2303,16 @@ function thinkDef(u, dt) {
   const n = !byHand(u) && u.mode !== 'move' && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type)
     && units.some(c => c.side === 'atk' && c.alive && (calledRight(u, c) || heardBy(u, c)) && Math.hypot(c.x - n.target.x, c.z - n.target.z) < tune.t_nade_trigger));
   if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
-  if (u.mode === 'hold' && !u.retook && defRole(u, dt)) return;
+  if (u.style === 'change' && u.fall === 'back' && u.mode === 'hold' && u.kills > u.killsSeen && (u.quietT += dt) >= tune.change_wait) {
+    u.killsSeen = u.kills; u.quietT = 0;
+    let best = null, bd = tune.change_range;
+    for (const s of slots) { if (s.name === u.slot || units.some(t => t.alive && t.side === 'def' && t.slot === s.name)) continue; const d = Math.hypot(s.x - u.x, s.z - u.z); if (d < bd && Math.abs(s.y - u.y) < 2) { bd = d; best = s; } }
+    if (best) { u.slot = best.name; u.mode = 'relocate'; setPath(u, { x: best.x, z: best.z }, best.y); events.push({ t: state.t, type: 'change', by: u.name, slot: best.name }); }
+  }
   // the attack got to the plant (or started the defuse): every defender, any style, goes to the bomb (user rule 2026-12-17)
   if (!state.plantAlarm && (state.defRule !== 'hold' || bomb.defuser) && (bomb.defuser || units.some(c => c.side === 'atk' && c.alive && Math.hypot(c.x - bomb.x, c.z - bomb.z) < tune.plant_alert_radius && Math.abs(c.y - bomb.y) < 1.5))) { state.plantAlarm = true; events.push({ t: state.t, type: 'plant_alarm' }); }
-  if (state.plantAlarm && !u.retook && (u.fall === 'back' || bomb.defuser || state.recall)) { u.retook = true; u.help = null; u.mode = 'retake'; u.hidden = false; u.knife = false; setPath(u, bomb.node); } // told to stand: only a defuse or the captain moves him
-  if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, defWalks(u) ? 'walk' : 'run'); return; }
-  if (u.mode === 'assist') { const s = freeSlotNear(u, u); if (s) { moveTo(u, s, 'change'); return; } u.mode = 'hold'; } // nobody there any more: into the nearest place
+  if (state.plantAlarm && !u.retook && (u.fall === 'back' || bomb.defuser || state.recall)) { u.retook = true; u.mode = 'retake'; u.hidden = false; u.knife = false; setPath(u, bomb.node); } // told to stand: only a defuse or the captain moves him
+  if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, 'run'); return; }
   if (u.mode === 'move' || u.mode === 'relocate') { u.mode = 'hold'; u.knife = false; if (u.style === 'rat' && !u.spotted) u.hidden = true; }
   { const k = calls('def').sort((a, b) => b.t - a.t)[0]; if (k) u.face = Math.atan2(k.x - u.x, k.z - u.z); } // turned to where the last enemy was called
   u.crouch = true; // defenders sit in their spots (the person's rule); "Убийство" stands only to shoot
@@ -2943,7 +2925,7 @@ function dockHTML() {
       <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? 'направление' : 'позиция'}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b><span class="cost">${un ? (dead ? 'погиб' : '♥ ' + un.hp) : costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
       <div class="gear"><button class="wbtn" ${pz ? '' : `data-wpick="${i}"`} data-gdrag="w:${p.k}:${i}" aria-pressed="${!pz && wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
         <button class="abtn" ${pz ? 'disabled' : `data-armor="${i}"`} title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button></div>
-      <div class="seg st">${rolesOf(p.side).map(([id, n, sh, da, dd]) => `<button data-stance="${i}:${id}" aria-pressed="${f.stance === id}" title="${esc(n + ': ' + (atk ? da : dd))}">${sh}</button>`).join('')}</div>
+      <div class="seg st">${rolesOf(p.side).map(([id, n, sh, d]) => `<button data-stance="${i}:${id}" aria-pressed="${f.stance === id}" title="${esc(n + ': ' + d)}">${sh}</button>`).join('')}</div>
       <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" style="--zc:${zn.color}">${zn.name}${pz ? '' : `<small>${Math.round(etaZone(p, f, zn.id))} с</small>`}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? esc(s.label) : 'Позиция: на карте'}</button>`}</div>
       <div class="seg ord">${(atk ? HAZARDS : FALLS).map(([id, n, d]) => `<button data-order="${i}:${id}" aria-pressed="${(atk ? f.haz : f.fall) === id}" title="${esc(d)}">${n}</button>`).join('')}</div>
       <div class="eta ${un || (atk ? f.zone : f.slot) ? '' : 'no'}" title="Условное время без боя: бег, шаг и проверка нычек по роли и тактике">${etaLine(p, f, un).replace('до плента ', '<i>до плента </i>')}</div>
@@ -3356,7 +3338,7 @@ function reorder(p) {
   for (const u of units) { if (u.owner !== p.k || !u.alive) continue;
     const L = legacy(u.ref, p); u.stance = u.ref.stance; u.fall = u.ref.fall; u.haz = u.ref.haz; const was = u.role;
     for (const key of ['role', 'looks', 'peek', 'move', 'check', 'task', 'style', 'hear']) u[key] = L[key];
-    if (was !== u.role) { u.pushing = u.pushed = false; u.near = null; u.killsSeen = u.kills; if (u.mode === 'follow') { u.mode = 'route'; u.path = joinLine(u, u.zone).path; u.pi = 1; } u.lead = null; }
+    if (was !== u.role && u.side === 'atk') { u.pushing = false; u.killsSeen = u.kills; if (u.mode === 'follow') { u.mode = 'route'; u.path = joinLine(u, u.zone).path; u.pi = 1; } u.lead = null; }
     if (u.pushing && u.side === 'atk') { u.move = 'run'; u.looks = 'none'; u.check = u.peek = false; }
     if (u.looks === 'none') u.checking = null; }
 }
@@ -3495,7 +3477,7 @@ const scenes = {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
         <p>Раунд начинается с карт: открываются три из колоды бафов, оставь одну.</p>
-        <p>На бойца три решения: <b>место</b>, <b>роль</b> (Раш или Пуш, Контроль, Поддержка, Люркер) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
+        <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Раш, Контроль, Поддержка, Люркер, у защиты Штурм, Контроль, Поддержка) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button><button disabled title="Следующий этап: комната по ссылке">Онлайн по ссылке — скоро</button></div>
         <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
