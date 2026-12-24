@@ -272,10 +272,16 @@ function livePlan(k, moved = null) {
 function wayOn(m) { const path = [{ x: m.x, y: m.y, z: m.z }, ...m.path.slice(m.pi)]; path.runLen = Math.max(0, m.runLeft); return path; }
 /** New ways in the fight: every grenade still in hand gets its throwing place on them. */
 function replanLive(p) { const plan = livePlan(p.k); for (const u of units) if (u.owner === p.k && u.alive) for (const n of u.nades) if (!n.thrown) { const q = plan.find(q => q.i === u.i && q.t === n.type); n.from = q && q.from; n.at = q && q.at; } }
+/** Is an attacker at the place of his throw? A follower walks up to a metre beside the line, so he throws at the planned second or at his nearest point, not as soon as he is within that metre. */
+function atThrow(u, n) {
+  const d = farFrom(u, n.from); if (!u.lead) return d < 0.5;
+  if (n.nearOf !== n.from) { n.nearOf = n.from; n.near = d; } n.near = Math.min(n.near, d);
+  return d < 1 && (d < 0.25 || state.t >= n.at || d > n.near + 0.02);
+}
 /** Is it time for a grenade of the plan? An attacker throws at its place on his line, a defender at its second. One the player placed flies whatever happens; the game's own waits when a teammate would be hurt. */
 function dueNade(u) {
   if (aim && unitOf(aim.k, aim.i) === u) return null;
-  return u.nades.filter(n => !n.thrown && n.from && (u.side === 'atk' ? farFrom(u, n.from) < (u.lead ? 1 : 0.5) && Math.abs(u.y - n.from.y) < 1.5 : byHand(u) && state.t >= n.at && state.t < n.at + 6)
+  return u.nades.filter(n => !n.thrown && n.from && (u.side === 'atk' ? atThrow(u, n) && Math.abs(u.y - n.from.y) < 1.5 : byHand(u) && state.t >= n.at && state.t < n.at + 6)
     && farFrom(u, n.target) <= nadeRange(n.type) && (n.hand || !units.some(m => m.alive && m.side === u.side && Math.abs(m.y - n.target.y) < 2.5 && (n.type === 'flash' ? m !== u && farFrom(m, n.target) < tune.flash_radius * 0.6 && los(eye(m), { x: n.target.x, y: n.target.y + 0.3, z: n.target.z }) : n.type !== 'smoke' && farFrom(m, n.target) < nadeSize(n.type) + tune.nade_safe)))).sort((a, b) => a.at - b.at)[0] || null;
 }
 
