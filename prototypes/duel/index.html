@@ -610,6 +610,8 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 @media (orientation:landscape){body.m #squads{--cw:min(64px,calc((100vw - 120px)/10))}body.m .sqc .gu{height:14px}body.m .gocol .mode .lab{display:none}body.m .gocol .mode .seg{flex-direction:column;width:100%}body.m .gocol .mode .seg button{min-height:22px;height:22px;font-size:11px}}
 /* the four roles, and the two orders, fit a narrow card */
 #dock .fcard .seg.st button,#dock .fcard .seg.ord button{flex:1 1 auto;width:auto;min-width:0;font-size:11px;letter-spacing:-.02em;padding:0 1px}#dock .fcard .seg.st,#dock .fcard .seg.ord{gap:1px;padding:1px}body.m #dock .fcard .seg.st button,body.m #dock .fcard .seg.ord button{font-size:10px;letter-spacing:-.04em;padding:0}
+/* a phone held upright has room for buttons a thumb can hit: wider cards, taller rows */
+@media (orientation:portrait){body.m.planning:not(.buying){--nt:56px}body.m.planning:not(.buying) .fcard:not(.buy){width:186px;gap:4px}body.m.planning:not(.buying) .fcard:not(.buy) .seg button,body.m.planning:not(.buying) .fcard:not(.buy) .st button{min-height:34px;height:34px;font-size:12px;letter-spacing:0}body.m.planning:not(.buying) .fcard:not(.buy) .gear button{height:46px;min-height:46px}body.m.planning:not(.buying) .fcard:not(.buy) .gear{grid-template-columns:1fr 40px}body.m.planning:not(.buying) #topbar .seg button{min-height:34px}}
 </style>
 </head>
 <body>
@@ -990,7 +992,7 @@ const MAPC = new THREE.Vector3(27, 0, 51);
 const LOOK = { cap: 0xd9cbb4, sky: 0x77695a, tex: {} };
 /** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
 let heldRect = null; // before the fight the open part is measured once, when the camera is set: opening a panel or picking a fighter must not shift the picture (the person's rule, 2026-12-24)
-const holdView = () => { heldRect = null; heldRect = openRect(); };
+const holdView = () => { heldRect = null; topAt = -1; heldRect = openRect(); };
 function openRect() { if (heldRect && scene === 'plan' && state.phase === 'plan') return heldRect; const B = document.body.classList, t = topEdge(), bot = q => $(q).getBoundingClientRect().top; if (B.contains('buying') && !B.contains('m') && !$('#wpop').hidden) return { left: 190, top: t, width: innerWidth - 690, height: innerHeight - 250 - t }; // desk buy screen: the shop on the right, the squad on the left
   if (B.contains('planning') && !B.contains('buying') && !$('#dock').hidden) { const b = bot('#dock'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // planning: between the bar and the cards
   if (!B.contains('m') && scene === 'play' && $('#foot').firstChild) { const b = bot('#foot'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the fight on a computer: between the cards and the buttons
@@ -1048,6 +1050,20 @@ async function upload(root) {
   const gl = renderer.getContext(); while (gl.getError()) if (gl.isContextLost()) return;
   for (const t of texturesOf(root).keys()) for (let k = 0; k < 3; k++) { renderer.initTexture(t); if (gl.getError() !== gl.OUT_OF_MEMORY) break; console.warn('texture memory', t.image.width); t.dispose(); await shrink(t, t.image.width / 2); }
 }
+// ---- Light copies: the same model with a quarter of its triangles, drawn into shadows and when it is far, where nobody can tell ----
+const LOD_FAR = { fighter: TOUCH ? 17 : 22, prop: TOUCH ? 20 : 28 }; // metres from the camera
+/** Put the light copy behind the full one in the same index, so both share their corners; which of the two is drawn is a matter of the draw range. */
+function addLight(root, ratio) {
+  root.traverse(m => { const g = m.isMesh && m.geometry; if (!g || !g.index || g.userData.light || g.index.count < 1500 || !THREE.MeshoptSimplifier.supported) return;
+    const P = g.attributes.position, n = g.index.count, pos = new Float32Array(P.count * 3), ix = new Uint32Array(n); for (let i = 0; i < P.count; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); } for (let i = 0; i < n; i++) ix[i] = g.index.getX(i);
+    const [low] = THREE.MeshoptSimplifier.simplify(ix, pos, 3, Math.floor(n * ratio / 3) * 3, 0.03), all = new (P.count > 65535 ? Uint32Array : Uint16Array)(n + low.length); all.set(ix); all.set(low, n);
+    g.setIndex(new THREE.BufferAttribute(all, 1)); g.userData.light = { from: n, n: low.length }; g.setDrawRange(0, n); });
+}
+/** Let the meshes under root use their light copies. */
+function useLight(root, far) {
+  root.traverse(m => { const g = m.isMesh && m.geometry, L = g && g.userData.light; if (!L) return; const full = () => g.setDrawRange(0, L.from), low = () => g.setDrawRange(L.from, L.n);
+    m.onBeforeShadow = low; m.onAfterShadow = m.onAfterRender = full; m.onBeforeRender = (r, s, c) => { const e = m.matrixWorld.elements, p = c.matrixWorld.elements; if (Math.hypot(e[12] - p[12], e[13] - p[13], e[14] - p[14]) > far) low(); }; });
+}
 function parallelTraverse(a, b, cb) { cb(a, b); for (let i = 0; i < a.children.length; i++) parallelTraverse(a.children[i], b.children[i], cb); }
 /** Clone a skinned model so each fighter animates on its own skeleton. */
 function cloneSkinned(src) {
@@ -1076,7 +1092,7 @@ async function loadFighters(set, tick = () => {}) {
   for (const [k, id] of FIGHTERS[set].entries()) { tick(k / FIGHTERS[set].length); await addScript(`assets/${id}.glb.js`); const b = window.GLB[id]; delete window.GLB[id]; const g = await loadModel(b, 1024, 512);
     // a fighter's own cloth gives back a little light, or a dark uniform in the shade turns into a black blot from above
     g.scene.traverse(o => { if (o.isMesh && o.material.map) { o.material.emissiveMap = o.material.map; o.material.emissive.set(0xffffff); o.material.emissiveIntensity = tune.fighter_lift; } });
-    await upload(g.scene); got[id] = prepModel(g); }
+    await upload(g.scene); addLight(g.scene, 0.22); got[id] = prepModel(g); }
   const was = models; models = got; looks = set; for (const id in got) gripFrame(id); if (!CHEAP) makePortraits();
   for (const id in was) { for (const t of texturesOf(was[id].scene).keys()) t.dispose(); was[id].scene.traverse(o => o.isMesh && o.geometry.dispose()); }
 }
@@ -1091,7 +1107,7 @@ async function swapFighters(set) {
 function makeModel(side) {
   const g = models[side], o = cloneSkinned(g.scene);
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
-  o.scale.setScalar(g.k); o.position.set(-g.cx, -g.minY, -g.cz);
+  useLight(o, LOD_FAR.fighter); o.scale.setScalar(g.k); o.position.set(-g.cx, -g.minY, -g.cz);
   const wrap = new THREE.Group(), body = new THREE.Group(); body.add(o); wrap.add(body);
   const mixer = new THREE.AnimationMixer(o), actions = {};
   for (const clip of g.animations) actions[clip.name] = mixer.clipAction(clip);
@@ -1129,7 +1145,7 @@ function buildSpotFigure() {
     const g = o.geometry, n = g.attributes.position.count, t = g.attributes.uv, id = new Int32Array(n), at = new Map(), start = idx.length;
     for (let i = 0; i < n; i++) { o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld); const a = t ? t.getX(i) : 0, b = t ? t.getY(i) : 0, p = Math.round(v.x / C) + ',' + Math.round(v.y / C) + ',' + Math.round(v.z / C), k = p + ',' + Math.round(a * 12) + ',' + Math.round(b * 12);
       if (!at.has(k)) { at.set(k, pos.length / 3); pos.push(v.x, v.y, v.z); uv.push(a, b); cell.push(p); } id[i] = at.get(k); }
-    const ix = g.index; for (let i = 0; i < (ix ? ix.count : n); i += 3) { const [a, b, c] = [0, 1, 2].map(q => id[ix ? ix.getX(i + q) : i + q]); if (cell[a] !== cell[b] && cell[b] !== cell[c] && cell[a] !== cell[c]) idx.push(a, b, c); }
+    const ix = g.index, end = g.userData.light ? g.userData.light.from : ix ? ix.count : n; for (let i = 0; i < end; i += 3) { const [a, b, c] = [0, 1, 2].map(q => id[ix ? ix.getX(i + q) : i + q]); if (cell[a] !== cell[b] && cell[b] !== cell[c] && cell[a] !== cell[c]) idx.push(a, b, c); }
     spotGeo.addGroup(start, idx.length - start, spotMats.length);
     const mat = new THREE.MeshLambertMaterial({ map: [].concat(o.material)[0].map || null, transparent: true, opacity: 0.75, depthWrite: false });
     mat.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb = vec3(0.45 + 0.9 * dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)));'); };
@@ -1939,7 +1955,7 @@ function popNade(g) {
       let dmg = tune.he_damage * (1 - d / tune.he_radius); if (u.armor > 0) dmg *= tune.he_armor_pen;
       hurt(u, Math.round(dmg), g.by, 'HE', false);
     }
-    if (FX.on) FX.blast(p.x, p.y, p.z, 1, tune.he_radius); else addBoom(p, 0xff7a2a, 3.2, 0.5); blastSound('he', p);
+    if (FX.on) FX.blast(p.x, p.y, p.z, 1, tune.he_radius); else addBoom(p, 0xff7a2a, 3.2, 0.5); blastSound('he', p); jolt(p, 1);
   }
   events.push({ t: state.t, type: 'pop', nade: g.type });
 }
@@ -2190,7 +2206,7 @@ function simStep(dt) {
     else { bomb.progress += dt; if (bomb.progress >= defuseTime()) return endRound('atk', 'Заряд обезврежен', d.name + ' обезвредил заряд', 'obj'); }
   }
   if (left <= 0) {
-    bomb.exploded = true; if (FX.on) FX.blast(bomb.x, bomb.y + 0.3, bomb.z, 4, tune.bomb_kill_radius); else addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); blastSound('bomb', bomb);
+    bomb.exploded = true; if (FX.on) FX.blast(bomb.x, bomb.y + 0.3, bomb.z, 4, tune.bomb_kill_radius); else addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); jolt(bomb, 2.2); blastSound('bomb', bomb);
     for (const u of units) if (u.alive && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.bomb_kill_radius) hurt(u, 500, null, 'Заряд', false);
     return endRound('def', 'Заряд взорвался', 'Атака не успела за ' + tune.bomb_time + ' с после закладки', 'obj');
   }
@@ -2735,8 +2751,8 @@ function propMat(mt, tone, id) {
 /** Fit the models of assets/props.glb.js into the shapes' own boxes, so nothing sticks out of what gives cover; then hang the rest on the walls and build the town behind them. */
 async function putProps(root) {
   const G = window.PROPS || {}, kit = {}; let n = 0; root.updateMatrixWorld(true);
-  for (const id of Object.keys(G)) { try { const o = (await loadModel(G[id], 512, 256)).scene; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); kit[id] = { o, b, s: b.getSize(new THREE.Vector3()), c: b.getCenter(new THREE.Vector3()), mats: {} }; } catch (e) { console.warn('prop', id, e); } }
-  const copy = (id, tone) => { const k = kit[id], m = k.o.clone(); m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const key = (tone || 0) + o.material.name; if (!k.mats[key]) propMat(k.mats[key] = o.material.clone(), tone, id); o.material = k.mats[key]; }); return m; };
+  for (const id of Object.keys(G)) { try { const o = (await loadModel(G[id], 512, 256)).scene; addLight(o, 0.25); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); kit[id] = { o, b, s: b.getSize(new THREE.Vector3()), c: b.getCenter(new THREE.Vector3()), mats: {} }; } catch (e) { console.warn('prop', id, e); } }
+  const copy = (id, tone) => { const k = kit[id], m = k.o.clone(); m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const key = (tone || 0) + o.material.name; if (!k.mats[key]) propMat(k.mats[key] = o.material.clone(), tone, id); o.material = k.mats[key]; }); useLight(m, LOD_FAR.prop); return m; };
   const walls = []; root.traverse(m => { if (m.isMesh && m.material.userData && m.material.userData.look === 'wall') walls.push(m); });
   for (const [id, names, tone, one] of PROP_FOR) {
     if (!kit[id]) continue; const { b: sb, s: ss, c: sc } = kit[id];
@@ -2924,18 +2940,25 @@ function squadCard(f, i, u, open, tap) {
   return `<${tap ? `button data-fol="${i}" aria-pressed="${follow && followIdx === i}"` : 'div'} class="sqc ${dead ? 'dead' : ''} ${!open && u && u.seen ? 'seen' : ''}" style="--c:${f.color}" title="${esc(tip)}"><b class="nm">${esc(f.name)}</b><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}">${u && open && u.kills ? `<i title="убийства">${u.kills}</i>` : ''}</span>${u && open ? `<span class="hp"><i style="width:${u.hp}%"></i><b>${Math.ceil(u.hp)}</b></span>
     <span class="inf">${dead ? '' : `<b class="wo" title="стоимость снаряжения">${fmt$(gearWorth(f, u))}</b><span class="gu">${wIcon(w)}</span><span class="nd">${has.map(nadeImg).join('')}</span><span class="ar">${f.armor ? ICON.armor : ''}</span>`}</span>` : ''}</${tap ? 'button' : 'div'}>`;
 }
+/** Rewrite a piece of the page only when it has changed: every rewrite makes the browser lay the page out again. */
+function setHTML(el, html) { if (el.htmlWas !== html) el.innerHTML = el.htmlWas = html; }
 /** The row on top: player 1's squad, the clock with the score and who is left, the other squad. */
 function drawSquads(on, fight) {
   const el = $('#squads'); el.hidden = !on; if (!on) return;
   const two = match.mode === 'hotseat', mine = fight ? match.players[0] : me(), team = match.spectate ? 'atk' : state.side;
   const row = p => p.squad.map((f, i) => squadCard(f, i, fight ? unitOf(p.k, i) : null, p === mine || two && fight, fight && p.side === team)).join('');
   const [p1, p2] = match.players, left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : 5, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
-  $('#sqA').innerHTML = row(p1); $('#sqB').innerHTML = row(p2); el.classList.toggle('short', !fight);
-  $('#sqS').innerHTML = `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? `<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button></div>` : ''}`;
-  if (!fight) { $('#timer').className = ''; $('#timer').innerHTML = `<small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я половина' : ''}</small>`; }
+  setHTML($('#sqA'), row(p1)); setHTML($('#sqB'), row(p2)); el.classList.toggle('short', !fight);
+  setHTML($('#sqS'), `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? `<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button></div>` : ''}`);
+  if (!fight) { $('#timer').className = ''; setHTML($('#timer'), `<small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я половина' : ''}</small>`); }
 }
 /** The lower edge of whatever stands on top of the screen: the row of cards, the bar. */
-const topEdge = () => Math.max(0, ...['#squads', '#topbar'].map(q => $(q).hidden ? 0 : $(q).getBoundingClientRect().bottom));
+let topWas = 0, topAt = -1; addEventListener('resize', () => { topAt = -1; });
+/** Lower edge of what stands on top. In the fight it is asked every frame and measuring makes the browser lay the page out, so there it is measured five times a second. */
+function topEdge() {
+  const now = performance.now(); if (scene === 'play' && topAt >= 0 && now - topAt < 200) return topWas;
+  topAt = scene === 'play' ? now : -1; return topWas = Math.max(0, ...['#squads', '#topbar'].map(q => $(q).hidden ? 0 : $(q).getBoundingClientRect().bottom));
+}
 /** The top bar (ТЗ 7.1): score, plan timer, the squad's bank, tempo or defence rule, the estimate of the other bank. */
 function topbarHTML() {
   const [p1, p2] = match.players, live = state.phase !== 'plan', p = me(), foe = foeOf(p);
@@ -3591,7 +3614,7 @@ const scenes = {
       if (aim && !aimUnit()) aim = null; if (aim || aimGfx.children.length) drawAim(aim || (gear && gear.moved) ? aimAt : null); // he runs, the circle runs with him
       uiTimer -= dt; if (uiTimer <= 0 && !ptrDown) { uiTimer = 0.2; buildUI(); } // never under a finger: a button must live from press to release
       const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = tune.plant_at - state.t;
-      tm.innerHTML = paused() ? `<small>пауза</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>ставят' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`; tm.className = paused() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
+      setHTML(tm, paused() ? `<small>пауза</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>ставят' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`); tm.className = paused() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
     },
     draw() {},
   },
@@ -3632,9 +3655,28 @@ function tick() {
   while (acc >= STEP) { step(); acc -= STEP; }
   drawFrame();
 }
+// ---- A blast shakes the picture ----
+const CALM = matchMedia('(prefers-reduced-motion: reduce)'), shakeOff = new THREE.Vector3(); let shake = 0, shakeT = 0;
+/** A blast of this strength (1 = a grenade) at a point: near the middle of the picture it shakes in full, 45 m away not at all. */
+function jolt(at, power) { if (!CHEAP && !CALM.matches) shake = Math.min(1, shake + 0.45 * power * Math.max(0, 1 - Math.hypot(at.x - controls.target.x, at.z - controls.target.z) / 45)); }
+/** Draw with the camera knocked aside for this one picture; the camera itself stays where the person left it. */
+function shaken(draw) {
+  const now = clock.now(); shake = Math.max(0, shake - Math.min(now - shakeT, 0.1) * 1.7); shakeT = now; if (!shake) return draw();
+  const a = shake * shake * cam.position.distanceTo(controls.target) * 0.022; shakeOff.set(Math.sin(now * 71) * a, Math.sin(now * 89 + 2) * a, Math.sin(now * 61 + 4) * a);
+  cam.position.add(shakeOff); draw(); cam.position.sub(shakeOff); cam.updateMatrixWorld();
+}
+// ---- Sharpness follows the speed of the device ----
+const pace = { t: 0, n: 0, last: 0, light: false };
+/** Called for every frame in the fight: a second and a half slower than 36 frames a second makes the picture one step less sharp, and at the last step the shadows move every other frame. It never climbs back, so the picture doesn't swim. */
+function keepPace(now) {
+  const dt = now - pace.last; pace.last = now; if (pace.light) renderer.shadowMap.needsUpdate = renderer.info.render.frame % 2 === 0;
+  if (scene !== 'play' || dt > 250) { pace.t = pace.n = 0; return; }
+  pace.t += dt; pace.n++; if (pace.t < 1500) return; const slow = pace.t / pace.n > 1000 / 36; pace.t = pace.n = 0; if (!slow) return;
+  const r = renderer.getPixelRatio(), low = Math.min(1, devicePixelRatio); if (r > low) renderer.setPixelRatio(Math.max(low, r - 0.25)); else if (!pace.light) { pace.light = true; renderer.shadowMap.autoUpdate = false; }
+}
 let radarT = 0;
-function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); scenes[scene].draw(); drawLife(); renderer.render(scene3, cam); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
-function frame() { tick(); requestAnimationFrame(frame); }
+function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); scenes[scene].draw(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
+function frame(now) { if (now) keepPace(now); tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
 // ---- What a check can read and drive ----
@@ -3665,6 +3707,7 @@ window.game = {
 
 // ---- Boot ----
 async function boot() {
+  await THREE.MeshoptSimplifier.ready;
   const bar = $('#bar i'), step = (t, k) => { $('#lt').textContent = `Загружаю: ${t}…`; bar.style.width = k * 100 + '%'; }, g = {};
   step('карта', 0); g.map = await loadModel(window.GLB.map); delete window.GLB.map;
   let set = params.get('fighters') || store.get('looks'); if (!FIGHTERS[set]) set = 'new';

@@ -1,9 +1,9 @@
 // Builds vendor/three.js (three, its loaders, three.quarks) and vendor/basis.js (the texture unpacker) as plain scripts, so the game still plays from a file.
-// Usage: in a folder with three@0.186.1, three.quarks@0.18.0, esbuild installed: node vendor.mjs <that folder> <game folder>
+// Usage: in a folder with three@0.186.1, three.quarks@0.18.0, meshoptimizer@1.3.0, esbuild installed: node vendor.mjs <that folder> <game folder>
 import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const [,, lib, game] = process.argv, req = createRequire(path.resolve(lib) + '/'), { build } = req('esbuild');
 await build({ stdin: { resolveDir: path.resolve(lib), contents: `export * from 'three'; export { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; export { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-  export { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'; export { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; export * as QUARKS from 'three.quarks';` },
+  export { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'; export { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'; export * as QUARKS from 'three.quarks'; export { MeshoptSimplifier } from 'meshoptimizer/simplifier';` },
   bundle: true, minify: true, format: 'iife', globalName: 'THREE', target: 'es2020', outfile: game + '/vendor/three.js', define: { 'import.meta.url': '"file:///"' }, legalComments: 'eof' });
 // The transcoder builds two of its helpers from text (new Function), which a strict page policy forbids; the same helpers as plain closures.
 let js = fs.readFileSync(path.resolve(lib) + '/node_modules/three/examples/jsm/libs/basis/basis_transcoder.js', 'utf8');

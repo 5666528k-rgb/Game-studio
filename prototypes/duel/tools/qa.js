@@ -1,6 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Local QA (not part of the game): opens the duel in headless Chromium, plays rounds and saves screenshots.
-// Usage: node tools/qa.js <out-dir> [desk|phone] [bot|hotseat]
+// Usage: node tools/qa.js <out-dir> [desk|phone|upright] [bot|hotseat]
 const { chromium, devices } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
@@ -8,7 +8,7 @@ const O = (process.argv[2] || '/tmp/qa') + '/';
 (async () => {
   const mode = process.argv[3] || 'desk', how = process.argv[4] || 'bot';
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  const ctx = mode === 'desk' ? await b.newContext({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1 }) : await b.newContext({ ...devices['iPhone 13'], viewport: { width: 844, height: 390 } });
+  const ctx = mode === 'desk' ? await b.newContext({ viewport: { width: 1440, height: 860 }, deviceScaleFactor: 1 }) : await b.newContext({ ...devices['iPhone 13'], viewport: mode === 'upright' ? { width: 390, height: 844 } : { width: 844, height: 390 } });
   const p = await ctx.newPage(); const logs = [];
   p.on('pageerror', e => logs.push('PAGEERROR: ' + e.message)); p.on('console', m => { if (m.type() === 'error') logs.push('console: ' + m.text()); });
   await p.goto(URL); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 }); await p.waitForTimeout(500);
@@ -21,7 +21,7 @@ const O = (process.argv[2] || '/tmp/qa') + '/';
     const id = await p.evaluate(() => me().hand.find(i => BUFF(i).pick) || me().hand[0]); await p.click(`[data-buff="${id}"]`); await p.waitForTimeout(200); if (await p.$('[data-give="0"]')) await p.click('[data-give="0"]'); await p.waitForTimeout(200); };
   await p.waitForTimeout(1200); await shot('1cards'); await card();
   await shot('1buy');
-  await p.click('[data-preset=force]'); await p.click('[data-wpick="2"]'); await p.waitForTimeout(300); await shot('2weapons');
+  await p.click('[data-preset=force]'); await p.click('[data-wpick="2"]'); await p.waitForTimeout(300); await shot('2weapons'); await p.click('#wpop .x'); // upright the list lies over the button to the plan
   await p.click('[data-step=plan]'); await p.waitForTimeout(300); await shot('1plan');
   console.log('plan', await p.evaluate(() => JSON.stringify({ bank: bankLeft(me()), f0: me().squad[0] })));
   const finish = async () => { for (let k = 0; k < 80; k++) { const sc = await p.evaluate(() => { game.step(60, false); return game.scene; }); if (sc !== 'play') return sc; if (k === 8) { await p.evaluate(() => game.step(1)); await shot('3live'); } } return 'timeout'; };
