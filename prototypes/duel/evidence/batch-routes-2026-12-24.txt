@@ -1,0 +1,2 @@
+Bots, 12 matches, same seeds. Before (37ab3f4): attack 75 of 131 rounds, 57%. With route lines and planned grenades: 61 of 125, 49%.
+tools/routes.js: 60 of 60 grenades within 1 s of the plan, off the line at most 0.85 m.
