@@ -1531,37 +1531,36 @@ function setGear(p, f, key, val) {
   if (bankLeft(p) < 0) { f[key] = old; tone(160, 0.08, 'square', 0.08); return false; }
   tone(880, 0.05, 'triangle', 0.12); return true;
 }
+/** The player's own purchase marks the fighter; giving everything back clears the mark. */
+const handBuy = (f, bought) => { f.byHand = bought ? true : boughtByHand(f); };
 /** Buy or give back one kind of grenade. */
 const setNade = (p, f, t, on) => setGear(p, f, 'util', { ...f.util, [t]: on });
 /** Where a bot throws each grenade it holds. */
 const aimNades = f => { for (const t of NADES) if (!(f.util[t] && f.nadeSet && f.nadeSet[t])) f.utilTarget[t] = f.util[t] ? defaultTarget(f, t) : null; };
 /** What the shop shows a fighter: no card weapons and none of the other side's, except the one he already owns. */
 const sells = (f, w) => f.own.weapon === w.id || !w.card && (!w.side || w.side === f.side);
-const UTIL_PATTERN = ['smoke', 'flash', 'molotov', 'flash', 'smoke'];
-/** One-click buys (ТЗ 5.5): Eco keeps the money, Force spends it on armour and SMGs, Full buys rifles, armour and utility. */
+/** The two fighters at the edges of the start, the pair standing farthest apart: they carry the smokes, the fire and the eco's heavy pistols. */
+const edgePairs = {};
+const onEdge = f => (edgePairs[f.side] ||= (() => {
+  const pts = startPts(f.side); let best = [0, 4], bd = 0;
+  pts.forEach((a, i) => pts.forEach((b, j) => { const d = i < j ? Math.hypot(a.x - b.x, a.z - b.z) : 0; if (d > bd + 0.01) { bd = d; best = [i, j]; } })); return best;
+})()).includes(f.i);
+/** Did the player himself buy something for this fighter this round? The one-click buys leave him alone. */
+const boughtByHand = f => !!f.byHand && costOf(f) > 0;
+/** One-click buys in the person's order (2026-12-24), each step for the whole squad before the next one.
+    Full: armour, rifle, then a flash and an HE, at the ends of the line fire and smoke instead. Force: SMG, armour, then HE, flash, smoke, fire while money lasts.
+    Eco: saves, but from eco_he $ everyone gets an HE, and from eco_guns $ the ends of the line also a heavy pistol. Returns the fighters left alone. */
 function applyPreset(p, kind) {
-  for (const f of p.squad) { f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = { ...f.own.util }; }
-  const better = (a, b) => W(a).price > W(b).price;
-  const tryBuy = (f, w, a, u) => {
-    const o = [f.weapon, f.armor, f.util];
-    if (w && better(w, f.weapon) && !(BUFF(p.buff && p.buff.id)?.weapon && p.buff.f === f.i)) f.weapon = w; // this round's card stays in his hands
-    if (a > f.armor) f.armor = a; if (u) f.util = { ...f.util, [u]: true };
-    if (bankLeft(p) < 0) { [f.weapon, f.armor, f.util] = o; return false; }
-    return true;
-  };
-  if (kind === 'full') {
-    for (const f of p.squad) tryBuy(f, p.side === 'atk' ? 'rifle_b' : 'rifle_a', 1) || tryBuy(f, 'smg', 1) || tryBuy(f, null, 1);
-    const bare = f => !NADES.some(t => f.util[t]);
-    for (const f of p.squad) if (bare(f)) tryBuy(f, null, 0, UTIL_PATTERN[f.i]);
-    for (const t of ['flash', 'smoke', 'he', 'molotov']) for (const f of p.squad) if (!f.util[t] && bankLeft(p) - nadePrice(p.side, t) >= tune.full_keep) tryBuy(f, null, 0, t); // a rich squad fills the other slots
-  } else if (kind === 'force') {
-    // everyone gets armour first, then the best gun the rest of the bank allows, then two flashes
-    for (const f of p.squad) tryBuy(f, null, 1);
-    for (const f of p.squad) tryBuy(f, f.i === 3 ? 'shotgun' : 'smg', 0) || tryBuy(f, 'p_heavy', 0);
-    for (const f of p.squad) if (f.i < 2 && !NADES.some(t => f.util[t])) tryBuy(f, null, 0, 'flash');
-  }
+  const kept = p.squad.filter(boughtByHand), squad = p.squad.filter(f => !kept.includes(f));
+  for (const f of squad) { f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = { ...f.own.util }; }
+  const afford = (f, key, val) => { const old = f[key]; f[key] = val; if (bankLeft(p) >= 0) return true; f[key] = old; return false; };
+  const gun = (f, ...ids) => { if (BUFF(p.buff && p.buff.id)?.weapon && p.buff.f === f.i) return; for (const w of ids) if (W(w).price <= W(f.weapon).price || afford(f, 'weapon', w)) return; }; // the first he can pay for; a better one in his hands stays, this round's card too
+  const armour = f => f.armor || afford(f, 'armor', 1), nade = (f, t) => f.util[t] || afford(f, 'util', { ...f.util, [t]: true }), all = step => squad.forEach(step);
+  if (kind === 'full') { all(armour); all(f => gun(f, p.side === 'atk' ? 'rifle_b' : 'rifle_a', 'smg', 'p_heavy')); for (const k of [0, 1]) all(f => nade(f, (onEdge(f) ? ['molotov', 'smoke'] : ['flash', 'he'])[k])); }
+  else if (kind === 'force') { all(f => gun(f, 'smg')); all(armour); for (const t of ['he', 'flash', 'smoke', 'molotov']) all(f => nade(f, t)); }
+  else { const money = bankLeft(p); if (money > tune.eco_he) all(f => nade(f, 'he')); if (money > tune.eco_guns) all(f => onEdge(f) && gun(f, 'p_heavy')); }
   for (const f of p.squad) aimNades(f);
-  tone(700, 0.08, 'triangle', 0.15);
+  tone(700, 0.08, 'triangle', 0.15); return kept;
 }
 /** What the other player can afford, as an estimate only (ТЗ 6.4). */
 function forecast(p) {
@@ -1702,7 +1701,7 @@ function startRound() {
   clearDrops(); smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan(); clearReview();
   // the bank pays for what was bought; from now on the squad owns it
-  for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.own = { weapon: f.weapon, armor: f.armor, util: { ...f.util } }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
+  for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.byHand = false; f.own = { weapon: f.weapon, armor: f.armor, util: { ...f.util } }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
   for (const p of match.players) if (hasBuff(p, 'dispel')) stripBuffs(foeOf(p), p.buff.f);
   state.defRule = sideOwner('def').rule;
   const thrown = match.players.map(p => p.side === 'def' && !p.human ? [] : planNades(p)); // the bot's defenders throw on contact, as before
@@ -3418,7 +3417,7 @@ function onClick(e) {
   if (d.buff) return chooseBuff(d.buff);
   if (d.give !== undefined) return giveBuff(draftPick, +d.give);
   if ('unpick' in d) { draftPick = null; buildUI(); return; }
-  if (d.preset) { applyPreset(p, d.preset); gunFor = -1; }
+  if (d.preset) { const kept = applyPreset(p, d.preset); gunFor = -1; if (kept.length) toast(`Не тронул, купили сами: ${kept.map(f => f.name).join(', ')}`); }
   else if (d.tempo) p.tempo = d.tempo;
   else if (d.rule) p.rule = d.rule;
   else if ('ghosts' in d) match.showGhosts = !match.showGhosts;
@@ -3427,9 +3426,9 @@ function onClick(e) {
   else if ('whole' in d) { frameMap(); return; }
   else if ('ready' in d) return ready();
   else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i ? -1 : i; sel = i; }
-  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); setGear(p, p.squad[+i], 'weapon', id); gunShow = p.squad[+i].weapon; wpick = planStep === 'buy' ? +i : -1; }
-  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; setGear(p, f, 'armor', f.armor ? 0 : 1); }
-  else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (!setNade(p, f, t, !f.util[t])) toast('Не хватает денег: ' + nadeOn(p.side, t).name); }
+  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'); if (setGear(p, p.squad[+i], 'weapon', id)) handBuy(p.squad[+i], id !== p.squad[+i].own.weapon); gunShow = p.squad[+i].weapon; wpick = planStep === 'buy' ? +i : -1; }
+  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; if (setGear(p, f, 'armor', f.armor ? 0 : 1)) handBuy(f, f.armor); }
+  else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (setNade(p, f, t, !f.util[t])) handBuy(f, f.util[t]); else toast('Не хватает денег: ' + nadeOn(p.side, t).name); }
   else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
   else if (d.order) { const [i, v] = d.order.split(':'); p.squad[+i][p.side === 'atk' ? 'haz' : 'fall'] = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
   else if (d.zone) { const [i, z] = d.zone.split(':'), f = p.squad[+i]; f.zone = z; sel = +i; tone(700, 0.07, 'triangle', 0.15); }
@@ -3500,7 +3499,7 @@ function obey(k, c) {
 }
 /** Swap the weapons ('w') or the grenades of kind t ('u') of two fighters of one squad, with what was already paid for them. */
 function swapGear(k, i, j, kind, t) {
-  const p = match.players[k], a = p.squad[i], b = p.squad[j]; if (!a || !b || a === b) return false;
+  const p = match.players[k], a = p.squad[i], b = p.squad[j]; if (!a || !b || a === b) return false; const byHand = !!(a.byHand || b.byHand);
   const live = state.phase === 'live', ua = live && unitOf(k, i), ub = live && unitOf(k, j); if (live && !(stopped() && ua.alive && ub.alive)) return false;
   const sw = (x, y, key) => { [x[key], y[key]] = [y[key], x[key]]; };
   if (kind === 'w') {
@@ -3512,6 +3511,7 @@ function swapGear(k, i, j, kind, t) {
     sw(a.util, b.util, t); sw(a.own.util, b.own.util, t); for (const f of [a, b]) if (f.nadeSet) f.nadeSet[t] = false; aimNades(a); aimNades(b);
     if (live) { const na = nadeOf(ua, t); ua.nades = ua.nades.filter(n => n !== na); ub.nades = [...ub.nades.filter(n => n.type !== t), na]; replanLive(p); }
   }
+  if (!live) a.byHand = b.byHand = byHand;
   tone(740, 0.07, 'triangle', 0.15); events.push({ type: 'swap', kind, k, i, j }); return true;
 }
 const aimGfx = new THREE.Group(); scene3.add(aimGfx);
@@ -3709,7 +3709,7 @@ function showCurtain(p) {
 }
 // ---- The duel over the network (net.js carries the messages) ----
 const NET_PLAN = ['weapon', 'armor', 'util', 'utilTarget', 'nadeSet', 'nadeFrom', 'stance', 'zone', 'slot', 'fall', 'haz', 'gift', 'own'];
-const netVer = () => { let h = 7; for (const c of JSON.stringify([CONFIG, BUFFS, ARMORY, 'cards1', 'routes2'])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+const netVer = () => { let h = 7; for (const c of JSON.stringify([CONFIG, BUFFS, ARMORY, 'cards1', 'routes2', 'buy1'])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
 /** The enemy's fighters wear his side's colours, not the colours of the person's own squad. */
 function netColours() { for (const p of match.players) { p.name = p === my() ? 'Вы' : 'Соперник'; if (p !== my()) p.squad.forEach((f, i) => f.color = (p.side === 'atk' ? TEAM_COL : DEF_COL)[i]); } }
 const netGame = {

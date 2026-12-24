@@ -129,7 +129,8 @@ window.CONFIG = {
   // ---- Smoke, fire and falling back (the person's rules, 2026-12-23) ----
   fighter_lift: { value: 0.35, min: 0, max: 1, step: 0.05 },      // how much of its own colour a fighter's cloth gives back, so a dark uniform in the shade does not turn black
   plan_light: { value: 5, min: 0, max: 30, step: 1 },           // m around each own fighter the fog of war leaves lit while the round is planned
-  full_keep: { value: 8000, min: 0, max: 20000, step: 500 },     // $ the squad's bank keeps when the full buy adds more grenades past the first one each
+  eco_he: { value: 10000, min: 0, max: 40000, step: 500 },      // $ in the bank above which an eco buys everyone an HE (the person's rule, 2026-12-24)
+  eco_guns: { value: 12000, min: 0, max: 40000, step: 500 },    // $ above which it also buys the two at the ends of the start line a heavy pistol
   smoke_depth: { value: 3, min: 0, max: 9, step: 0.5 },        // m of smoke a fighter standing in it sees through; past that, and across a cloud, nothing
   smoke_hit: { value: 0.6, min: 0.1, max: 1, step: 0.05 },     // x hit chance for a shooter who stands in smoke
   smoke_react: { value: 0.1, min: 0, max: 0.5, step: 0.01 },   // s slower to react while in smoke; first-look bonuses are lost too
