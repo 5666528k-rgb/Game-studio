@@ -15,7 +15,7 @@ const inWall = (p) => WALLS.some((w) => p.x > w.x0 && p.x < w.x1 && p.y > w.y0 &
 
 world.walls = WALLS;
 world.places = {
-    info_player_terrorist: [-200, -100, 0, 100, 200].map((x) => ({ x, y: -850, z: 0 })),
+    info_player_terrorist: [-200, -100, 0, 100, 200].map((x) => ({ x, y: -850, z: 70 })), // spawn points hang above the floor
     func_bomb_target: [{ x: -900, y: 750, z: 0 }, { x: 900, y: 750, z: 0 }],
 };
 world.human.pawn.pos = { x: 0, y: -850, z: 0 };
@@ -47,7 +47,11 @@ test("the grid covers the yard, stays out of walls and gives five ways to two si
 
 for (const mode of ["script", "engine"]) test(`${mode} mode: five against five walk around the walls until one side is gone`, () => {
     world.say(`!go ${mode}`);
-    world.run(110);
+    world.run(3);
+    const men = () => [...world.hud.classes.keys()].filter((k) => /\.Man[AB]$/.test(k));
+    assert.ok(men().length >= 6 && men().length <= 10, `${men().length} marks`); // neighbours can share a cell
+    world.run(107);
+    assert.equal(men().length, 0);
     const [fight] = world.squad("fight");
     assert.equal(fight.why, "kill");
     assert.equal(fight.bots, 10);

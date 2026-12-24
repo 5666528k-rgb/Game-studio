@@ -60,6 +60,9 @@ const squadCss = `${css}${dot("LineOther", "#5ab0ff", 18)}
 ${dot("PointOther", "#5ab0ff", 36)}
 ${dot("LinePicked", "#ffe14a", 28)}
 ${dot("PointPicked", "#ffe14a", 50)}
+${dot("ManA", "#3d9bff", 50)}
+${dot("ManB", "#ff5a2e", 50)}
+#dialog.Fight #bar { visibility: collapse; }
 `;
 const root = new URL("../panorama/", import.meta.url);
 for (const [dir, file, text] of [["layout", "welcome.xml", xml], ["styles", "welcome.css", css],

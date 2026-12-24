@@ -4,8 +4,8 @@
 **Hypothesis.** A CS2 workshop map script (`cs_script`) can drive bots along routes the player drew and
 make them shoot each other properly, so the autobattler could live inside CS2 as a game mode.
 
-**Status.** Both trials done (2026-12-24): the hypothesis holds for two bots on open floor, and routes can be planned
-with the mouse inside CS2. See Findings.
+**Status.** All three trials done (2026-12-24): the hypothesis holds for two bots on open floor, for five against five on
+Dust 2, and routes can be planned with the mouse inside CS2. See Findings.
 
 ## What the script API offers
 
@@ -34,6 +34,10 @@ The trial runs on Valve's example map in an addon of its own, `cs2_probe`, so Va
 4. Planning screen: `!plan` or `probe plan`, `!stop` closes it. Its layout comes from `node scripts/make-layout.mjs`, which
    writes `panorama/`; copy it to the same place in the addon.
 5. Own routes: `!a` and `!b` at each point (2 or more each), `!clear` to forget them. `!go engine`, `!go script`, `!stop`.
+
+Five against five on a stock map (`squad.js`, no map of our own needed): copy `squad.js`, `squad.xml` and `squad.css` to the
+same places, then in the console `map de_dust2`, join a team, `sv_cheats 1`, the two `ent_create` lines from the top of
+`squad.js`, and `squad series`, `squad plan` or `squad stop`.
 
 A map can carry the routes itself as entities named `route_a_1`, `route_a_2`, `route_b_1` and so on.
 
@@ -82,5 +86,26 @@ Planning screen (`!plan`), tried in real CS2 with one player:
 - One cell is about 19 units on the floor from 700 units up, and grows with the height: a big map needs zoom.
 - The player must be alive to use the mouse, so the body is held above the camera. A spare bot may join: it is kicked.
 
-Not checked: sound, walls and corners between the fighters, more than two bots, grenades, a
-planning screen on a big map, two human players, publishing to the Workshop.
+Five against five on Dust 2 (`squad.js`), real CS2, one series of 5 fights a mode on default routes:
+
+| Mode | Defence won | Attack won | Out of time (90 s) | Shots | Hits | Fighters stuck |
+|---|---|---|---|---|---|---|
+| `engine` | 3 | 0 | 2 | 1371 | 128 | 0 |
+| `script` | 4 | 0 | 1 | 387 | 98 | 0 |
+
+Two single fights more: defence won 3:0 on default routes, attack won 1:0 after one route was redrawn by hand.
+
+- The API has no path-finding, so the script walks a player-sized box over the floor once at the start: about 4550 cells of
+  40 units, 57,000 traces, 0.6 s of work spread over about 1.7 s. Routes then go around walls by A* on that grid.
+- Ten fighters cost 0.2-0.35 ms a tick on average, 17 ms at worst (finding a new way).
+- One click behind walls gives a whole route, through the tunnels too. Zoom and the return to the plan work.
+- Roofs hide the fighters from above and they are tiny at full-map height, so the HUD marks them with dots.
+- 60-70 frames a second with the whole map in view (window 1280x720, tools mode).
+- Balance is not tuned: attackers walk in one by one and lose. The console said "bot skill = 0.05", so `bot_difficulty 3`
+  probably did not reach the bots in `engine` mode.
+
+More traps: a script cannot change the map (`map`, `changelevel` from ServerCommand do nothing) and cannot spawn
+`custom_hud_layout`; its key wants `.xml`, not `.vxml`. `func_bomb_target` reports an origin near 0,0, so bomb sites need
+coordinates or marks. Spawn points hang above the floor. For the Workshop we need a map of our own that carries the two entities.
+
+Not checked: sound, grenades, bomb and buying, two human players, play outside tools mode, publishing to the Workshop.

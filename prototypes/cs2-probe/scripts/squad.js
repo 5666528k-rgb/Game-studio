@@ -2,8 +2,10 @@
 // Question: does the two-fighter trial (probe.js) hold up as five against five on a real map with walls?
 // Date: 2026-12-24
 //
-// Needs nothing from the map: it finds the walkable floor itself and spawns its own HUD layer.
+// Runs on any map, because it finds the walkable floor itself. The two entities it needs go in from the console:
 //   ent_create point_script {"targetname" "squad_script" "cs_script" "maps/scripts/squad.vjs"}
+//   ent_create custom_hud_layout {"targetname" "squad_hud" "layout" "panorama/layout/custom_game/squad.xml"}
+// (Entities.Spawn refuses custom_hud_layout. Without that layer fights run, but there are no marks and no plan.)
 // Counter-terrorists attack from the map's terrorist spawn, terrorists hold the bomb sites (this project's rule).
 // Chat commands with "!" or console "squad <command>":
 //   go engine|script   one fight        series   CONFIG.seriesFights fights in each shooting mode, then a table
@@ -35,17 +37,20 @@ const CONFIG = {
     stuckTime: 1,
     slowShare: 0.3,
     // Grid of walkable floor
-    cell: 40, subStep: 20, stepHeight: 18, sameFloor: 40, maxCells: 16000, buildMs: 6, wallCost: 0.6, reuseCost: 1.5,
+    cell: 40, subStep: 20, spawnDrop: 256, stepHeight: 18, sameFloor: 40, maxCells: 16000, buildMs: 6, wallCost: 0.6, reuseCost: 1.5,
     // Defenders' places around a bomb site
     holdNear: 120, holdFar: 700, holdApart: 160, holdTries: 60, sitesShare: [3, 2], sightMin: 250, sightMax: 1400,
+    // Bomb sites of stock maps: the script API gives neither the bounds nor the real place of func_bomb_target
+    /** @type {Record<string, Vec[]>} */
+    sites: { de_dust2: [{ x: 1130, y: 2480, z: 100 }, { x: -1550, y: 2600, z: 10 }] },
     // Shooting done by the script
-    lookEvery: 0.06, reaction: 0.3, turnRate: 420, halfFov: 60, fireAngle: 2.5, fireInterval: 0.1, burst: 4, burstPause: 0.35,
+    lookEvery: 0.06, markEvery: 0.1, reaction: 0.3, turnRate: 420, halfFov: 60, fireAngle: 2.5, fireInterval: 0.1, burst: 4, burstPause: 0.35,
     spread: 1.1, bulletRange: 8192, alertTime: 1.5,
     hitMultiplier: { head: 4, stomach: 1.25, leg: 0.75 },
     /** @type {Record<number, string>} */
     weapon: { [TEAM_T]: "weapon_ak47", [TEAM_CT]: "weapon_m4a1" },
     // Camera and planning screen. cols, rows and size must match make-layout.mjs
-    layout: "panorama/layout/custom_game/squad.vxml",
+    layout: "squad_hud",
     hud: { cols: 96, rows: 54, size: 20, height: 1080, tanHalfFov: 0.75, grab: 1.6, reach: 3 },
     pitch: 89, zooms: [900, 1400, 2200, 3300, 4800], pan: 0.35, bodyLift: 80,
     /** @type {ShootMode} */
@@ -370,8 +375,8 @@ const layOut = (home) => {
     const open = [...reach];
     /** @param {Vec} p @returns {Cell} */
     const near = (p) => open.reduce((a, b) => (dist(b, p) < dist(a, p) ? b : a));
-    sites = Entities.FindByClass("func_bomb_target").map((e) => near(e.GetAbsOrigin()));
-    if (sites.length < 2) {
+    sites = (CONFIG.sites[Instance.GetMapName()] ?? Entities.FindByClass("func_bomb_target").map((e) => e.GetAbsOrigin())).map(near);
+    if (sites.length < 2 || sites[0] === sites[1]) {
         // No bomb sites here: take the far end of the floor and the place farthest from both
         const far = open.reduce((a, b) => (dist(b, base) > dist(a, base) ? b : a));
         const other = open.reduce((a, b) => (Math.min(dist(b, base), dist(b, far)) > Math.min(dist(a, base), dist(a, far)) ? b : a));
@@ -610,9 +615,11 @@ const nextFight = () => {
     fight = mode && { mode, state: "spawn", since: Instance.GetGameTime(), ms: 0, msMax: 0, ticks: 0 };
     if (fight) return;
     report();
+    fightView(false);
     if (plan) showPlan(); else cameraDown();
 };
 const stop = () => {
+    if (fight) fightView(false);
     queue = [];
     fight = undefined;
     setConvar("bot_stop", "1");
@@ -639,6 +646,7 @@ const prepare = () => {
     }
     if (!plan || !camera) frameAll();
     cameraUp();
+    fightView(true);
 };
 /** @param {number} now @param {string} why */
 const finish = (now, why) => {
@@ -703,6 +711,7 @@ const fightTick = (now, dt) => {
         }
         think(f, now, dt, mode);
     }
+    markFighters(now);
     const ms = Date.now() - began;
     fight.ms += ms;
     fight.ticks++;
@@ -719,9 +728,8 @@ let plan;
 let hud;
 const layout = () => {
     if (hud?.IsValid()) return hud;
-    const old = Entities.FindByName("squad_hud")[0];
-    const made = old ?? attempt("spawn hud", () => Entities.Spawn([{ classname: "custom_hud_layout", targetname: "squad_hud", layout: CONFIG.layout }])[0]);
-    hud = made instanceof CustomHudLayout ? made : undefined;
+    const found = Entities.FindByName(CONFIG.layout)[0];
+    hud = found instanceof CustomHudLayout ? found : undefined;
     return hud;
 };
 /** HUD pixels from the middle of the screen, v grows downwards. @param {Vec} p */
@@ -745,6 +753,37 @@ const placeAt = (px) => {
     }
     return best;
 };
+/** Change only the cells that look different from the last time. @param {CustomHudLayout} h @param {Map<string,string>} was @param {Map<string,string>} want */
+const repaint = (h, was, want) => {
+    for (const [id, name] of was) if (want.get(id) !== name) h.SetHasClass(id, name, false);
+    for (const [id, name] of want) if (was.get(id) !== name) h.SetHasClass(id, name, true);
+    return want;
+};
+/** @type {Map<string,string>} */
+let dots = new Map();
+let dotsAt = 0;
+/** Roofs hide the fighters from the camera above: mark each of them on the HUD while the fight goes on. @param {number} now */
+const markFighters = (now) => {
+    const h = layout();
+    if (!h || now < dotsAt) return;
+    dotsAt = now + CONFIG.markEvery;
+    /** @type {Map<string,string>} */
+    const want = new Map();
+    for (const f of fighters) {
+        const id = f.up() && f.lastPos ? buttonAt(mapToScreen(f.lastPos)) : undefined;
+        if (id) want.set(id, f.team === TEAM_CT ? "ManA" : "ManB");
+    }
+    attempt("marks", () => { dots = repaint(h, dots, want); });
+};
+/** Show or hide the marks and take the planning buttons away for the time of the fight. @param {boolean} on */
+const fightView = (on) => attempt("fight view", () => {
+    const h = layout();
+    if (!h) return;
+    dots = repaint(h, dots, new Map());
+    if (plan) plan.marks = repaint(h, plan.marks, new Map());
+    h.SetHasClass("dialog", "Fight", on);
+    h.SetHasClass("dialog", "Dismissed", !on);
+});
 const paint = () => {
     const h = layout();
     if (!plan || !h) return;
@@ -765,9 +804,7 @@ const paint = () => {
             if (id) want.set(id, plan?.held && plan.held === k && i === plan.pick ? "PointHeld" : `Point${name}`);
         });
     }
-    for (const [id, name] of plan.marks) if (want.get(id) !== name) h.SetHasClass(id, name, false);
-    for (const [id, name] of want) if (plan.marks.get(id) !== name) h.SetHasClass(id, name, true);
-    plan.marks = want;
+    plan.marks = repaint(h, plan.marks, want);
 };
 /** @param {string} [text] */
 const refresh = (text = "Выберите бойца и кликайте, куда ему идти: стены он обойдёт сам. Клик по точке берёт её для переноса") => {
@@ -861,6 +898,7 @@ const command = (line) => {
     else if (name === "stop") { stop(); if (plan) hidePlan(); plan = undefined; cameraDown(); log("stopped"); }
 };
 
+let gridAgain = 0;
 const tick = () => {
     const now = Instance.GetGameTime(), dt = Math.min(0.1, now - lastTick);
     lastTick = now;
@@ -869,10 +907,17 @@ const tick = () => {
         if (!pawn) return;
         if (!build) {
             build = { next: 0, traces: 0, ticks: 0, ms: 0 };
-            const from = Entities.FindByClass("info_player_terrorist")[0]?.GetAbsOrigin() ?? pawn.GetAbsOrigin(), size = CONFIG.cell;
-            const floor = tryWalk(pawn, from, from) ?? from;
-            const first = tryWalk(pawn, floor, { x: Math.round(floor.x / size) * size, y: Math.round(floor.y / size) * size });
-            if (!first) { log("grid", { failed: true, from }); sites = []; build = undefined; return; }
+            const size = CONFIG.cell, places = [...Entities.FindByClass("info_player_terrorist").map((e) => e.GetAbsOrigin()), pawn.GetAbsOrigin()];
+            /** @type {Vec|undefined} */
+            let first;
+            for (const p of places) {
+                // Spawn points hang above the floor
+                const floor = Instance.TracePlayer({ player: pawn, start: lift(p, 1), end: lift(p, -CONFIG.spawnDrop) });
+                first = floor.didHit && !floor.startedInSolid
+                    ? tryWalk(pawn, floor.end, { x: Math.round(p.x / size) * size, y: Math.round(p.y / size) * size }) : undefined;
+                if (first) break;
+            }
+            if (!first) { build = undefined; if (now > gridAgain) { gridAgain = now + CONFIG.respawnTimeout; log("grid", { failed: true, places }); } return; }
             addCell(first);
         }
         const began = Date.now(), done = growGrid(pawn);

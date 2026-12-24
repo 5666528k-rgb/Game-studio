@@ -25,3 +25,6 @@
 .PointOther { background-color: gradient( radial, 50% 50%, 0% 0%, 36% 36%, from( #5ab0ff ), color-stop( 0.85, #5ab0ff ), to( #5ab0ff00 ) ); }
 .LinePicked { background-color: gradient( radial, 50% 50%, 0% 0%, 28% 28%, from( #ffe14a ), color-stop( 0.85, #ffe14a ), to( #ffe14a00 ) ); }
 .PointPicked { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( #ffe14a ), color-stop( 0.85, #ffe14a ), to( #ffe14a00 ) ); }
+.ManA { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( #3d9bff ), color-stop( 0.85, #3d9bff ), to( #3d9bff00 ) ); }
+.ManB { background-color: gradient( radial, 50% 50%, 0% 0%, 50% 50%, from( #ff5a2e ), color-stop( 0.85, #ff5a2e ), to( #ff5a2e00 ) ); }
+#dialog.Fight #bar { visibility: collapse; }

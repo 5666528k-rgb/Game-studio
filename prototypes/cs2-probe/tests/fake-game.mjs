@@ -172,9 +172,8 @@ export const Instance = {
     OnPlayerChat: (f) => { cb.chat = f; },
 };
 export const Entities = {
-    FindByName: (n) => (n === "welcome_layout" || n === world.spawned?.targetname ? [world.hud] : []),
+    FindByName: (n) => (n === "welcome_layout" || n === "squad_hud" ? [world.hud] : []),
     FindByClass: (n) => (world.places[n] ?? []).map((p) => ({ GetAbsOrigin: () => ({ ...p }) })),
-    Spawn: ([e]) => { world.spawned = e; return [world.hud]; },
 };
 export const Console = {
     Log: (t) => { world.logs.push(t); },
