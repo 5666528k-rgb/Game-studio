@@ -195,3 +195,24 @@ The playtest said: grenades fly late, the fighters are tiny, there is nothing to
 - Enemies face to face inside smoke now see each other; before, two of them blocked each other for good.
 
 Not checked: sound, two human players, play outside tools mode, publishing to the Workshop.
+
+### Zones, a camera to move, fighters who fight (2026-12-25)
+
+After playing it: "the bots walk past each other", "let me move the map", "zones instead of routes, as in our game". On Dust 2, real CS2:
+
+| Eight rounds in a row, full buy, default zones | Attack won | Defence won | Fighters stuck |
+|---|---|---|---|
+| Both sides equally quick and steady | 0 | 8 | 0 |
+| Attack quicker (0.2 s against 0.5 s) and steadier (0.8 degrees against 3) | 5 | 3 | 0 |
+
+- **Zones.** Long, Mid and Short are named areas on the map. Pick a fighter, press a zone, and the whole way to the site is laid. In the pause
+  a zone sends him another way from where he stands. Points can no longer be placed in the plan. Mid goes through the middle doors.
+- **Camera.** Buttons, a click on the map, and the keys W, A, S and D, which the game does pass on while the HUD holds the mouse.
+  In the fight "Следить" gives the camera back to the action.
+- **Fighters.** They used to stand 3.5 s in contact and then walk on, saw 60 degrees to each side only, and most bots had the engine's
+  skill 0.05. Now an enemy within 500 units or just called by a mate is noticed from any side, nobody walks on past a visible enemy
+  (only the bomb, or a due grenade with the enemy far away, makes a fighter move on in turns), the script turns his eyes to the enemy with `SetEyeAngles` while the bot's
+  AI fires, and an attacker who hits nothing for 3 s goes closer. `bot_difficulty 3` before `bot_add` gives skill 0.9-1.
+- Equal skill favours whoever stands and waits. The numbers are `reaction` and `aim.error` in `CONFIG`; eight rounds are a small sample.
+
+Not checked: the same as above.

@@ -2,6 +2,7 @@
 // A crude stand-in for CS2: flat floor, box walls, two bots and a watching player.
 // It proves the script's own logic only. It says nothing about how the real engine behaves.
 export const CSMoveType = { NONE: 0, WALK: 1 };
+export const CSInputs = { FORWARD: 1, BACK: 2, LEFT: 4, RIGHT: 8 };
 export const CSGearSlot = { RIFLE: 0, PISTOL: 1, KNIFE: 2 };
 export const CSGrenadeType = { HE: 0, FLASHBANG: 1, MOLOTOV: 2, INCENDIARY: 3, DECOY: 4, SMOKE: 5 };
 export const CSObserverMode = { ROAMING: 4 };
@@ -88,6 +89,8 @@ export class CSPlayerPawn {
         Object.assign(this, { controller, spawn, pos: { ...spawn }, vel: { x: 0, y: 0, z: 0 }, eyes: { pitch: 0, yaw: 0, roll: 0 }, hp: 100, camera: new Camera(), path: [] });
     }
     IsValid() { return true; }
+    keys = 0;
+    IsInputPressed(key) { return !!(this.keys & key); }
     IsAlive() { return this.hp > 0; }
     GetPlayerController() { return this.controller; }
     GetAbsOrigin() { return { ...this.pos }; }

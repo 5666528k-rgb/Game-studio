@@ -5,6 +5,178 @@ Label { color: #e8edf2; font-size: 20px; }
 #grid { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; visibility: collapse; }
 #dots { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; visibility: collapse; }
 #dialog.Plan #dots, #dialog.Fight #dots { visibility: visible; }
+#zones { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; visibility: collapse; }
+#dialog.Plan #zones, #dialog.Order #zones { visibility: visible; }
+#dialog.Aim #zones { visibility: collapse; }
+.Zone { border-radius: 8px; }
+.Zone Label { font-size: 24px; font-weight: bold; margin: 6px 12px; text-shadow: 0px 0px 6px 4.0 #000000; }
+.Zone.Off { visibility: collapse; }
+.Z1 { background-color: #ff5a4a38; border: 2px solid #ff5a4a90; }
+.Z1:hover { background-color: #ff5a4a60; }
+.Z1.On { background-color: #ff5a4a58; border: 4px solid #ffffff; }
+.Z2 { background-color: #b07cf038; border: 2px solid #b07cf090; }
+.Z2:hover { background-color: #b07cf060; }
+.Z2.On { background-color: #b07cf058; border: 4px solid #ffffff; }
+.Z3 { background-color: #35d0bd38; border: 2px solid #35d0bd90; }
+.Z3:hover { background-color: #35d0bd60; }
+.Z3.On { background-color: #35d0bd58; border: 4px solid #ffffff; }
+.W1 { width: 20px; }
+.W2 { width: 40px; }
+.W3 { width: 60px; }
+.W4 { width: 80px; }
+.W5 { width: 100px; }
+.W6 { width: 120px; }
+.W7 { width: 140px; }
+.W8 { width: 160px; }
+.W9 { width: 180px; }
+.W10 { width: 200px; }
+.W11 { width: 220px; }
+.W12 { width: 240px; }
+.W13 { width: 260px; }
+.W14 { width: 280px; }
+.W15 { width: 300px; }
+.W16 { width: 320px; }
+.W17 { width: 340px; }
+.W18 { width: 360px; }
+.W19 { width: 380px; }
+.W20 { width: 400px; }
+.W21 { width: 420px; }
+.W22 { width: 440px; }
+.W23 { width: 460px; }
+.W24 { width: 480px; }
+.W25 { width: 500px; }
+.W26 { width: 520px; }
+.W27 { width: 540px; }
+.W28 { width: 560px; }
+.W29 { width: 580px; }
+.W30 { width: 600px; }
+.W31 { width: 620px; }
+.W32 { width: 640px; }
+.W33 { width: 660px; }
+.W34 { width: 680px; }
+.W35 { width: 700px; }
+.W36 { width: 720px; }
+.W37 { width: 740px; }
+.W38 { width: 760px; }
+.W39 { width: 780px; }
+.W40 { width: 800px; }
+.W41 { width: 820px; }
+.W42 { width: 840px; }
+.W43 { width: 860px; }
+.W44 { width: 880px; }
+.W45 { width: 900px; }
+.W46 { width: 920px; }
+.W47 { width: 940px; }
+.W48 { width: 960px; }
+.W49 { width: 980px; }
+.W50 { width: 1000px; }
+.W51 { width: 1020px; }
+.W52 { width: 1040px; }
+.W53 { width: 1060px; }
+.W54 { width: 1080px; }
+.W55 { width: 1100px; }
+.W56 { width: 1120px; }
+.W57 { width: 1140px; }
+.W58 { width: 1160px; }
+.W59 { width: 1180px; }
+.W60 { width: 1200px; }
+.W61 { width: 1220px; }
+.W62 { width: 1240px; }
+.W63 { width: 1260px; }
+.W64 { width: 1280px; }
+.W65 { width: 1300px; }
+.W66 { width: 1320px; }
+.W67 { width: 1340px; }
+.W68 { width: 1360px; }
+.W69 { width: 1380px; }
+.W70 { width: 1400px; }
+.W71 { width: 1420px; }
+.W72 { width: 1440px; }
+.W73 { width: 1460px; }
+.W74 { width: 1480px; }
+.W75 { width: 1500px; }
+.W76 { width: 1520px; }
+.W77 { width: 1540px; }
+.W78 { width: 1560px; }
+.W79 { width: 1580px; }
+.W80 { width: 1600px; }
+.W81 { width: 1620px; }
+.W82 { width: 1640px; }
+.W83 { width: 1660px; }
+.W84 { width: 1680px; }
+.W85 { width: 1700px; }
+.W86 { width: 1720px; }
+.W87 { width: 1740px; }
+.W88 { width: 1760px; }
+.W89 { width: 1780px; }
+.W90 { width: 1800px; }
+.W91 { width: 1820px; }
+.W92 { width: 1840px; }
+.W93 { width: 1860px; }
+.W94 { width: 1880px; }
+.W95 { width: 1900px; }
+.W96 { width: 1920px; }
+.H1 { height: 20px; }
+.H2 { height: 40px; }
+.H3 { height: 60px; }
+.H4 { height: 80px; }
+.H5 { height: 100px; }
+.H6 { height: 120px; }
+.H7 { height: 140px; }
+.H8 { height: 160px; }
+.H9 { height: 180px; }
+.H10 { height: 200px; }
+.H11 { height: 220px; }
+.H12 { height: 240px; }
+.H13 { height: 260px; }
+.H14 { height: 280px; }
+.H15 { height: 300px; }
+.H16 { height: 320px; }
+.H17 { height: 340px; }
+.H18 { height: 360px; }
+.H19 { height: 380px; }
+.H20 { height: 400px; }
+.H21 { height: 420px; }
+.H22 { height: 440px; }
+.H23 { height: 460px; }
+.H24 { height: 480px; }
+.H25 { height: 500px; }
+.H26 { height: 520px; }
+.H27 { height: 540px; }
+.H28 { height: 560px; }
+.H29 { height: 580px; }
+.H30 { height: 600px; }
+.H31 { height: 620px; }
+.H32 { height: 640px; }
+.H33 { height: 660px; }
+.H34 { height: 680px; }
+.H35 { height: 700px; }
+.H36 { height: 720px; }
+.H37 { height: 740px; }
+.H38 { height: 760px; }
+.H39 { height: 780px; }
+.H40 { height: 800px; }
+.H41 { height: 820px; }
+.H42 { height: 840px; }
+.H43 { height: 860px; }
+.H44 { height: 880px; }
+.H45 { height: 900px; }
+.H46 { height: 920px; }
+.H47 { height: 940px; }
+.H48 { height: 960px; }
+.H49 { height: 980px; }
+.H50 { height: 1000px; }
+.H51 { height: 1020px; }
+.H52 { height: 1040px; }
+.H53 { height: 1060px; }
+.H54 { height: 1080px; }
+#cam { horizontal-align: left; vertical-align: bottom; margin-left: 6px; margin-bottom: 40px; flow-children: right; visibility: collapse; }
+#dialog.Plan #cam, #dialog.Fight #cam { visibility: visible; }
+.Small { margin: 0px 3px; padding: 6px 14px; }
+#cam_auto { visibility: collapse; }
+#dialog.Fight #cam_auto { visibility: visible; }
+#dialog.Fight #cam_all { visibility: visible; }
+#dialog.Order #cam_auto { visibility: collapse; }
 .Dot { width: 20px; height: 20px; }
 .X0 { margin-left: 0px; }
 .X1 { margin-left: 5px; }
@@ -670,7 +842,7 @@ Label { color: #e8edf2; font-size: 20px; }
 #dialog.Plan #battle, #dialog.Order #battle { visibility: collapse; }
 #stay, #resume { visibility: collapse; }
 #dialog.Order #stay, #dialog.Order #resume { visibility: visible; }
-#dialog.Order #clear, #dialog.Order #to_buy, #dialog.Order #start { visibility: collapse; }
+#dialog.Plan #undo, #dialog.Order #to_buy, #dialog.Order #start { visibility: collapse; }
 #dialog.Order .Cell:hover { background-color: #ffffff30; border: 1px solid #ffffff90; }
 #battle { horizontal-align: left; margin-left: 6px; margin-top: 130px; }
 #squad { horizontal-align: left; margin-left: 6px; margin-top: 130px; }

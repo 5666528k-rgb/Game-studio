@@ -21,7 +21,7 @@ test("the grid keeps to the A half and out of the shut parts, and goes through a
     for (const [ix, iy] of floor) {
         const x = ix * 40, y = iy * 40;
         assert.ok(x >= -700 && x <= 1900 && y >= -400 && y <= 3300, `${x} ${y}`);
-        assert.ok(!(x <= -240 && y >= 900) && !(x <= 100 && y >= 1700), `${x} ${y}`);
+        assert.ok(!(x >= 1220 && x <= 1300 && y >= 2340 && y <= 2790), `${x} ${y}`);
     }
     assert.ok(floor.some(([, iy]) => iy * 40 > 700), "nothing behind the doorway");
 });

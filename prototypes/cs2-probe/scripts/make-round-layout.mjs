@@ -41,6 +41,7 @@ const xml = `<root>
 </styles>
 ${panel(`class="Root"`, panel(`id="dialog"`, [
     grid,
+    panel(`id="zones" hittest="false"`, [1, 2, 3].map((n) => `<Button id="zone_${n}" class="Zone Z${n}">${text(`zt_${n}`)}</Button>`)),
     dots,
     panel(`id="top"`, [text("title"), text("hint")]),
     panel(`id="shop"`, [
@@ -49,12 +50,13 @@ ${panel(`class="Root"`, panel(`id="dialog"`, [
     ]),
     panel(`id="squad" class="Side"`, [
         ...FIVE.map((n) => `<Button id="fighter_${n}" class="Act Wide">${text(`f_${n}`)}</Button>`),
-        panel(`class="Pair"`, [button("undo", "Отмена", "Act Wide"), button("clear", "Стереть", "Act Wide"), button("stay", "Стоять", "Act Wide")]),
+        panel(`class="Pair"`, [button("undo", "Отмена", "Act Wide"), button("stay", "Стоять", "Act Wide")]),
         ...WARES.slice(4).map(([id, name, , icon]) =>
             `<Button id="nade_${id}" class="Act Wide"><Panel class="Icon I_${icon}" /><Panel class="Two"><Label text="${name}" />${text(`n_${id}`, "NadeTime")}</Panel></Button>`),
         button("to_buy", "К закупке", "Act Wide"), button("start", "Старт", "Act Wide Go"), button("resume", "Продолжить", "Act Wide Go"),
     ]),
     panel(`id="battle" class="Side"`, `<Button id="pause" class="Act Wide Go">${text("rest")}</Button>`),
+    panel(`id="cam"`, [["left", "◀"], ["up", "▲"], ["down", "▼"], ["right", "▶"], ["out", "−"], ["in", "+"], ["all", "Вся карта"], ["auto", "Следить"]].map(([id, label]) => button(`cam_${id}`, label, "Act Small"))),
     panel(`id="result"`, [
         panel(`class="Line"`, [team("A", "Атака"), team("D", "Защита")]),
         text("score"),
@@ -77,6 +79,22 @@ Label { color: #e8edf2; font-size: 20px; }
 #grid { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; visibility: collapse; }
 #dots { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; visibility: collapse; }
 #dialog.Plan #dots, #dialog.Fight #dots { visibility: visible; }
+#zones { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; visibility: collapse; }
+#dialog.Plan #zones, #dialog.Order #zones { visibility: visible; }
+#dialog.Aim #zones { visibility: collapse; }
+.Zone { border-radius: 8px; }
+.Zone Label { font-size: 24px; font-weight: bold; margin: 6px 12px; text-shadow: 0px 0px 6px 4.0 #000000; }
+.Zone.Off { visibility: collapse; }
+${[["Z1", "#ff5a4a"], ["Z2", "#b07cf0"], ["Z3", "#35d0bd"]].map(([z, c]) => `.${z} { background-color: ${c}38; border: 2px solid ${c}90; }\n.${z}:hover { background-color: ${c}60; }\n.${z}.On { background-color: ${c}58; border: 4px solid #ffffff; }`).join("\n")}
+${Array.from({ length: COLS }, (_, i) => `.W${i + 1} { width: ${(i + 1) * CELL}px; }`).join("\n")}
+${Array.from({ length: ROWS }, (_, i) => `.H${i + 1} { height: ${(i + 1) * CELL}px; }`).join("\n")}
+#cam { horizontal-align: left; vertical-align: bottom; margin-left: 6px; margin-bottom: 40px; flow-children: right; visibility: collapse; }
+#dialog.Plan #cam, #dialog.Fight #cam { visibility: visible; }
+.Small { margin: 0px 3px; padding: 6px 14px; }
+#cam_auto { visibility: collapse; }
+#dialog.Fight #cam_auto { visibility: visible; }
+#dialog.Fight #cam_all { visibility: visible; }
+#dialog.Order #cam_auto { visibility: collapse; }
 .Dot { width: ${CELL}px; height: ${CELL}px; }
 ${places("X", COLS, "left")}
 ${places("Y", ROWS, "top")}
@@ -137,7 +155,7 @@ ${WARES.map((w) => `.I_${w[3]} { ${icon(w[3])} }`).join("\n")}
 #dialog.Plan #battle, #dialog.Order #battle { visibility: collapse; }
 #stay, #resume { visibility: collapse; }
 #dialog.Order #stay, #dialog.Order #resume { visibility: visible; }
-#dialog.Order #clear, #dialog.Order #to_buy, #dialog.Order #start { visibility: collapse; }
+#dialog.Plan #undo, #dialog.Order #to_buy, #dialog.Order #start { visibility: collapse; }
 #dialog.Order .Cell:hover { background-color: #ffffff30; border: 1px solid #ffffff90; }
 #battle { horizontal-align: left; margin-left: 6px; margin-top: 130px; }
 #squad { horizontal-align: left; margin-left: 6px; margin-top: 130px; }
