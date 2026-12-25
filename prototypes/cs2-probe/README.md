@@ -173,4 +173,25 @@ The same round on Valve's Dust 2, kept to the A site (`round.js`), real CS2, fiv
 - After the script is replaced while the map runs, the buy buttons keep the old marks until something is bought again.
 - It only runs from the console on Valve's map, so it cannot be published like this.
 
+### Fight changes after the playtest (2026-12-25)
+
+The playtest said: grenades fly late, the fighters are tiny, there is nothing to do in the fight. On Dust 2, real CS2, after the changes:
+
+| Rounds | Attack won | Defence won | Bomb planted | Length | Fighters stuck |
+|---|---|---|---|---|---|
+| By mouse, with a pause and orders | 0 | 1 | 1 | 31 s | 0 |
+| Series, force buy, no orders | 4 | 1 | 5 | 33-61 s | 0 |
+
+- **Grenades on time.** A planned grenade goes at its time from any place it can reach the target from. 62 planned throws: median 0.6 s
+  late, 22 over a second, worst 3.9 s (it was 3-10 s). After 4 s the grenade is kept for the next enemy instead.
+- **Closer camera.** It comes down to whoever is in contact and goes back up for the plan and the pause.
+- **Pause with orders.** 10 s a round, in any pieces: a new way, a new grenade target, "Стоять". `host_timescale` 0.05 does the freezing;
+  at 0 no click would arrive.
+- **1024 ids.** A script can touch only 1024 panel ids and 1024 class names of one HUD layer, then CS2 only writes a warning and
+  shows nothing new. A moving camera used them up in the second round, so all marks are now 480 dots moved by classes.
+- Buttons stand at margins, not in a flow: in a 1280 wide window the flow rounded their size and the far ones drifted by 2%.
+- Before the script is added, type `mp_warmup_start` in the console: scripts may not, and without warmup the game ends its own round
+  and sends everybody home in the middle of ours.
+- Enemies face to face inside smoke now see each other; before, two of them blocked each other for good.
+
 Not checked: sound, two human players, play outside tools mode, publishing to the Workshop.

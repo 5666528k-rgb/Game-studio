@@ -12,7 +12,18 @@ export const CSHitGroup = { GENERIC: 0, HEAD: 1, CHEST: 2, STOMACH: 3, LEFTLEG: 
 /** The map's one HUD layer: remembers classes and the captured mouse. */
 export class CustomHudLayout {
     classes = new Map(); captured = false; vars = {};
-    SetHasClass(id, name, on) { on ? this.classes.set(`${id}.${name}`, true) : this.classes.delete(`${id}.${name}`); }
+    /** Everything a script ever touched: CS2 stops at 1024 ids and 1024 class names. */
+    ids = new Set(); names = new Set();
+    SetHasClass(id, name, on) { this.ids.add(id); this.names.add(name); on ? this.classes.set(`${id}.${name}`, true) : this.classes.delete(`${id}.${name}`); }
+    /** The marks drawn from the stock of dots: the button each lies on, and its looks. */
+    marks() {
+        const worn = new Map();
+        for (const key of this.classes.keys()) { const m = /^(d_\d+)\.(\w+)$/.exec(key); if (m) worn.set(m[1], [...(worn.get(m[1]) ?? []), m[2]]); }
+        return [...worn.values()].map((names) => {
+            const at = (axis) => Math.floor(+names.find((n) => new RegExp(`^${axis}\\d+$`).test(n)).slice(1) / 4);
+            return { id: `c_${at("X")}_${at("Y")}`, looks: names.filter((n) => !/^[XY]\d+$/.test(n)) };
+        }).filter((m) => m.looks.length);
+    }
     SetDialogVariableString(id, name, value) { this.vars[name] = value; this.vars[id] = value; }
     SetInputCaptureEnabled(slot, on) { this.captured = on; }
     Reset() { this.classes.clear(); }

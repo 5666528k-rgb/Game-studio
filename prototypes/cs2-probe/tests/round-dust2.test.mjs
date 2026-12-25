@@ -34,7 +34,7 @@ test("five ways, thirteen hiding places, and every place has a button that CS2 d
     world.say("!buy");
     world.click("full");
     world.click("to_plan");
-    const used = [...world.hud.classes.keys()].filter((k) => k.startsWith("c_")).map((k) => k.split(".")[0]);
+    const used = world.hud.marks().map((m) => m.id);
     assert.ok(used.length > 40);
     for (const id of used) assert.ok(page.includes(`id="${id}"`), id);
 });
@@ -44,4 +44,16 @@ test("a whole round ends with a result", () => {
     world.click("start");
     for (let t = 0; t < 130 && !world.squad("result", "ROUND").length; t++) world.run(1);
     assert.equal(world.squad("result", "ROUND").length, 1);
+});
+
+test("after several rounds the HUD is still inside CS2's limits, and every fighter has his mark", () => {
+    world.logs = [];
+    world.say("!series 4");
+    for (let t = 0; t < 600 && world.squad("result", "ROUND").length < 4; t++) {
+        world.run(1);
+        for (const m of world.hud.marks()) assert.equal(m.looks.length, 1, `${m.id} ${m.looks}`);
+    }
+    assert.equal(world.squad("result", "ROUND").length, 4);
+    assert.ok(world.hud.ids.size < 1000 && world.hud.names.size < 1000, `${world.hud.ids.size} ids, ${world.hud.names.size} names`);
+    assert.equal(world.squad("dots", "ROUND").length, 0);
 });

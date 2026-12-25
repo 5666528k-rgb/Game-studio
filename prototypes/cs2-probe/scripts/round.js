@@ -8,6 +8,7 @@
 // Chat commands with "!" or console "round <command>":
 //   buy   back to the buy screen      go   start the fight as planned      press <button>   click a button by name
 //   series [n]   n rounds in a row with automatic plans, then a table        stop   end it all and give the camera back
+//   pause   stop the fight to give new orders, or go on
 //   floor   save the walkable grid, to choose places on a new map
 // The bomb is the script's own: CS2's real C4 needs a player to press buttons, which a script cannot do for a bot.
 // Everything measured goes to the console in lines that start with [ROUND] and to the addon's save file.
@@ -21,7 +22,7 @@ import {
 /** @typedef {{x:number,y:number,z:number,ix:number,iy:number,id:number,links:Cell[]}} Cell One walkable spot of the grid */
 /** @typedef {"flash"|"smoke"|"he"|"fire"} NadeKind */
 /** @typedef {{kind:NadeKind, target?:Vec, from?:Vec, time?:number, moved:boolean, done:boolean}} Nade
- *  A bought grenade. With `from` it is planned: thrown at that place of the route; without it the fighter throws when he meets an enemy */
+ *  A bought grenade. With `from` it is planned: thrown at that place of the route, or at that time from wherever the target can be hit; without it the fighter throws when he meets an enemy */
 /** @typedef {{x:number[], y:number[], closed:number[][], camera:Vec, site:Vec, starts:Vec[], holds:Vec[], lanes:Record<string,Vec>}} Place */
 /** @typedef {{gun:string, armor:boolean, nades:Set<NadeKind>, byHand:boolean}} Kit */
 
@@ -59,19 +60,23 @@ const CONFIG = {
         fire: { name: "Огонь", price: 500, priceT: 400, fly: 1.6, pop: 1.6, radius: 130, lasts: 7 },
     },
     gravity: 320, // a grenade falls slower than a man
-    throw: { min: 250, max: 850, step: 60, start: 24, near: 18, every: 0.5, sidePause: 2.5, mates: 260, heFuse: 1.65 },
+    throw: { min: 250, max: 850, step: 60, start: 24, near: 18, every: 0.5, lateEvery: 0.15, giveUp: 4, ownRisk: 200, sidePause: 2.5, mates: 260, heFuse: 1.65 },
     ecoHe: 10000, ecoDeagle: 12000,
     // Places
     lanes: ["left", "left", "middle", "right", "right"],
     goals: [[0, 0], [0, 160], [-120, 0], [0, -160], [140, 0]],
     siteHolds: 3, siteNear: 520, sightMin: 200, sightMax: 1600, checkFar: 600,
     // Fighters
-    lookEvery: 0.06, markEvery: 0.1, checkEvery: 0.25, reaction: 0.3, turnRate: 420, halfFov: 60, alertTime: 1.5, seenFor: 1.5, infoFor: 4,
+    lookEvery: 0.06, markEvery: 0.1, checkEvery: 0.25, reaction: 0.3, turnRate: 420, halfFov: 60, alertTime: 1.5, smokeNear: 120, seenFor: 1.5, infoFor: 4,
     push: { every: 5, stand: 3.5, standAtWork: 1.5 }, // a fighter in contact stands and shoots, then moves on for a moment, so that nobody freezes
     // Camera and screens. cols, rows and size must match make-layout.mjs
     layout: "round_hud",
-    hud: { cols: 96, rows: 54, size: 20, height: 1080, tanHalfFov: 0.75, grab: 1.6, reach: 3 },
+    hud: { cols: 96, rows: 54, size: 20, height: 1080, tanHalfFov: 0.75, grab: 1.6, reach: 3, dots: 480 },
     pitch: 89, camera: { x: -20, y: 0, z: 2050 }, bodyLift: 80,
+    // In the fight the camera comes down to whoever is in contact. low: least height over them, margin: floor left around them, ease: seconds
+    follow: { low: 900, margin: 260, ease: 0.7, contact: 2.5 },
+    // The pause: seconds for one round by the browser game's rule, in any pieces. The world creeps meanwhile, since clicks arrive with its ticks
+    pause: { seconds: 10, timescale: 0.05 },
     seriesMax: 20,
     // Maps without our markers. The grid stays inside x and y and out of the closed boxes [x0, x1, y0, y1]
     /** @type {Record<string, Place>} */
@@ -340,12 +345,19 @@ class Fighter {
     blindUntil = -1;
     slowSince = -1;
     throwAt = 0;
+    lateAt = 0;
+    /** Told in a pause to stand where he is. */
+    stay = false;
+    /** The grenades as planned, kept while orders change them. @type {Nade[]|undefined} */
+    planned = undefined;
+    /** Places of the way ordered in this pause, from where he stands. @type {Cell[]} */
+    orders = [];
     /** The place of whoever hit this fighter last. @type {Vec|undefined} */
     alert = undefined;
     alertUntil = -1;
     /** @type {Vec|undefined} */
     lastPos = undefined;
-    stats = { kills: 0, shots: 0, hits: 0, thrown: 0, stuck: 0 };
+    stats = { kills: 0, shots: 0, hits: 0, thrown: 0, stuck: 0, late: 0 };
     /** @type {CSPlayerPawn|undefined} */
     pawn = undefined;
     kit = emptyKit();
@@ -367,9 +379,11 @@ class Fighter {
         this.dead = false;
         this.task = "";
         this.enemy = this.alert = this.lastPos = undefined;
-        this.lookAt = this.throwAt = 0;
+        this.stay = false;
+        this.orders = [];
+        this.lookAt = this.throwAt = this.lateAt = 0;
         this.seenAt = this.slowSince = this.alertUntil = this.blindUntil = -1;
-        this.stats = { kills: 0, shots: 0, hits: 0, thrown: 0, stuck: 0 };
+        this.stats = { kills: 0, shots: 0, hits: 0, thrown: 0, stuck: 0, late: 0 };
     }
     up() { return !this.dead && !!this.pawn && this.pawn.IsValid() && this.pawn.IsAlive(); }
 }
@@ -588,13 +602,20 @@ const arcClear = (from, to, kind) => {
 };
 /** Where the grenade should come down for this place on the floor. @param {Vec} p @param {NadeKind} kind */
 const aimAt = (p, kind) => lift(p, kind === "flash" ? 90 : 20);
-/** The first place of the route from which the target can be hit. @param {Fighter} f @param {NadeKind} kind @param {Vec} target */
+/** The first place of the route from which the target can be hit. @param {{route:Vec[]}} f @param {NadeKind} kind @param {Vec} target */
 const throwPlace = (f, kind, target) => {
     const { min, max, start } = CONFIG.throw;
     return pointsOf(f.route).find(({ at, way }) => {
         const d = len2d(sub(target, at));
         return way >= start && d >= min && d <= max && arcClear(lift(at, 64), aimAt(target, kind), kind);
     });
+};
+/** Can the fighter hit the target from where he stands? @param {Fighter} f @param {NadeKind} kind @param {Vec} target */
+const inReach = (f, kind, target) => {
+    const pawn = f.pawn, { min, max } = CONFIG.throw;
+    if (!pawn) return false;
+    const eye = pawn.GetEyePosition(), d = len2d(sub(target, eye));
+    return d >= min && d <= max && arcClear(eye, aimAt(target, kind), kind);
 };
 /** Lays out in advance where and when each grenade of the attack goes. A grenade the player aimed keeps its target. */
 const planNades = () => {
@@ -626,6 +647,7 @@ const toss = (f, n, target, now) => {
     if (!pawn) return;
     n.done = true;
     f.stats.thrown++;
+    if (n.time !== undefined && fight) f.stats.late = Math.max(f.stats.late, now - fight.since - n.time);
     const eye = pawn.GetEyePosition(), aim = aimAt(target, n.kind), types = {
         flash: CSGrenadeType.FLASHBANG, smoke: CSGrenadeType.SMOKE, he: CSGrenadeType.HE, fire: f.team === TEAM_T ? CSGrenadeType.MOLOTOV : CSGrenadeType.INCENDIARY,
     };
@@ -664,11 +686,23 @@ const fireAt = (p, more = 0) => clouds.find((c) => c.kind === "fire" && len2d(su
 const sidePause = { [TEAM_T]: 0, [TEAM_CT]: 0 };
 /** Throw what the plan or the moment asks for. @param {Fighter} f @param {number} now */
 const nadeThink = (f, now) => {
-    const pawn = f.pawn, { near: close, every, sidePause: pause, min, max } = CONFIG.throw;
-    if (!pawn || !fight || now < f.blindUntil) return;
-    const pos = pawn.GetAbsOrigin();
+    const pawn = f.pawn, { near: close, every, sidePause: pause, min, max, lateEvery, giveUp, ownRisk } = CONFIG.throw;
+    if (!pawn || !fight) return;
+    const pos = pawn.GetAbsOrigin(), t = now - fight.since;
     for (const n of f.nades) if (!n.done && n.from && n.target && len2d(sub(n.from, pos)) < close) { toss(f, n, n.target, now); return; }
-    if (now < f.throwAt) return;
+    // The fight held him up: the grenade still goes at its time, from wherever he stands
+    if (now >= f.lateAt) {
+        f.lateAt = now + lateEvery;
+        for (const n of f.nades) {
+            const target = n.target;
+            if (n.done || !n.from || !target || n.time === undefined || t < n.time) continue;
+            const hurts = n.kind === "he" || n.kind === "fire";
+            if (inReach(f, n.kind, target) && !(hurts && mates(f).some((m) => m.up() && m.lastPos && dist(m.lastPos, target) < ownRisk))) { toss(f, n, target, now); return; }
+            // Too late for the plan: keep it for the next enemy met
+            if (n.kind !== "smoke" && t > n.time + giveUp) n.from = n.time = undefined;
+        }
+    }
+    if (now < f.throwAt || now < f.blindUntil) return;
     f.throwAt = now + every;
     const loose = f.nades.filter((n) => !n.done && !n.from);
     if (!loose.length || now < sidePause[f.team]) return;
@@ -700,7 +734,8 @@ const canSee = (f, enemy, now) => {
     const me = f.pawn, other = enemy.pawn;
     if (!me || !other || !enemy.up() || now < f.blindUntil) return false;
     const eye = me.GetEyePosition(), target = other.GetEyePosition();
-    if (angleBetween(me.GetEyeAngles(), toAngles(sub(target, eye))) > CONFIG.halfFov || smoked(eye, target)) return false;
+    if (angleBetween(me.GetEyeAngles(), toAngles(sub(target, eye))) > CONFIG.halfFov) return false;
+    if (dist(eye, target) > CONFIG.smokeNear && smoked(eye, target)) return false; // face to face smoke hides nobody
     return clear(eye, target);
 };
 /** Send a fighter to a place by the shortest way. @param {Fighter} f @param {Vec} to */
@@ -734,7 +769,7 @@ const walk = (f, now, dt, hold) => {
     }
     while (f.next < f.route.length && len2d(sub(f.route[f.next], pos)) < CONFIG.pointReached) f.next++;
     if (f.next >= f.route.length || hold) {
-        if (!hold && !f.task && f.team === TEAM_CT) search(f, pos, now);
+        if (!hold && !f.task && !f.stay && f.team === TEAM_CT) search(f, pos, now);
         stand();
         return;
     }
@@ -770,7 +805,8 @@ const think = (f, now, dt) => {
     const reacted = !!f.enemy && now - f.seenAt >= CONFIG.reaction;
     const working = !!f.task && atBomb(pawn.GetAbsOrigin());
     const { every, stand, standAtWork } = CONFIG.push;
-    const fights = reacted && (now - f.seenAt) % every < (f.task ? standAtWork : stand);
+    const t = now - (fight?.since ?? now), due = f.nades.some((n) => !n.done && n.from && n.time !== undefined && t >= n.time);
+    const fights = reacted && (now - f.seenAt) % every < (f.task || due ? standAtWork : stand);
     walk(f, now, dt, fights || working || now < f.blindUntil);
     nadeThink(f, now);
     if (reacted && f.enemy) return; // the bot's own AI aims and fires from here
@@ -826,7 +862,7 @@ const bombTick = (now, dt) => {
         const next = closest(attackers), left = bomb.blastAt - now;
         if (!next?.lastPos) return;
         const need = dist(next.lastPos, at) * 1.3 / CONFIG.runSpeed + rules.defuseTime + rules.hurry;
-        if (left < need || next.next >= next.route.length || !defenders.some((d) => d.up())) assign(next, "defuse");
+        if (left < need || (next.next >= next.route.length && !next.stay) || !defenders.some((d) => d.up())) assign(next, "defuse");
         return;
     }
     if (!there || man.enemy) { bomb.work = 0; return; } // shot at: the work starts over
@@ -848,8 +884,11 @@ const blast = () => {
 // ---------- camera ----------
 
 let cameraOn = false;
+/** Where the camera is now. @type {Vec} */
+let eyeOfPlayer = camera();
 const cameraUp = () => {
     cameraOn = true;
+    eyeOfPlayer = camera();
     for (const c of viewers()) {
         const pawn = c.GetPlayerPawn();
         if (!pawn?.IsAlive()) { if (pawn) attempt("Reset", () => pawn.Reset()); continue; }
@@ -860,6 +899,29 @@ const cameraUp = () => {
         });
     }
     holdBody(true);
+};
+/** Bring the camera down to those in contact, or to the whole squad while nobody is. @param {number} now @param {number} dt */
+const follow = (now, dt) => {
+    const { low, margin, ease, contact } = CONFIG.follow, top = camera();
+    const standing = (/** @type {Fighter[]} */ team) => team.filter((f) => f.up() && f.lastPos);
+    const hot = standing(fighters).filter((f) => now - (info.get(f) ?? -99) < contact), squad = standing(attackers);
+    const ours = hot.filter((f) => f.team === TEAM_CT);
+    if (hot.length && !ours.length) {
+        const at = /** @type {Vec} */ (hot[0].lastPos);
+        hot.push(...squad.sort((a, b) => dist(/** @type {Vec} */ (a.lastPos), at) - dist(/** @type {Vec} */ (b.lastPos), at)).slice(0, 1));
+    }
+    const all = (hot.length ? hot : squad).map((f) => /** @type {Vec} */ (f.lastPos));
+    if (bomb?.planted) all.push(bomb.at);
+    if (!all.length) return;
+    const edge = (/** @type {"x"|"y"|"z"} */ k) => { const v = all.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; };
+    const [x0, x1] = edge("x"), [y0, y1] = edge("y"), [, z1] = edge("z"), tall = CONFIG.hud.tanHalfFov * 2, wide = tall * CONFIG.hud.cols / CONFIG.hud.rows;
+    const over = Math.max(low, (x1 - x0 + margin * 2) / tall, (y1 - y0 + margin * 2) / wide);
+    const want = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.min(top.z, z1 + over) };
+    eyeOfPlayer = along(eyeOfPlayer, sub(want, eyeOfPlayer), 1 - Math.exp(-dt / ease));
+    for (const c of viewers()) {
+        const pawn = c.GetPlayerPawn();
+        if (pawn?.IsAlive()) attempt("follow", () => pawn.GetCustomCamera().Teleport({ position: eyeOfPlayer }));
+    }
 };
 /** The player's own body must not stand among the fighters. @param {boolean} [always] */
 const holdBody = (always) => {
@@ -920,14 +982,15 @@ const show = (to) => {
     stage = to;
     for (const [name, css] of Object.entries(STAGES)) mark("dialog", css, name === to);
     mark("dialog", "Open", to !== "off");
+    mark("dialog", "Order", false);
     paint(new Map());
-    for (const c of viewers()) attempt("capture", () => layout()?.SetInputCaptureEnabled(c.GetPlayerSlot(), to !== "off" && to !== "fight"));
+    for (const c of viewers()) attempt("capture", () => layout()?.SetInputCaptureEnabled(c.GetPlayerSlot(), to !== "off"));
 };
 
 /** HUD pixels from the middle of the screen, v grows downwards. @param {Vec} p */
 const mapToScreen = (p) => {
     const up = toForward({ pitch: CONFIG.pitch - 90, yaw: 0, roll: 0 }), ahead = toForward({ pitch: CONFIG.pitch, yaw: 0, roll: 0 });
-    const d = sub(p, camera()), dot = (/** @type {Vec} */ a) => a.x * d.x + a.y * d.y + a.z * d.z;
+    const d = sub(p, eyeOfPlayer), dot = (/** @type {Vec} */ a) => a.x * d.x + a.y * d.y + a.z * d.z;
     const far = Math.max(1, dot(ahead)) * CONFIG.hud.tanHalfFov / (CONFIG.hud.height / 2);
     return { u: -d.y / far, v: -dot(up) / far };
 };
@@ -947,17 +1010,38 @@ const placeAt = (px) => {
     }
     return best;
 };
-/** @type {Map<string,string>} */
+/** A mark at its own place instead of a button's, in steps of 5 pixels. @param {{u:number,v:number}} px */
+const spotAt = (px) => {
+    const { cols, rows, size } = CONFIG.hud, step = size / 4, x = Math.round((px.u + cols * size / 2) / step) - 2, y = Math.round((px.v + rows * size / 2) / step) - 2;
+    return x >= 0 && x < cols * 4 && y >= 0 && y < rows * 4 ? `p_${x}_${y}` : undefined;
+};
+// CS2 lets a script touch 1024 panel ids and 1024 class names of one HUD layer, ever. Colouring the buttons themselves
+// runs out of them after one fight with a moving camera, so a fixed stock of dots is moved over the screen by classes
+/** @type {Map<string,{n:number, look:string, x:number, y:number}>} */
 let painted = new Map();
-/** Colour the cells of the map; only cells that look different from the last time are sent. @param {Map<string,string>} want */
+/** Dots free to use, with the classes they still wear. @type {{n:number, look:string, x:number, y:number}[]} */
+const spare = Array.from({ length: CONFIG.hud.dots }, (_, i) => ({ n: CONFIG.hud.dots - i, look: "", x: -1, y: -1 }));
+/** Draw marks over the map: a button's id or a spotAt() place and the look. Only what changed is sent. @param {Map<string,string>} want */
 const paint = (want) => {
     const h = layout();
     if (!h) return;
     attempt("paint", () => {
-        for (const [id, name] of painted) if (want.get(id) !== name) h.SetHasClass(id, name, false);
-        for (const [id, name] of want) if (painted.get(id) !== name) h.SetHasClass(id, name, true);
+        for (const [key, dot] of painted) if (want.get(key) !== dot.look) { painted.delete(key); spare.push(dot); }
+        /** @type {(dot: {n:number}, was: string, now: string) => void} */
+        const swap = (dot, was, now) => { if (was) h.SetHasClass(`d_${dot.n}`, was, false); if (now) h.SetHasClass(`d_${dot.n}`, now, true); };
+        for (const [key, look] of want) {
+            if (painted.has(key)) continue;
+            const same = spare.findLastIndex((d) => d.look === look), dot = same >= 0 ? spare.splice(same, 1)[0] : spare.pop();
+            if (!dot) { log("dots", { want: want.size }); break; }
+            const [kind, a, b] = key.split("_"), step = kind === "c" ? 4 : 1, x = +a * step, y = +b * step;
+            if (dot.x !== x) swap(dot, dot.x < 0 ? "" : `X${dot.x}`, `X${x}`);
+            if (dot.y !== y) swap(dot, dot.y < 0 ? "" : `Y${dot.y}`, `Y${y}`);
+            if (dot.look !== look) swap(dot, dot.look, look);
+            Object.assign(dot, { look, x, y });
+            painted.set(key, dot);
+        }
+        for (const dot of spare) if (dot.look) { swap(dot, dot.look, ""); dot.look = ""; }
     });
-    painted = want;
 };
 /** @param {Map<string,string>} want @param {Vec} a @param {Vec} b @param {string} name */
 const stroke = (want, a, b, name) => {
@@ -990,7 +1074,7 @@ const openBuy = () => {
     endFight();
     show("buy");
     placed = false;
-    placeSince = Instance.GetGameTime();
+    placeSince = time();
     callBots();
     cameraUp();
     buyView();
@@ -1025,16 +1109,7 @@ const planView = (text = PLAN_HINT) => {
     say("hint", text);
     say("title", "План атаки");
     const me = attackers[pick];
-    attackers.forEach((f, i) => {
-        mark(`fighter_${f.n}`, "On", i === pick);
-        say(`f_${f.n}`, `${f.n} · ${CONFIG.guns[f.kit.gun]?.name ?? "Пистолет"}${f.kit.armor ? " · броня" : ""}`);
-    });
-    for (const kind of /** @type {NadeKind[]} */ (Object.keys(CONFIG.nades))) {
-        const n = me.nades.find((x) => x.kind === kind), rule = CONFIG.nades[kind];
-        mark(`nade_${kind}`, "None", !n);
-        mark(`nade_${kind}`, "On", aiming === kind);
-        say(`n_${kind}`, !n ? "нет" : n.time === undefined ? "при встрече" : `взрыв ${clock(n.time + rule.pop)}`);
-    }
+    squadView();
     /** @type {Map<string,string>} */
     const want = new Map();
     const dot = (/** @type {Vec} */ p, /** @type {string} */ name) => { const id = buttonAt(mapToScreen(p)); if (id) want.set(id, name); };
@@ -1050,6 +1125,21 @@ const planView = (text = PLAN_HINT) => {
     }
     paint(want);
 };
+/** The column at the left: whose turn it is and what he carries. */
+const squadView = () => {
+    const me = attackers[pick];
+    attackers.forEach((f, i) => {
+        mark(`fighter_${f.n}`, "On", i === pick);
+        mark(`fighter_${f.n}`, "None", !!fight && !f.up());
+        say(`f_${f.n}`, `${f.n} · ${CONFIG.guns[f.kit.gun]?.name ?? "Пистолет"}${f.kit.armor ? " · броня" : ""}`);
+    });
+    for (const kind of /** @type {NadeKind[]} */ (Object.keys(CONFIG.nades))) {
+        const n = me.nades.find((x) => x.kind === kind && !(fight && x.done)), rule = CONFIG.nades[kind];
+        mark(`nade_${kind}`, "None", !n);
+        mark(`nade_${kind}`, "On", aiming === kind);
+        say(`n_${kind}`, !n ? "нет" : n.time === undefined ? "при встрече" : `взрыв ${clock(n.time + rule.pop)}`);
+    }
+};
 const openPlan = () => {
     endFight();
     show("plan");
@@ -1059,7 +1149,7 @@ const openPlan = () => {
     planNades();
     log("plan", { nades: attackers.flatMap((f) => f.nades.map((n) => `${f.name} ${n.kind} ${n.time === undefined ? "-" : n.time.toFixed(1)}`)) });
     placed = false;
-    placeSince = Instance.GetGameTime();
+    placeSince = time();
     callBots();
     cameraUp();
     planView();
@@ -1121,15 +1211,24 @@ const ZERO_ANG = { pitch: 0, yaw: 0, roll: 0 };
 
 // ---------- the fight ----------
 
-/** @type {{state:"spawn"|"prepare"|"fight", since:number, ms:number, msMax:number, ticks:number, markAt:number, checkAt:number}|undefined} */
+/** @type {{state:"spawn"|"prepare"|"fight", since:number, ms:number, msMax:number, ticks:number, markAt:number, checkAt:number, left:number, pausedAt?:number}|undefined} */
 let fight;
 /** @type {any[]} */
 let results = [];
 let seriesLeft = 0;
 let lastTick = 0;
+/** Game time spent in pauses. The round's own clock runs without it. */
+let lost = 0;
+const time = () => Instance.GetGameTime() - lost;
 
-const endFight = () => {
+/** Leave the fight's state behind: the plan is again as the player drew it. */
+const leaveFight = () => {
+    if (fight?.pausedAt) setConvar("host_timescale", 1);
     fight = undefined;
+    for (const f of attackers) if (f.planned) { f.nades = f.planned; f.planned = undefined; }
+};
+const endFight = () => {
+    leaveFight();
     setConvar("bot_stop", "1");
     if (bomb?.prop) { const prop = bomb.prop; attempt("remove", () => { if (prop.IsValid()) prop.Remove(); }); }
     bomb = undefined;
@@ -1142,10 +1241,11 @@ const startFight = () => {
     preset(defenders, "full");
     for (const f of attackers) f.route = routeThrough(f.stops);
     planNades();
+    for (const f of attackers) { f.planned = f.nades; f.nades = f.nades.map((n) => ({ ...n, done: false })); }
     show("fight");
     say("hint", "");
     callBots();
-    fight = { state: "spawn", since: Instance.GetGameTime(), ms: 0, msMax: 0, ticks: 0, markAt: 0, checkAt: 0 };
+    fight = { state: "spawn", since: time(), ms: 0, msMax: 0, ticks: 0, markAt: 0, checkAt: 0, left: CONFIG.pause.seconds };
 };
 const prepare = () => {
     kickSpares();
@@ -1182,13 +1282,13 @@ const finish = (now, winner, why) => {
     const left = [attackers, defenders].map((t) => t.filter((f) => f.up()).length);
     const result = {
         winner, why, seconds: +(now - fight.since).toFixed(1), left, kills: [total(attackers, "kills"), total(defenders, "kills")],
-        shots: total(fighters, "shots"), hits: total(fighters, "hits"), thrown: [total(attackers, "thrown"), total(defenders, "thrown")], stuck: total(fighters, "stuck"),
+        shots: total(fighters, "shots"), hits: total(fighters, "hits"), thrown: [total(attackers, "thrown"), total(defenders, "thrown")], stuck: total(fighters, "stuck"), late: +Math.max(...attackers.map((f) => f.stats.late)).toFixed(1), paused: +(CONFIG.pause.seconds - fight.left).toFixed(1),
         planted: !!bomb?.planted, tickMs: +(fight.ms / Math.max(1, fight.ticks)).toFixed(2), tickMsMax: fight.msMax,
     };
     results.push(result);
     log("result", result);
     save();
-    fight = undefined;
+    leaveFight();
     setConvar("bot_stop", "1");
     if (--seriesLeft > 0) { startFight(); return; }
     if (seriesLeft === 0) report();
@@ -1226,12 +1326,12 @@ const fightView = (now) => {
     fight.markAt = now + CONFIG.markEvery;
     /** @type {Map<string,string>} */
     const want = new Map();
-    if (bomb) { const id = buttonAt(mapToScreen(bomb.at)); if (id) want.set(id, bomb.planted ? "Bomb" : "Site"); }
+    if (bomb) { const id = spotAt(mapToScreen(bomb.at)); if (id) want.set(id, bomb.planted ? "Bomb" : "Site"); }
     for (const f of fighters) {
         const seen = f.team === TEAM_CT || now - (info.get(f) ?? -99) < CONFIG.seenFor;
         if (f.team === TEAM_T && f.up()) hide(f, !seen);
-        const id = f.up() && f.lastPos && seen ? buttonAt(mapToScreen(f.lastPos)) : undefined;
-        if (id) want.set(id, f.team === TEAM_CT ? "ManA" : "ManB");
+        const id = f.up() && f.lastPos && seen ? spotAt(mapToScreen(f.lastPos)) : undefined;
+        if (id) want.set(id, f.team === TEAM_CT ? "RingA" : "RingB");
     }
     paint(want);
     const t = now - fight.since, men = `${attackers.filter((f) => f.up()).length} : ${defenders.filter((f) => f.up()).length}`;
@@ -1239,6 +1339,122 @@ const fightView = (now) => {
     say("title", `${men} · ${bomb?.planted ? `взрыв через ${clock(bomb.blastAt - now)}` : clock(t)}`);
     say("hint", bomb?.planted ? (busy ? "Бомбу обезвреживают" : "Бомба поставлена") : busy ? "Бомбу ставят" : "");
     mark("title", "Alarm", !!bomb?.planted);
+    say("rest", `Пауза · ${Math.ceil(fight.left)} с`);
+    mark("pause", "None", fight.left <= 0);
+};
+
+// ---------- the pause ----------
+
+/** Stop the fight and show the whole map, so that new orders can be given. */
+const pauseFight = () => {
+    if (fight?.state !== "fight" || fight.pausedAt || fight.left <= 0) return;
+    fight.pausedAt = Date.now();
+    aiming = undefined;
+    for (const f of attackers) f.orders = [];
+    if (!attackers[pick].up()) pick = Math.max(0, attackers.findIndex((f) => f.up()));
+    setConvar("bot_stop", "1");
+    setConvar("host_timescale", CONFIG.pause.timescale);
+    cameraUp();
+    mark("dialog", "Order", true);
+    log("pause", { at: +(time() - fight.since).toFixed(1), left: +fight.left.toFixed(1) });
+    orderView();
+};
+const resumeFight = () => {
+    if (!fight?.pausedAt) return;
+    fight.left = Math.max(0, fight.left - (Date.now() - fight.pausedAt) / 1000);
+    fight.pausedAt = undefined;
+    fight.markAt = 0;
+    aiming = undefined;
+    setConvar("host_timescale", 1);
+    setConvar("bot_stop", "0");
+    mark("dialog", "Order", false);
+    paint(new Map());
+    log("resume", { left: +fight.left.toFixed(1), orders: attackers.filter((f) => f.orders.length).map((f) => f.name) });
+};
+/** While paused everybody stands and the round's clock does not move. */
+const pauseTick = () => {
+    if (!fight?.pausedAt) return;
+    for (const f of fighters) if (f.up()) f.pawn?.Move({ velocity: { x: 0, y: 0, z: f.pawn.GetAbsVelocity().z } });
+    const left = fight.left - (Date.now() - fight.pausedAt) / 1000;
+    if (left <= 0) { resumeFight(); return; }
+    say("title", `Пауза · ${Math.ceil(left)} с`);
+};
+const ORDER_HINT = "Выберите бойца и кликните по карте, куда идти. Гранату слева можно бросить в новую цель";
+/** @param {string} [text] */
+const orderView = (text = ORDER_HINT) => {
+    if (!fight) return;
+    say("hint", text);
+    squadView();
+    const me = attackers[pick], now = time();
+    /** @type {Map<string,string>} */
+    const want = new Map();
+    const dot = (/** @type {Vec} */ p, /** @type {string} */ name) => { const id = buttonAt(mapToScreen(p)); if (id) want.set(id, name); };
+    if (bomb) dot(bomb.at, bomb.planted ? "Bomb" : "Site");
+    for (const f of attackers.filter((a) => a.up() && a.lastPos).sort((a, b) => +(a === me) - +(b === me))) {
+        const name = f === me ? "Picked" : "Other", way = [/** @type {Vec} */ (f.lastPos), ...f.route.slice(f.next)];
+        way.forEach((p, k) => { if (k) stroke(want, way[k - 1], p, `Line${name}`); });
+        if (way.length > 1) dot(way[way.length - 1], `Point${name}`);
+        for (const n of f.nades) if (!n.done && n.from && n.target) { if (f === me) stroke(want, n.from, n.target, "Throw"); dot(n.target, `Pop_${n.kind}`); }
+    }
+    for (const d of defenders) if (d.up() && d.lastPos && now - (info.get(d) ?? -99) < CONFIG.infoFor) dot(d.lastPos, "ManB");
+    for (const f of attackers) if (f.up() && f.lastPos) dot(f.lastPos, f === me ? "PointHeld" : "ManA");
+    paint(want);
+};
+/** Lay the ordered way and see from where on it his grenades can still go. @param {Fighter} f */
+const obey = (f) => {
+    const pos = f.lastPos;
+    if (!pos || !fight) return;
+    if (bomb?.man === f) assign(undefined, "defuse");
+    f.route = [pos, ...routeThrough(f.orders).slice(1)];
+    f.next = 1;
+    f.slowSince = -1;
+    aimOrders(f);
+};
+/** @param {Fighter} f */
+const aimOrders = (f) => {
+    const pos = f.lastPos;
+    if (!pos || !fight) return;
+    const now = time() - fight.since, rest = f.route.slice(f.next);
+    for (const n of f.nades) {
+        if (n.done || !n.target) continue;
+        const place = inReach(f, n.kind, n.target) ? { at: pos, way: 0 } : throwPlace({ route: [pos, ...rest] }, n.kind, n.target);
+        n.from = place?.at;
+        n.time = place && now + place.way / CONFIG.runSpeed;
+    }
+};
+/** @param {string} id */
+const pressOrder = (id) => {
+    const f = attackers[pick], cell = /^c_(\d+)_(\d+)$/.exec(id), who = /^fighter_(\d)$/.exec(id), nade = /^nade_(\w+)$/.exec(id);
+    const wasAiming = aiming;
+    aiming = undefined;
+    if (id === "resume") { resumeFight(); return; }
+    if (who) { if (attackers[+who[1] - 1].up()) pick = +who[1] - 1; }
+    else if (!f.up() || !f.lastPos) { orderView("Этот боец убит, выберите другого"); return; }
+    else if (nade) {
+        const kind = /** @type {NadeKind} */ (nade[1]);
+        if (f.nades.some((n) => n.kind === kind && !n.done) && wasAiming !== kind) { aiming = kind; orderView("Кликните, куда бросить эту гранату"); return; }
+    } else if (id === "stay" || id === "undo") {
+        if (id === "undo" && f.orders.length > 1) f.orders.pop();
+        else f.orders = [near(f.lastPos)];
+        f.stay = f.orders.length === 1;
+        obey(f);
+    } else if (cell) {
+        const { cols, rows, size } = CONFIG.hud, place = placeAt({ u: (+cell[1] + 0.5 - cols / 2) * size, v: (+cell[2] + 0.5 - rows / 2) * size });
+        const n = wasAiming && f.nades.find((x) => x.kind === wasAiming && !x.done);
+        if (n) {
+            const old = n.target;
+            n.target = place;
+            aimOrders(f);
+            if (!n.from) { n.target = old; aimOrders(f); aiming = wasAiming; orderView("Со своего пути боец туда не добросит. Выберите другое место"); return; }
+        } else {
+            const start = f.orders.length ? f.orders : [near(f.lastPos)]; // the first click of a pause replaces the old way
+            if (!place || !findPath(start[start.length - 1], place).length) { orderView("Сюда не дойти: кликните по полу"); return; }
+            f.orders = [...start, place];
+            f.stay = false;
+            obey(f);
+        }
+    }
+    orderView();
 };
 /** @param {number} now @param {number} dt */
 const fightTick = (now, dt) => {
@@ -1256,6 +1472,7 @@ const fightTick = (now, dt) => {
         setConvar("bot_stop", "0");
         return;
     }
+    if (fight.pausedAt) { pauseTick(); return; }
     const began = Date.now(), mine = fight;
     nadeTick(now);
     for (const f of fighters) {
@@ -1264,6 +1481,7 @@ const fightTick = (now, dt) => {
         else think(f, now, dt);
     }
     if (now >= fight.checkAt) { fight.checkAt = now + CONFIG.checkEvery; checkHolds(); }
+    follow(now, dt);
     fightView(now);
     const ms = Date.now() - began;
     fight.ms += ms;
@@ -1282,7 +1500,10 @@ const press = (id) => {
     log("press", { stage, id });
     if (stage === "buy") pressBuy(id);
     else if (stage === "plan") pressPlan(id);
-    else if (stage === "result") {
+    else if (stage === "fight") {
+        if (fight?.pausedAt) pressOrder(id);
+        else if (id === "pause") pauseFight();
+    } else if (stage === "result") {
         if (id === "again") { for (const f of attackers) { f.kit = emptyKit(); f.nades = []; } openBuy(); }
         if (id === "same") openPlan();
     }
@@ -1294,14 +1515,17 @@ const command = (line) => {
     else if (name === "go") startFight();
     else if (name === "series") series(+arg);
     else if (name === "press" && arg) press(arg);
+    else if (name === "pause") { if (fight?.pausedAt) resumeFight(); else pauseFight(); }
     else if (name === "floor") attempt("floor", () => Instance.SetSaveData(JSON.stringify({ floor: open.map((c) => [c.ix, c.iy, Math.round(c.z)]) })));
     else if (name === "stop") { seriesLeft = 0; endFight(); show("off"); cameraDown(); log("stopped"); }
 };
 
 let gridAgain = 0;
 const tick = () => {
-    const now = Instance.GetGameTime(), dt = Math.min(0.1, now - lastTick);
-    lastTick = now;
+    const real = Instance.GetGameTime(), dt = Math.min(0.1, real - lastTick);
+    if (fight?.pausedAt) lost += real - lastTick;
+    lastTick = real;
+    const now = time();
     if (!site) {
         const pawn = viewers().map((c) => c.GetPlayerPawn()).find((p) => p?.IsAlive());
         if (!pawn) return;
@@ -1346,14 +1570,14 @@ Instance.OnPlayerDamage(({ player, attacker }) => {
     f.stats.hits++;
     // Shot from the side or from behind: turn to the shooter
     victim.alert = f.pawn?.GetAbsOrigin();
-    victim.alertUntil = Instance.GetGameTime() + CONFIG.alertTime;
+    victim.alertUntil = time() + CONFIG.alertTime;
 });
 Instance.OnPlayerKill(({ player, attacker }) => {
     const victim = fighterOf(player), f = fighterOf(attacker);
     if (fight?.state !== "fight" || !victim || victim.dead) return;
     victim.dead = true;
     if (f && f.team !== victim.team) f.stats.kills++;
-    log("kill", { who: f?.name, whom: victim.name, at: +(Instance.GetGameTime() - fight.since).toFixed(1) });
+    log("kill", { who: f?.name, whom: victim.name, at: +(time() - fight.since).toFixed(1) });
 });
 // Nobody is hurt outside the fight, and the watching player and the dead that warmup brought back never are
 Instance.OnModifyPlayerDamage(({ player }) => {
@@ -1373,5 +1597,7 @@ Instance.SetNextThink(Instance.GetGameTime());
 setConvar("sv_cheats", true);
 setConvar("mp_warmup_offline_enabled", true);
 setConvar("mp_warmup_pausetimer", 1);
+setConvar("mp_ignore_round_win_conditions", 1); // warmup may be over already, and a script may not start it: the game must not end its own round and move everybody home
 setConvar("bot_stop", "1");
+setConvar("host_timescale", 1); // a script replaced in a pause must not leave the game creeping
 log("loaded", { map: attempt("map", () => Instance.GetMapName()) });

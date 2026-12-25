@@ -21,6 +21,7 @@ const boot = [...world.logs];
 const events = (name) => world.squad(name, "ROUND");
 const says = (id) => world.hud.vars[id];
 const has = (id, name) => world.hud.classes.has(`${id}.${name}`);
+const marks = () => world.hud.marks();
 const press = (...ids) => ids.forEach((id) => world.click(id));
 const until = (done, limit = 130) => { for (let t = 0; t < limit && !done(); t += 0.25) world.run(0.25); };
 const over = () => events("result").length > 0;
@@ -89,8 +90,8 @@ test("the plan shows where and when every grenade goes, and a click moves it", (
     assert.match(says("n_flash"), /^взрыв 0:\d\d$/);
     press("nade_he", cell(300, 1300));
     assert.match(says("n_he"), /^взрыв 0:\d\d$/);
-    assert.equal([...world.hud.classes.keys()].filter((k) => k.endsWith(".Pop_he")).length, 3);
-    assert.ok([...world.hud.classes.keys()].includes(`${cell(300, 1300)}.Pop_he`));
+    assert.equal(marks().filter((m) => m.looks.includes("Pop_he")).length, 3);
+    assert.ok(marks().some((m) => m.id === cell(300, 1300) && m.looks.includes("Pop_he")));
     press("nade_he", cell(-1200, -1900));
     assert.match(says("hint"), /не добросит/);
     assert.deepEqual(events("error"), []);
@@ -110,6 +111,60 @@ test("a planned grenade is thrown on time and lands on its target", () => {
         if (pop) assert.ok(Math.hypot(pop.at[0] - t.target[0], pop.at[1] - t.target[1]) < 80, JSON.stringify([t, pop]));
     }
     assert.ok(thrown.filter((t) => t.at < t.planned + 0.5).length >= 2);
+    assert.deepEqual(events("error"), []);
+});
+
+test("a fight on the way does not hold a planned grenade back for long", () => {
+    press("full", "to_plan");
+    world.run(1);
+    press("start");
+    world.botAim = 0; // everybody meets, shoots and stands, nobody dies
+    world.run(45);
+    const late = events("throw").filter((t) => t.planned !== undefined && t.fighter[0] === "A").map((t) => +(t.at - t.planned).toFixed(1)).sort((a, b) => a - b);
+    assert.ok(late.length >= 5, `${late}`);
+    assert.ok(late[Math.floor(late.length / 2)] <= 0.5, `${late}`);
+    assert.deepEqual(events("error"), []);
+});
+
+test("the camera comes down to the fight and goes back up after it", () => {
+    press("full", "to_plan");
+    world.run(1);
+    const top = world.human.pawn.camera.position.z;
+    press("start");
+    world.botAim = 0;
+    world.run(16);
+    assert.ok(world.human.pawn.camera.position.z < top - 300, `${world.human.pawn.camera.position.z} of ${top}`);
+    press("pause");
+    assert.equal(world.human.pawn.camera.position.z, top);
+});
+
+test("a pause stops everybody, takes a new way and a new target, and the plan stays as drawn", () => {
+    world.cvars.host_timescale = "1";
+    press("full", "to_plan");
+    world.run(1);
+    press("fighter_1");
+    const drawn = says("n_smoke");
+    press("start");
+    world.botAim = 0;
+    world.run(6);
+    press("pause");
+    assert.ok(has("dialog", "Order"));
+    assert.equal(world.cvars.host_timescale, "0.05");
+    const where = () => JSON.stringify(world.controllers.filter((c) => c !== world.human && c.pawn).map((c) => c.pawn.pos).map((p) => [Math.round(p.x), Math.round(p.y)]));
+    world.run(0.1);
+    const before = where();
+    press("fighter_1", cell(300, 1300), "nade_smoke", cell(300, 900), "fighter_2", "stay");
+    world.run(0.4);
+    assert.equal(where(), before);
+    press("resume");
+    assert.ok(!has("dialog", "Order"));
+    assert.equal(world.cvars.host_timescale, "1");
+    assert.deepEqual(events("resume")[0].orders, ["A1", "A2"]);
+    world.run(4);
+    assert.notEqual(where(), before);
+    until(over);
+    press("same", "fighter_1");
+    assert.equal(says("n_smoke"), drawn);
     assert.deepEqual(events("error"), []);
 });
 
