@@ -4,8 +4,9 @@
 **Hypothesis.** A CS2 workshop map script (`cs_script`) can drive bots along routes the player drew and
 make them shoot each other properly, so the autobattler could live inside CS2 as a game mode.
 
-**Status.** All four trials done (2026-12-24): the hypothesis holds for two bots on open floor, for five against five on
-Dust 2, for planning routes with the mouse inside CS2, and for one whole round (buy, plan, fight, result) on a map of our own.
+**Status.** All five trials done (2026-12-25): the hypothesis holds for two bots on open floor, for five against five on
+Dust 2, for planning routes with the mouse inside CS2, and for one whole round (buy, plan, fight, result), both on a map of
+our own and on the A half of Valve's Dust 2.
 See Findings.
 
 ## What the script API offers
@@ -51,6 +52,15 @@ One whole round on our own map (`round.js`):
    `ent_create custom_hud_layout {"targetname" "x" "layout" "panorama/layout/custom_game/round.xml"}` and `ent_fire x kill`.
 5. `map_workshop cs2_probe round`, `mat_fullbright 1`. The buying screen opens by itself. `round series 5` plays rounds without the
    mouse, `round buy`, `round go`, `round stop`. Log lines start with `[ROUND]`.
+
+The same round on Valve's Dust 2, A site only: copy `round.js`, `round.xml` and `round.css` as above, then in the console
+`map de_dust2`, join a team, `sv_cheats 1` and
+
+    ent_create custom_hud_layout {"targetname" "round_hud" "layout" "panorama/layout/custom_game/round.xml"}
+    ent_create point_script {"targetname" "round_script" "cs_script" "maps/scripts/round.vjs"}
+
+Its borders, site, hiding places, ways and camera are in `CONFIG.maps` of `round.js`. For another map add an entry there;
+`round floor` writes the walkable cells to the save file, which shows where places can stand.
 
 A map can carry the routes itself as entities named `route_a_1`, `route_a_2`, `route_b_1` and so on.
 
@@ -145,5 +155,22 @@ One whole round on our own map (`round.js`), real CS2, two rounds by mouse and t
 - First visibility pass: whole 64s for the outer walls and `visexclude` on inner walls and crates, or it never ends.
 - Fighters end up on each other's heads at the bomb, so distances to it are measured along the floor.
 - Bots still say "bot skill = 0.05" for most fighters, `bot_add ct expert` or not.
+
+The same round on Valve's Dust 2, kept to the A site (`round.js`), real CS2, five a side:
+
+| Rounds | Attack won | Defence won | Bomb planted | Length |
+|---|---|---|---|---|
+| Series before the kerb fix (5 of 6 logged) | 2 | 3 | 4 | 34-59 s |
+| By mouse | 1 | 0 | 1 | 79 s |
+| Series after the last fix | 2 | 4 | 4 | 24-72 s |
+
+- Valve has no 2v2 version of Dust 2. The script shuts the middle, the B half and the terrorists' spawn, so long and catwalk are
+  the two ways in. The rest of the map is still there to see. The whole half fits one fixed camera, no zoom is needed.
+- The map has baked light, so no `mat_fullbright` is needed. 50-120 frames a second, about 0.3 ms a tick for the script.
+- Doorways can lie between two lines of the 40-unit grid (long doors did), so the grid also tries a little to the side.
+- Along the site by the ramp runs a kerb that a trace climbs and a fighter does not: it is shut in the config. After that one
+  fighter was held up for a second in six rounds, against nine times in the five rounds before.
+- After the script is replaced while the map runs, the buy buttons keep the old marks until something is bought again.
+- It only runs from the console on Valve's map, so it cannot be published like this.
 
 Not checked: sound, two human players, play outside tools mode, publishing to the Workshop.

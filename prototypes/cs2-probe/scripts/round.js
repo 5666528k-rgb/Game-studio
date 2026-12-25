@@ -3,10 +3,12 @@
 // Date: 2026-12-24
 //
 // Runs on the map that map/make_map.py builds; the script and its HUD layer stand on it already (round_script, round_hud).
+// Also runs on Valve's de_dust2, kept to the A site as in a 2v2 map: see CONFIG.maps. There both are brought in by ent_create.
 // Counter-terrorists attack, terrorists hold the bomb site (this project's rule). The player commands the attack.
 // Chat commands with "!" or console "round <command>":
 //   buy   back to the buy screen      go   start the fight as planned      press <button>   click a button by name
 //   series [n]   n rounds in a row with automatic plans, then a table        stop   end it all and give the camera back
+//   floor   save the walkable grid, to choose places on a new map
 // The bomb is the script's own: CS2's real C4 needs a player to press buttons, which a script cannot do for a bot.
 // Everything measured goes to the console in lines that start with [ROUND] and to the addon's save file.
 import {
@@ -20,6 +22,7 @@ import {
 /** @typedef {"flash"|"smoke"|"he"|"fire"} NadeKind */
 /** @typedef {{kind:NadeKind, target?:Vec, from?:Vec, time?:number, moved:boolean, done:boolean}} Nade
  *  A bought grenade. With `from` it is planned: thrown at that place of the route; without it the fighter throws when he meets an enemy */
+/** @typedef {{x:number[], y:number[], closed:number[][], camera:Vec, site:Vec, starts:Vec[], holds:Vec[], lanes:Record<string,Vec>}} Place */
 /** @typedef {{gun:string, armor:boolean, nades:Set<NadeKind>, byHand:boolean}} Kit */
 
 const TEAM_T = 2;
@@ -34,7 +37,7 @@ const CONFIG = {
     crowded: 60, // the last point counts as reached this near when somebody stands on it
     prepareTime: 1.5, respawnTimeout: 5, stuckTime: 1, slowShare: 0.3,
     // Grid of walkable floor
-    cell: 40, subStep: 20, spawnDrop: 256, stepHeight: 18, sameFloor: 40, maxCells: 16000, buildMs: 6, wallCost: 0.6, reuseCost: 1.5,
+    cell: 40, subStep: 20, spawnDrop: 256, squeeze: [10, -10, 19, -19], stepHeight: 18, sameFloor: 40, maxCells: 16000, buildMs: 6, wallCost: 0.6, reuseCost: 1.5,
     // The round, by the rules of the browser game
     money: 25000, // enough for a full buy with every grenade: the trial is about seeing them all
     bomb: { plantAt: 20, plantTime: 2, blastAfter: 40, defuseTime: 4, noPlantLoses: 60, reach: 60, hurry: 8, radius: 900, damage: 500, model: "weapons/models/c4/weapon_c4.vmdl" },
@@ -70,6 +73,25 @@ const CONFIG = {
     hud: { cols: 96, rows: 54, size: 20, height: 1080, tanHalfFov: 0.75, grab: 1.6, reach: 3 },
     pitch: 89, camera: { x: -20, y: 0, z: 2050 }, bodyLift: 80,
     seriesMax: 20,
+    // Maps without our markers. The grid stays inside x and y and out of the closed boxes [x0, x1, y0, y1]
+    /** @type {Record<string, Place>} */
+    maps: {
+        de_dust2: {
+            // The A half: long and catwalk lead to the site, the doors in the middle and the terrorists' spawn are shut
+            // The last box is the kerb along the site: a trace climbs it, a fighter does not
+            x: [-700, 1900], y: [-400, 3300], closed: [[-700, -240, 900, 3300], [-700, 100, 1700, 3300], [1220, 1300, 2340, 2790]],
+            camera: { x: 500, y: 1450, z: 1950 },
+            site: { x: 1091, y: 2498, z: 96 },
+            starts: [160, 80, 0, -80, -160].map((y) => ({ x: 300, y, z: 40 })),
+            holds: [
+                { x: 1140, y: 2380, z: 96 }, { x: 1080, y: 3040, z: 130 }, { x: 1580, y: 2700, z: 104 }, { x: 800, y: 2740, z: 99 },
+                { x: 960, y: 2700, z: 100 }, { x: 1520, y: 3040, z: 110 }, { x: 1320, y: 2920, z: 110 }, { x: 760, y: 2300, z: 20 },
+                { x: 1440, y: 260, z: -120 }, { x: 1300, y: 2000, z: 0 }, { x: 280, y: 1760, z: 100 }, { x: 620, y: 2080, z: -60 }, { x: 200, y: 2440, z: -120 },
+            ],
+            // Left is long, the rest go over the catwalk
+            lanes: { left: { x: 1400, y: 1000, z: 0 }, middle: { x: 240, y: 1420, z: 0 }, right: { x: 360, y: 1880, z: 100 } },
+        },
+    },
 };
 
 // ---------- math ----------
@@ -142,6 +164,13 @@ const setConvar = (name, value) => {
 
 // ---------- grid of walkable floor ----------
 
+/** Places written down for this map, if it has none of our markers. */
+const here = CONFIG.maps[attempt("map", () => Instance.GetMapName()) ?? ""];
+const camera = () => here?.camera ?? CONFIG.camera;
+/** @param {number} x @param {number} y */
+const allowed = (x, y) => !here || (x >= here.x[0] && x <= here.x[1] && y >= here.y[0] && y <= here.y[1]
+    && !here.closed.some(([x0, x1, y0, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1));
+
 /** @type {Cell[]} */
 let cells = [];
 /** @type {Map<string, Cell[]>} */
@@ -188,9 +217,13 @@ const growGrid = (player) => {
         if (Date.now() >= until) return false;
         const c = cells[build.next++];
         for (const [dx, dy] of DIRS) {
+            if (!allowed((c.ix + dx) * size, (c.iy + dy) * size)) continue;
             const known = cellAt(c.ix + dx, c.iy + dy, c.z);
             if (known && (known.links.includes(c) || known.id < c.id)) continue; // linked or already tried from there
-            const end = tryWalk(player, c, { x: (c.ix + dx) * size, y: (c.iy + dy) * size });
+            const x = (c.ix + dx) * size, y = (c.iy + dy) * size;
+            let end = tryWalk(player, c, { x, y });
+            // A doorway can lie between two lines of the grid: try a little to the side
+            if (!end && here && !known) for (const off of CONFIG.squeeze) if ((end = tryWalk(player, c, { x: x + dy * off, y: y + dx * off }))) break;
             if (!end) continue;
             const to = cellAt(c.ix + dx, c.iy + dy, end.z) ?? addCell(end);
             if (!to.links.includes(c)) { c.links.push(to); to.links.push(c); }
@@ -397,7 +430,7 @@ const hide = (f, on) => {
 };
 /** Keep a fighter out of the way, above the camera. @param {Fighter} f @param {number} [height] */
 const park = (f, height = 2) => {
-    const pawn = f.pawn, aside = lift(CONFIG.camera, CONFIG.bodyLift * height + 80 * f.n);
+    const pawn = f.pawn, aside = lift(camera(), CONFIG.bodyLift * height + 80 * f.n);
     if (!pawn?.IsAlive() || dist(pawn.GetAbsOrigin(), aside) < 64) return;
     attempt("park", () => { pawn.SetMoveType(CSMoveType.NONE); pawn.Teleport({ position: aside, velocity: ZERO }); });
 };
@@ -413,7 +446,11 @@ let open = [];
 /** @param {Vec} p @returns {Cell} */
 const near = (p) => open.reduce((a, b) => (dist(b, p) < dist(a, p) ? b : a));
 /** @param {string} name */
-const marker = (name) => Entities.FindByName(name)[0]?.GetAbsOrigin();
+const marker = (name) => {
+    if (!here) return Entities.FindByName(name)[0]?.GetAbsOrigin();
+    const [kind, key] = name.split("_");
+    return name === "bomb_site" ? here.site : kind === "hold" ? here.holds[+key - 1] : here.lanes[key];
+};
 /** Reads the map's markers and draws the five first routes. Needs the finished grid. @param {Vec[]} spawns */
 const layOut = (spawns) => {
     const base = /** @type {Cell} */ (nearest(spawns[0]));
@@ -429,7 +466,7 @@ const layOut = (spawns) => {
         holds.push(near(p));
     }
     // Left on the screen is where y is greater
-    const starts = spawns.slice().sort((a, b) => a.x - b.x).slice(0, CONFIG.teamSize).sort((a, b) => b.y - a.y).map(near);
+    const starts = here ? spawns.map(near) : spawns.slice().sort((a, b) => a.x - b.x).slice(0, CONFIG.teamSize).sort((a, b) => b.y - a.y).map(near);
     attackers.forEach((f, i) => {
         const lane = marker(`lane_${CONFIG.lanes[i]}`), [dx, dy] = CONFIG.goals[i], goal = near({ x: plant.x + dx, y: plant.y + dy, z: plant.z });
         f.stops = lane ? [starts[i], near({ ...lane, y: lane.y + (i % 2 ? 40 : -40) }), goal] : [starts[i], goal];
@@ -819,7 +856,7 @@ const cameraUp = () => {
         attempt("camera", () => {
             const custom = pawn.GetCustomCamera();
             custom.SetMode(CustomCameraMode.CONTROLLED);
-            custom.Teleport({ position: CONFIG.camera, angles: { pitch: CONFIG.pitch, yaw: 0, roll: 0 } });
+            custom.Teleport({ position: camera(), angles: { pitch: CONFIG.pitch, yaw: 0, roll: 0 } });
         });
     }
     holdBody(true);
@@ -828,7 +865,7 @@ const cameraUp = () => {
 const holdBody = (always) => {
     const pawn = viewers()[0]?.GetPlayerPawn();
     if (!cameraOn || !pawn?.IsAlive()) return;
-    const place = lift(CONFIG.camera, CONFIG.bodyLift);
+    const place = lift(camera(), CONFIG.bodyLift);
     if (!always && Math.abs(pawn.GetAbsOrigin().z - place.z) < 16) return;
     attempt("hold", () => {
         pawn.SetMoveType(CSMoveType.NONE);
@@ -890,7 +927,7 @@ const show = (to) => {
 /** HUD pixels from the middle of the screen, v grows downwards. @param {Vec} p */
 const mapToScreen = (p) => {
     const up = toForward({ pitch: CONFIG.pitch - 90, yaw: 0, roll: 0 }), ahead = toForward({ pitch: CONFIG.pitch, yaw: 0, roll: 0 });
-    const d = sub(p, CONFIG.camera), dot = (/** @type {Vec} */ a) => a.x * d.x + a.y * d.y + a.z * d.z;
+    const d = sub(p, camera()), dot = (/** @type {Vec} */ a) => a.x * d.x + a.y * d.y + a.z * d.z;
     const far = Math.max(1, dot(ahead)) * CONFIG.hud.tanHalfFov / (CONFIG.hud.height / 2);
     return { u: -d.y / far, v: -dot(up) / far };
 };
@@ -1257,6 +1294,7 @@ const command = (line) => {
     else if (name === "go") startFight();
     else if (name === "series") series(+arg);
     else if (name === "press" && arg) press(arg);
+    else if (name === "floor") attempt("floor", () => Instance.SetSaveData(JSON.stringify({ floor: open.map((c) => [c.ix, c.iy, Math.round(c.z)]) })));
     else if (name === "stop") { seriesLeft = 0; endFight(); show("off"); cameraDown(); log("stopped"); }
 };
 
@@ -1267,7 +1305,7 @@ const tick = () => {
     if (!site) {
         const pawn = viewers().map((c) => c.GetPlayerPawn()).find((p) => p?.IsAlive());
         if (!pawn) return;
-        const spawns = Entities.FindByClass("info_player_counterterrorist").map((e) => e.GetAbsOrigin());
+        const spawns = here?.starts ?? Entities.FindByClass("info_player_counterterrorist").map((e) => e.GetAbsOrigin());
         if (!build) {
             build = { next: 0, traces: 0, ticks: 0, ms: 0 };
             const size = CONFIG.cell;
