@@ -166,7 +166,7 @@ The same round on Valve's Dust 2, kept to the A site (`round.js`), real CS2, fiv
 
 - Valve has no 2v2 version of Dust 2. The script shuts the middle, the B half and the terrorists' spawn, so long and catwalk are
   the two ways in. The rest of the map is still there to see. The whole half fits one fixed camera, no zoom is needed.
-- The map has baked light, so no `mat_fullbright` is needed. 50-120 frames a second, about 0.3 ms a tick for the script.
+- The map has baked light, so no `mat_fullbright` is needed. About 40-80 frames a second by the overlay (tools mode, 1280x720 window), about 0.3 ms a tick for the script.
 - Doorways can lie between two lines of the 40-unit grid (long doors did), so the grid also tries a little to the side.
 - Along the site by the ramp runs a kerb that a trace climbs and a fighter does not: it is shut in the config. After that one
   fighter was held up for a second in six rounds, against nine times in the five rounds before.
