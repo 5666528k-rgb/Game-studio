@@ -861,7 +861,7 @@ function buildEdges() {
   EDGE = new Uint8Array(NX * NZ);
   for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
     const i = iz * NX + ix; if (!WALK[i] || bridgeCell[i]) continue; const h = NAV.h[i];
-    for (let dz = -2; dz <= 2 && !EDGE[i]; dz++) for (let dx = -2; dx <= 2; dx++) {
+    for (let dz = -3; dz <= 3 && !EDGE[i]; dz++) for (let dx = -3; dx <= 3; dx++) { // three cells: the kerb stands between
       const jx = ix + dx, jz = iz + dz; if (jx < 0 || jz < 0 || jx >= NX || jz >= NZ) continue;
       const j = jz * NX + jx; if (WALK[j] && !bridgeCell[j] && NAV.h[j] < h - 10) { EDGE[i] = 1; break; }
     }
@@ -872,31 +872,29 @@ function levelSee(a, b) {
   const la = levelOf(a.y), lb = levelOf(b.y); if (Math.abs(la - lb) < 2) return true;
   const hi = la > lb ? a : b, i = cellIdx(hi.x, hi.z); return i >= 0 && EDGE[i] === 1;
 }
-/** The person's rule: crates are 2/3 of a fighter tall (a standing head shows, a crouching fighter hides), and the
- *  ledges of the upper floor get rims 1/4 of a fighter tall. Both are low cover for the line of sight. */
+/** Call cb(cell index) for the nav cells under an upright shape, turned or not. */
+function underShape(o, cb) {
+  const r = o.rotation.y, b = new THREE.Box3(); o.rotation.y = 0; o.updateMatrixWorld(true); b.setFromObject(o); o.rotation.y = r; o.updateMatrixWorld(true);
+  const { x: ox, z: oz } = o.position, c = Math.cos(r), s = Math.sin(r), far = Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z), g = 0.12;
+  for (let z = oz - far; z <= oz + far; z += R) for (let x = ox - far; x <= ox + far; x += R) { const i = cellIdx(x, z); if (i < 0) continue; const dx = ((i % NX) + .5) * R - ox, dz = (Math.floor(i / NX) + .5) * R - oz, lx = ox + dx * c - dz * s, lz = oz + dx * s + dz * c;
+    if (lx > b.min.x - g && lx < b.max.x + g && lz > b.min.z - g && lz < b.max.z + g) cb(i); }
+  return b;
+}
+/** What the shapes on the map hide: every crate, barrel, car and low wall blocks the lines of sight below its top, as tall as it is.
+ *  (Until 2026-12-25 all crates were cut to 2/3 of a fighter; now they have the heights measured on Dust 2.) */
 function setCover(root) {
-  const crates = []; root.traverse(o => { if (o.isMesh && /^Crate/.test(o.name)) crates.push(o); });
-  const box = new THREE.Box3();
-  for (const o of crates) {
-    o.geometry.computeBoundingBox(); const gb = o.geometry.boundingBox, half = (gb.max.y - gb.min.y) / 2 * o.scale.y;
-    const floor = o.position.y - half, ground = groundY(o.position.x, o.position.z, floor);
-    if (floor > ground + 0.5) { o.visible = false; continue; } // a crate stacked on another: crates are one high now
-    o.scale.y *= tune.crate_h / (2 * half); o.position.y = floor + tune.crate_h / 2; o.updateMatrixWorld(true);
-    box.setFromObject(o);
-    for (let z = box.min.z; z <= box.max.z; z += R / 2) for (let x = box.min.x; x <= box.max.x; x += R / 2) { const i = cellIdx(x, z); if (i >= 0) COVER[i] = Math.max(COVER[i], floor + tune.crate_h); }
-  }
-  // the map's own low walls and sandbags are low cover too, as tall as they are
-  root.traverse(o => {
-    if (!o.isMesh || !/^(MidFence|PitParapet|SiteCurb|Sack)/.test(o.name)) return;
-    box.setFromObject(o);
-    for (let z = box.min.z; z <= box.max.z; z += R / 2) for (let x = box.min.x; x <= box.max.x; x += R / 2) { const i = cellIdx(x, z); if (i >= 0) COVER[i] = Math.max(COVER[i], box.max.y); }
-  });
+  const crate = new Set(), shapes = []; root.traverse(o => { if (/^(Crate|MidFence|PitParapet|SiteCurb|Sack|Container|Car|Barrel)/.test(o.name) && !shapes.includes(o.parent)) shapes.push(o); }); // a prop once, even when it is a group of meshes
+  for (const o of shapes) { const cells = [], top = underShape(o, i => cells.push(i)).max.y; for (const i of cells) { COVER[i] = Math.max(COVER[i], top); if (/^(Crate|Container)/.test(o.name)) crate.add(i); } }
+  // a crate taller than a man is a wall for the sight, unless somebody can stand near it on a higher floor and look over it
+  for (const i of crate) { if (COVER[i] - NAV.h[i] / 10 < tune.full_cover_h) continue; const x = i % NX, z = Math.floor(i / NX); let over = bridgeCell[i];
+    for (let dz = -8; dz <= 8 && !over; dz++) for (let dx = -8; dx <= 8; dx++) { const j = (z + dz) * NX + x + dx; if (WALK[j] && NAV.h[j] / 10 + 1.2 > COVER[i]) { over = 1; break; } }
+    if (!over) SIGHT[i] = 0; }
   // rims on every ledge of the upper floor (+1) over a lower floor
   const segs = [];
   for (let iz = 1; iz < NZ - 1; iz++) for (let ix = 1; ix < NX - 1; ix++) {
     const i = iz * NX + ix; if (!SIGHT[i] || bridgeCell[i] || NAV.h[i] < 12) continue;
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const j = (iz + dz) * NX + ix + dx; if (!SIGHT[j] || bridgeCell[j] || NAV.h[j] > NAV.h[i] - 10) continue;
+      const j = (iz + dz) * NX + ix + dx; if (!SIGHT[j] || bridgeCell[j] || NAV.h[j] > NAV.h[i] - 10 || Math.max(COVER[i], COVER[j]) > NAV.h[i] / 10 + tune.rim_h) continue; // a kerb stands here already
       segs.push({ x: (ix + .5 + dx * 0.42) * R, z: (iz + .5 + dz * 0.42) * R, y: NAV.h[i] / 10, along: dx ? 'z' : 'x' });
       COVER[i] = Math.max(COVER[i], NAV.h[i] / 10 + tune.rim_h);
     }
@@ -905,44 +903,18 @@ function setCover(root) {
   const im = new THREE.InstancedMesh(geo, mat, segs.length), m4 = new THREE.Matrix4(), sc = new THREE.Vector3(), q = new THREE.Quaternion(), ps = new THREE.Vector3();
   segs.forEach((g, k) => { sc.set(g.along === 'x' ? R + 0.02 : 0.16, tune.rim_h, g.along === 'z' ? R + 0.02 : 0.16); ps.set(g.x, g.y + tune.rim_h / 2, g.z); m4.compose(ps, q, sc); im.setMatrixAt(k, m4); });
   im.castShadow = im.receiveShadow = true; scene3.add(im);
-  // big props: taller than a standing fighter blocks sight outright (the blue container); lower ones are low cover (car, barrels)
-  root.traverse(o => {
-    const big = n => /^(Container|Car|Barrel)/.test(n || ''); if (!big(o.name) || big(o.parent && o.parent.name)) return; // a whole prop once, even when it is a group of meshes
-    box.setFromObject(o); const c = box.getCenter(new THREE.Vector3()), ground = groundY(c.x, c.z, box.min.y), tall = box.max.y - ground >= tune.full_cover_h;
-    for (let z = box.min.z; z <= box.max.z; z += R / 2) for (let x = box.min.x; x <= box.max.x; x += R / 2) { const i = cellIdx(x, z); if (i < 0) continue; if (tall) SIGHT[i] = 0; else COVER[i] = Math.max(COVER[i], box.max.y); }
-  });
-}
-/** Cover from MAPDATA.props: a crate like the map's own (setCover makes it low cover) or a stone block taller than a man. */
-function addProps(root) {
-  const find = re => { let m = null; root.traverse(o => { if (!m && o.isMesh && re.test(o.name)) m = o; }); return m; };
-  for (const p of MAPDATA.props) {
-    const [x0, z0, x1, z1] = p.area, w = x1 - x0, d = z1 - z0, tall = p.kind === 'wall';
-    for (const n of p.clear || []) { const o = root.getObjectByName(n); if (o) o.removeFromParent(); }
-    let m;
-    if (tall) {
-      const src = find(/^ShortWall/), g = new THREE.BoxGeometry(w, p.h, d), uv = g.attributes.uv, sizes = [[d, p.h], [d, p.h], [w, d], [w, d], [w, p.h], [w, p.h]];
-      for (let i = 0; i < uv.count; i++) { const [a, b] = sizes[i >> 2]; uv.setXY(i, uv.getX(i) * a / 3, uv.getY(i) * b / 3); }
-      m = new THREE.Mesh(g, src.material); m.name = 'PropWall'; m.position.set((x0 + x1) / 2, p.y + p.h / 2, (z0 + z1) / 2);
-    } else {
-      const src = find(/^Crate015/) || find(/^Crate/); m = src.clone(); m.name = 'CrateProp'; src.geometry.computeBoundingBox();
-      const s = src.geometry.boundingBox.getSize(new THREE.Vector3()), k = w / s.x; m.rotation.set(0, 0, 0); m.scale.set(k, k, d / s.z); m.position.set((x0 + x1) / 2, p.y + s.y * k / 2, (z0 + z1) / 2);
-    }
-    m.castShadow = m.receiveShadow = true; root.add(m); m.updateMatrixWorld(true);
-    for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R;
-      if (x > x0 - 0.3 && x < x1 + 0.3 && z > z0 - 0.3 && z < z1 + 0.3) WALK[i] = 0;
-      if (tall && x > x0 && x < x1 && z > z0 && z < z1) SIGHT[i] = 0; }
-  }
 }
 /** Doors at the end of mid and in the long passage: seen from the attack's side the left leaf is open inward
- *  (away from the attack) by door_left_deg, the right one outward by door_right_deg; the spot behind it becomes a hide. They block sight and movement. */
+ *  (away from the attack) by door_left_deg, the right one outward by door_right_deg (the other way round for the pairs in MAPDATA.doors_swapped); the spot behind it becomes a hide. They block sight and movement. */
 function setDoors(root) {
   const leaves = []; root.traverse(o => { if (/^MidDoor(?!Lintel)/.test(o.name) && o.isMesh) leaves.push(o); });
   const pairs = {}; for (const o of leaves) (pairs[Math.round(o.position.z)] = pairs[Math.round(o.position.z)] || []).push(o);
   for (const pr of Object.values(pairs)) {
     if (pr.length !== 2) continue; pr.sort((a, b) => a.position.x - b.position.x);
+    const back = MAPDATA.doors_swapped.some(n => pr[0].name.includes('_' + n + '_')) ? -1 : 1;
     pr.forEach((o, k) => {
       // the attack comes from +z; a leaf's local +x (left) or -x (right) runs from its hinge
-      o.rotation.y = (k ? tune.door_right_deg : tune.door_left_deg) * Math.PI / 180; o.updateMatrixWorld(true);
+      o.rotation.y = back * (k === (back > 0 ? 1 : 0) ? tune.door_right_deg : tune.door_left_deg) * Math.PI / 180; o.updateMatrixWorld(true);
       o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, fx = Math.abs(b.max.x) > Math.abs(b.min.x) ? b.max.x : b.min.x;
       const a = new THREE.Vector3(0, 0, 0).applyMatrix4(o.matrixWorld), e = new THREE.Vector3(fx, 0, 0).applyMatrix4(o.matrixWorld);
       const x0 = Math.min(a.x, e.x) - 1, x1 = Math.max(a.x, e.x) + 1, z0 = Math.min(a.z, e.z) - 1, z1 = Math.max(a.z, e.z) + 1;
@@ -1111,11 +1083,11 @@ controls.screenSpacePanning = false; controls.zoomToCursor = true;
 scene3.add(new THREE.HemisphereLight(0xd6e2fb, 0xb09a80, 1.6)); // blue sky in the shade, warm light back off the ground
 const sun = new THREE.DirectionalLight(0xffeccf, 4.4);
 sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; // no stripes on walls the sun only grazes
+Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, far: 160 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2; // no stripes on walls the sun only grazes
 scene3.add(sun, sun.target);
 function resize() { layoutMode(); const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); if (heldRect) holdView(); applyView(); }
 addEventListener('resize', resize);
-const MAPC = new THREE.Vector3(27, 0, 51);
+const MAPC = new THREE.Vector3(NX * R / 2, 0, NZ * R / 2 + 2);
 /** Colours of the map's rims and of the far land, and the textures of assets/skin.js once they are in. */
 const LOOK = { cap: 0xd9cbb4, sky: 0x77695a, tex: {} };
 /** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
@@ -1137,8 +1109,8 @@ function applyView() {
 function frameMap() {
   const m = document.body.classList.contains('m'); if (scene === 'plan') { holdView(); applyView(); }
   if (state && state.phase === 'plan' && bomb && (state.side === 'def' || !m)) { // planning: every hiding place in the open part of the screen
-    const H = fitDist(58, 72), z = 36; controls.target.set(27, 0, z); cam.position.set(27, H, z + H * 0.1); return; }
-  const H = m ? fitDist(46, 80) : 132;
+    const [x, z, w, d] = MAPDATA.plan_view, H = fitDist(w, d); controls.target.set(x, 0, z); cam.position.set(x, H, z + H * 0.1); return; }
+  const H = m ? fitDist(56, 92) : 132;
   controls.target.copy(MAPC); cam.position.set(MAPC.x, H, MAPC.z + H * 0.16); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 34, 52, MAPC.z + 20); }
 
 const loader = new THREE.GLTFLoader();
@@ -1345,6 +1317,7 @@ function buildSand() {
         const j = nz * NX + nx; if (!Number.isNaN(lvl[j])) continue; const v = seen.get(j); if (v === undefined) { seen.set(j, lvl[i]); next.push(j); } else seen.set(j, Math.max(v, lvl[i])); } }
     for (const j of next) lvl[j] = seen.get(j); q.length = 0; q.push(...next);
   }
+  for (let i = 0; i < N; i++) { const x = i % NX, z = (i - x) / NX; if (NAV.sight[i] !== '1' && (x === 0 || z === 0 || x === NX - 1 || z === NZ - 1)) lvl[i] = maxLvl; } // the rim meets the land around
   const pos = [], uv = [], idx = [];
   const quad = (x0, z0, x1, z1, y) => { const k = pos.length / 3; pos.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1); uv.push(x0 / 8, z0 / 8, x1 / 8, z0 / 8, x1 / 8, z1 / 8, x0 / 8, z1 / 8); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); };
   const solid = i => NAV.sight[i] !== '1'; // smooth the heights over the voids, then share the corners: slopes, no steps
@@ -1799,7 +1772,7 @@ function los(a, b) {
   const split = (a.y < 0) !== (b.y < 0); // one below the catwalk deck, one above it
   for (let k = 1; k < n; k++) {
     const i = cellIdx(a.x + dx * k / n, a.z + dz * k / n); if (i < 0 || !seeThrough(i) || (split && bridgeCell[i])) return false;
-    if (COVER[i] && a.y + (b.y - a.y) * k / n < COVER[i]) return false; // low cover: crates, rims
+    if (COVER[i]) { const y = a.y + (b.y - a.y) * k / n; if (y < COVER[i] && !(bridgeCell[i] && y < 0)) return false; } // low cover: crates, rims; the kerb of the catwalk hides nothing under it
   }
   const ua = underBridge(a), ub = underBridge(b);
   if (ua !== ub && (ua ? b : a).y > -0.5) return false;
@@ -2777,8 +2750,7 @@ function worldSkin(root) {
 /** Pale crate texture times one of these; named by what the cover should read as from above. */
 const PAINTS = { green: 0x4f9a52, red: 0xb84a36, wood: 0xb98a52 };
 /** Which cover wears which paint while the Meshy models are missing. */
-const COVER_PAINT = { Crate005: 'green', Crate006: 'green', Crate007: 'green', Crate008: 'green', Crate009: 'red', Crate020: 'red', Crate002: 'red',
-  Crate010: 'green', Crate011: 'red', Crate012: 'wood', Crate013: 'green', Crate014: 'red', Crate015: 'wood', CrateProp: 'green', PropWall: 'red' };
+const COVER_PAINT = [[/^CratePainted/, 'green'], [/^CrateWood/, 'wood'], [/^CrateFruit/, 'red']];
 /** A box's texture laid from its own shape: one whole picture on a side, or cut into squares about `cell` metres wide. */
 function boxUV(m, cell) {
   const g = m.geometry = m.geometry.clone(); g.computeBoundingBox(); const b = g.boundingBox, s = b.getSize(new THREE.Vector3()), P = g.attributes.position, Q = g.attributes.normal, uv = new Float32Array(P.count * 2);
@@ -2817,7 +2789,7 @@ async function mapLook(root) {
     vec3 un = normalize(vUp); un *= dot(un, cameraPosition - vFogW) < 0.0 ? -1.0 : 1.0; bool flat_ = abs(un.y) > 0.7;
     vec2 dir = flat_ ? vec2(1.0, 0.0) : normalize(vec2(-un.z, un.x)); float along = dot(vFogW.xz, dir), y = vFogW.y;
     float id = floor(dot(vFogW.xz, un.xz) * 1.25 + 0.5) + 37.0 * floor(atan(un.z, un.x) * 2.0 + 0.5) + 11.0 * floor(along / 19.0), r1 = h1(id), r2 = h1(id + 7.3), r3 = h1(id + 19.1);
-    vec4 gd = texture2D(groundTex, (vFogW.xz + un.xz * 0.6) / fogSize); float up = max(0.0, y - (gd.r * 255.0 / 20.0 - 4.0)); // height over the floor in front of the wall
+    vec4 gd = texture2D(groundTex, (vFogW.xz + un.xz * 0.6) / fogSize); float up = max(0.0, y - (gd.r * 255.0 / 20.0 - 5.0)); // height over the floor in front of the wall
     vec2 wu = vec2(along * (r3 > 0.5 ? 1.0 : -1.0) + r2 * 40.0, -y + r1 * 6.0) / 6.0;
     vec3 n1 = texture2D(noiseTex, vec2(along, y * 1.6) / 11.0 + r1).rgb, n2 = texture2D(noiseTex, vec2(along, y) / 3.1 + r2).rgb;
     vec3 ston = texture2D(stoneTex, wu).rgb, bri = texture2D(brickTex, wu * 1.1).rgb, mas = r2 > 0.62 ? bri * 0.82 : ston * 0.8;
@@ -2837,10 +2809,10 @@ async function mapLook(root) {
   const cap = std('cap', { color: LOOK.cap }, sh => put(sh, {}, '', '#include <map_fragment>', 'if (vFogW.y < 4.4) diffuseColor.rgb = vec3(0.40, 0.31, 0.215) * (0.8 + 0.4 * texture2D(noiseTex, vFogW.xz / 1.3).b);')), /* pale only as the rim on top; the walls' footings are sand */ box = {}, steel = std('', { map: ribs(), color: 0x2467c4, roughness: 0.6 });
   for (const [k, c] of Object.entries(PAINTS)) box[k] = std('', { map: T.crate, color: c, roughness: 0.8 });
   const barrel = std('', { color: 0xc4452f, roughness: 0.55 }), sack = std('', { color: 0x7c8a58 });
-  root.traverse(m => { if (!m.isMesh) return; const old = m.material.name, name = m.name, own = COVER_PAINT[name], up = m.parent && m.parent.name || '';
-    if (own) { boxUV(m, name === 'PropWall' ? 1.15 : 0); m.material = box[own]; }
+  root.traverse(m => { if (!m.isMesh) return; const old = m.material.name, name = m.name, own = (COVER_PAINT.find(q => q[0].test(name)) || [])[1], up = m.parent && m.parent.name || '';
+    if (own) { boxUV(m, 0); m.material = box[own]; }
     else if (old === 'container_blue') { boxUV(m); m.material = steel; }
-    else if (/^Barrel00[2-6]/.test(name)) m.material = barrel;
+    else if (/^Barrel/.test(name)) m.material = barrel;
     else if (old === 'sack_burlap') m.material = sack;
     else if (old === 'car_paint_faded') { m.material = m.material.clone(); m.material.userData = {}; m.material.color.set(0x17a3a0); }
     else if (old === 'map_paint') m.material = /^Walls/.test(name) || /^Walls/.test(up) ? cap : floor;
@@ -2855,25 +2827,23 @@ async function mapLook(root) {
 function groundMap() {
   const N = NX * NZ, d = new Uint8Array(N * 4), h = Float32Array.from({ length: N }, (_, i) => NAV.sight[i] === '1' ? NAV.h[i] / 10 : NaN);
   for (let k = 0; k < 3; k++) { const o = h.slice(); for (let i = 0; i < N; i++) if (Number.isNaN(o[i])) for (const j of [i - 1, i + 1, i - NX, i + NX]) if (j >= 0 && j < N && !Number.isNaN(o[j])) { h[i] = o[j]; break; } }
-  for (let i = 0; i < N; i++) { d[i * 4] = Number.isNaN(h[i]) ? 0 : Math.round((h[i] + 4) * 20); d[i * 4 + 3] = 255; }
+  for (let i = 0; i < N; i++) { d[i * 4] = Number.isNaN(h[i]) ? 0 : Math.round((h[i] + 5) * 20); d[i * 4 + 3] = 255; }
   const t = new THREE.DataTexture(d, NX, NZ, THREE.RGBAFormat); t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 }
-/** Which Meshy model stands in for which shape on the map: model, shapes, colour over its own paint, all shapes as one. The old shape stays for size and cover, only unseen. */
-const PROP_FOR = [['crate', ['Crate002', 'Crate005', 'Crate007', 'Crate008', 'Crate010', 'Crate013', 'Crate017', 'CrateProp']], ['pallet', ['Crate009', 'Crate020']], ['stack', ['PropWall']],
-  ['barrel', ['Barrel002', 'Barrel003', 'Barrel004', 'Barrel005', 'Barrel006']], ['bags', ['Sack', 'Sack001', 'Sack002'], 0, true],
-  ['wcrate', ['Crate', 'Crate003', 'Crate004', 'Crate012', 'Crate015', 'Crate016', 'Crate018', 'Crate019', 'Crate021']], ['wcrate', ['Crate011', 'Crate014'], 0xb8573f],
-  ['pickup', ['Car_Long']], ['sedan', ['Car_OutsideLong']], ['container', ['Container_Blue']], ['door', ['MidDoor', 'MidDoor001', 'MidDoor002', 'MidDoor003']]];
+/** Which Meshy model stands in for which shape on the map: model, shapes, colour over its own paint. The old shape stays for size and cover, only unseen. */
+const PROP_FOR = [['crate', /^CratePainted/], ['wcrate', /^CrateWood/], ['pallet', /^CrateFruit/], ['barrel', /^Barrel/], ['pickup', /^Car_Long$/], ['sedan', /^Car_OutsideLong$/], ['container', /^Container_Blue$/], ['door', /^MidDoor_/]];
 /** Meshy's paints come out very bright; these calm them down to the map. */
 const PROP_TONE = { crate: 0xe0dcc8, stack: 0xe6bfa4, barrel: 0xe6bfa8, bags: 0xe0d8c4, pallet: 0xe8e0d0, wcrate: 0xc9a27c, window: 0xe2d6c4, awning: 0xf0d8c0, container: 0xb8d4f4 };
 /** What hangs on the walls above the men's heads: model, a point in front of the wall, the way to the wall, middle height, model height. The wall itself is found with a ray. */
-const WALL_PROPS = [['window', 28, 13, 0, -1, 5.7, 1.9], ['awning', 29.6, 48, 0, -1, 3.3, 1.7], ['window', 25.6, 48, 0, -1, 3.1, 1.9], ['ac', 33.4, 48, 0, -1, 3.7, 0.9], ['window', 36.6, 48, 0, -1, 3.1, 1.9],
-  ['window', 11.4, 39, 0, -1, 3.2, 1.9], ['lamp', 15.4, 39, 0, -1, 3.2, 1.0], ['awning', 13.2, 65, 0, -1, 3.3, 1.7], ['window', 17.6, 65, 0, -1, 3.1, 1.9], ['ac', 15.6, 65, 0, -1, 3.8, 0.9],
-  ['window', 7.2, 86, 0, -1, 3.1, 1.9], ['window', 11.8, 86, 0, -1, 3.1, 1.9], ['lamp', 9.5, 86, 0, -1, 3.3, 1.0], ['window', 4, 14, 0, -1, 2.2, 1.9], ['window', 52, 25, 0, -1, 3.1, 1.9], ['lamp', 52, 54, 0, -1, 3.2, 1.0],
-  ['window', 45, 14, 1, 0, 3.2, 1.9], ['ac', 45, 17, 1, 0, 3.8, 0.9], ['window', 45, 37, 1, 0, 3.1, 1.9], ['lamp', 45, 41, 1, 0, 3.2, 1.0], ['window', 45, 45.4, 1, 0, 3.1, 1.9], ['awning', 43, 32, -1, 0, 3.4, 1.6], ['window', 43, 37, -1, 0, 3.1, 1.9], ['ac', 43, 40, -1, 0, 3.7, 0.9],
-  ['window', 4, 31.5, 1, 0, 1.6, 1.9], ['lamp', 4, 33.6, 1, 0, 0.6, 1.0], ['ac', 9, 50, 1, 0, 3.6, 0.9], ['window', 9, 54, 1, 0, 3.1, 1.9], ['window', 18, 73.6, -1, 0, 3.1, 1.9], ['awning', 18, 78, -1, 0, 3.4, 1.6], ['window', 27, 73, 1, 0, 3.1, 1.9], ['ac', 27, 76, 1, 0, 3.7, 0.9], ['lamp', 27, 79, 1, 0, 3.2, 1.0],
-  ['window', 37, 60, -1, 0, 3.1, 1.9], ['lamp', 27, 62, -1, 0, 3.4, 1.0]];
+const WALL_PROPS = [['window', 28.5, 11, 0, -1, 5.6, 1.9], ['ac', 37.6, 11, 0, -1, 6.1, 0.9], ['window', 40.2, 11, 0, -1, 5.6, 1.9], ['lamp', 50, 3.4, 0, -1, 6.2, 1.0],
+  ['window', 31, 51, 0, -1, 3.1, 1.9], ['awning', 44.2, 51, 0, -1, 3.3, 1.7], ['ac', 41, 51, 0, -1, 3.7, 0.9], ['window', 15, 42, 0, -1, 3.1, 1.9], ['lamp', 20.6, 42, 0, -1, 3.2, 1.0],
+  ['awning', 17.6, 69.5, 0, -1, 3.3, 1.7], ['window', 22.4, 69.5, 0, -1, 3.1, 1.9], ['ac', 26, 69.5, 0, -1, 3.8, 0.9], ['window', 12.4, 93.4, 0, -1, 3.1, 1.9], ['window', 4.4, 14.6, 0, -1, 1.3, 1.9], ['lamp', 11, 23.4, 0, -1, 0.2, 1.0],
+  ['window', 55, 12, 1, 0, 4.4, 1.9], ['ac', 55, 16.5, 1, 0, 4.6, 0.9], ['window', 55, 39.4, 1, 0, 3.1, 1.9], ['lamp', 55, 45.6, 1, 0, 3.2, 1.0], ['window', 55, 49.6, 1, 0, 3.1, 1.9],
+  ['awning', 49.4, 33, -1, 0, 3.4, 1.6], ['window', 49.4, 38, -1, 0, 3.1, 1.9], ['ac', 49.4, 43, -1, 0, 3.7, 0.9], ['window', 42, 67.6, -1, 0, 3.1, 1.9], ['lamp', 42, 63, -1, 0, 3.4, 1.0],
+  ['window', 7.6, 50, 1, 0, 1.4, 1.9], ['lamp', 7.6, 44, 1, 0, 0.6, 1.0], ['window', 12, 53, 1, 0, 3.1, 1.9], ['ac', 12, 58.6, 1, 0, 3.6, 0.9], ['lamp', 24.6, 31, -1, 0, 5.8, 1.0],
+  ['window', 5, 69, -1, 0, 3.1, 1.9], ['awning', 5, 75, -1, 0, 3.4, 1.6], ['window', 5, 88.6, -1, 0, 3.1, 1.9], ['window', 33.6, 75, 1, 0, 3.1, 1.9], ['ac', 33.6, 78.4, 1, 0, 3.7, 0.9], ['lamp', 33.6, 86.4, 1, 0, 3.2, 1.0]];
 /** Houses of the town behind the outer walls: x, z, turn, height. Never on the inner blocks: they would hide the round. They throw no shadow, or Long would lie in the dark. */
-const TOWN = [[3.6, 5.6, 0, 9.5], [12.6, 9.6, 0.05, 8.6], [27.9, 4.6, 0, 10.5], [36, -3.4, 0, 9], [46.5, -4, -0.1, 10], [57.5, 19, -1.57, 9], [55.5, 34, -1.5, 9.6], [57, 45, -1.6, 8.6], [59, 60, -1.57, 9.4]];
+const TOWN = [[4, 5.6, 0, 9.5], [15.5, 7.4, 0.05, 8.6], [31, 1.4, 0, 10.5], [48, -4.4, 0, 9], [63, 11, -1.57, 10], [68.6, 28, -1.5, 9], [68, 41, -1.57, 9.6], [68.4, 66, -1.6, 8.6], [61, 84, 3.0, 9.4], [45, 85, 3.14, 8.6], [-4, 47, 1.57, 9]];
 /** One Meshy paint for the map: calmer colour, sand lying on what faces up, grime in patches. */
 function propMat(mt, tone, id) {
   mt.color.set(tone || PROP_TONE[id] || 0xffffff); mt.side = THREE.FrontSide; mt.metalness = 0.1; mt.metalnessMap = null; mt.roughness = 0.9; mt.userData.look = 'prop';
@@ -2891,10 +2861,10 @@ async function putProps(root) {
   for (const id of Object.keys(G)) { try { const o = (await loadModel(G[id], 512, 256)).scene; addLight(o, 0.25); o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); kit[id] = { o, b, s: b.getSize(new THREE.Vector3()), c: b.getCenter(new THREE.Vector3()), mats: {} }; } catch (e) { console.warn('prop', id, e); } }
   const copy = (id, tone) => { const k = kit[id], m = k.o.clone(); m.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; const key = (tone || 0) + o.material.name; if (!k.mats[key]) propMat(k.mats[key] = o.material.clone(), tone, id); o.material = k.mats[key]; }); useLight(m, LOD_FAR.prop); return m; };
   const walls = []; root.traverse(m => { if (m.isMesh && m.material.userData && m.material.userData.look === 'wall') walls.push(m); });
-  for (const [id, names, tone, one] of PROP_FOR) {
+  for (const [id, names, tone] of PROP_FOR) {
     if (!kit[id]) continue; const { b: sb, s: ss, c: sc } = kit[id];
-    const old = names.map(k => root.getObjectByName(k)).filter(o => o && o.visible), boxes = one ? [old.reduce((b, o) => b.expandByObject(o), new THREE.Box3())] : old.map(o => { const r = o.rotation.y; o.rotation.y = 0; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); b.at = o.position; o.rotation.y = r; o.updateMatrixWorld(true); b.turn = r; return b; });
-    boxes.forEach(b => { if (b.isEmpty()) return; if (/^(pickup|sedan)$/.test(id)) { b.min.y = 0; b.max.y = 1.5; } // the old cars stood sunk to their sills
+    const old = []; root.traverse(o => { if (o.visible && names.test(o.name)) old.push(o); }); const boxes = old.map(o => { const r = o.rotation.y; o.rotation.y = 0; o.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(o); b.at = o.position; o.rotation.y = r; o.updateMatrixWorld(true); b.turn = r; return b; });
+    boxes.forEach(b => { if (b.isEmpty()) return;
       const s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()), g = new THREE.Group(), m = copy(id, tone), side = Math.abs(Math.log(ss.x / ss.z)) > 0.25 && (ss.x > ss.z) !== (s.x > s.z), q = side ? 1 : id === 'barrel' || id === 'crate' || id === 'wcrate' ? 2 * (n++ % 2) : 0;
       m.position.set(-sc.x, -sb.min.y, -sc.z); const k = new THREE.Group(); k.add(m); k.rotation.y = q * Math.PI / 2; const f = new THREE.Group(); f.add(k); f.scale.set(s.x / (side ? ss.z : ss.x), s.y / ss.y, s.z / (side ? ss.x : ss.z));
       const at = b.at || c; f.position.set(c.x - at.x, 0, c.z - at.z); // a door leaf turns on its hinge, not on its middle
@@ -2922,8 +2892,8 @@ function meshOf(P, C, S, mat) { const g = new THREE.BufferGeometry(); g.setAttri
 function buildLife(root) {
   if (CHEAP) return; LIFE.on = true; const add = o => { scene3.add(o); return o; }, tri = (P, C, S, pts, col, sw) => pts.forEach((p, i) => { P.push(...p); C.push(...col); S.push(sw[i]); });
   { const P = [], C = [], S = [], mat = swayMat({}, 'float w0 = skyT * 1.3 + position.x * 0.4; transformed.xz += sway * sway * vec2(0.05 * sin(w0) + 0.03 * sin(w0 * 2.3), 0.04 * cos(w0 * 0.8)); transformed.y += sway * 0.05 * sin(w0 * 1.9 + position.z);');
-    for (const [x, z, h, lean] of [[19.6, 5.6, 7.2, .5], [24.2, 4.2, 8.4, -.6], [32, 5.8, 6.6, .3], [52.6, 7.5, 7.8, .5], [54.2, 13.8, 6.4, -.4], [9.4, 11.8, 6.8, .4], [16.2, 12.6, 7.6, -.4], [51.6, 38, 7.4, .4], [52.8, 28.5, 6.6, -.3], [56, 53, 8, .4]]) {
-      const y0 = z < 11 || x > 54 && z < 20 ? 2.4 : 0.6, at = t => [x + lean * t * t * 1.6, y0 + h * t, z + lean * t * 0.5], ring = (t, a) => { const c = at(t), r = 0.2 - 0.08 * t + (Math.round(t * 12) % 2) * 0.025; return [c[0] + r * Math.cos(a), c[1], c[2] + r * Math.sin(a)]; };
+    for (const [x, z, h, lean] of [[22, 5.4, 7.2, .5], [38, 3.2, 8.4, -.6], [26.4, 3.6, 6.6, .3], [61.4, 5, 7.8, .5], [62, 17.6, 6.4, -.4], [11.4, 14.6, 6.8, .4], [9.4, 9.6, 7.6, -.4], [60.6, 47.4, 7.4, .4], [53, 80, 8, .4], [40.4, 79.6, 7, -.4]]) {
+      const y0 = z < 11 || x > 54 && z < 20 ? 2.4 : x > 50 ? 1.5 : 0.6, at = t => [x + lean * t * t * 1.6, y0 + h * t, z + lean * t * 0.5], ring = (t, a) => { const c = at(t), r = 0.2 - 0.08 * t + (Math.round(t * 12) % 2) * 0.025; return [c[0] + r * Math.cos(a), c[1], c[2] + r * Math.sin(a)]; };
       for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) { const t0 = i / 12, t1 = (i + 1) / 12, a0 = j / 7 * 6.283, a1 = (j + 1) / 7 * 6.283, b = i % 2 ? 0.8 : 1; tri(P, C, S, [ring(t0, a0), ring(t1, a0), ring(t1, a1), ring(t0, a0), ring(t1, a1), ring(t0, a1)], [0.27 * b, 0.19 * b, 0.12 * b], [t0, t1, t1, t0, t1, t0]); }
       const top = at(1); for (let k = 0; k < 13; k++) { const a = k * 2.4 + x, len = 2.5 + lifeDice() * 0.8, rise = k < 5 ? 0.9 : 0.25, dx = Math.cos(a), dz = Math.sin(a), p = t => [top[0] + dx * len * t, top[1] + rise * Math.sin(t * 2.2) - t * t * (k < 5 ? 1.3 : 2), top[2] + dz * len * t];
         for (let i = 0; i < 6; i++) { const a0 = p(i / 6), a1 = p((i + 1) / 6), o = 0.028, up = z => [z[0] - dz * o, z[1] + 0.02, z[2] + dx * o], dn = z => [z[0] + dz * o, z[1] + 0.02, z[2] - dx * o]; tri(P, C, S, [dn(a0), up(a0), up(a1), dn(a0), up(a1), dn(a1)], [0.2, 0.25, 0.09], [1 + i / 6, 1 + i / 6, 1 + (i + 1) / 6, 1 + i / 6, 1 + (i + 1) / 6, 1 + (i + 1) / 6]); }
@@ -2932,7 +2902,7 @@ function buildLife(root) {
   { // washing and old rugs on lines along walls that face the camera, flat to them and above a man's head
     const P = [], C = [], S = [], mat = swayMat({}, 'transformed.z += sway * (0.10 + 0.09 * sin(skyT * 1.7 + position.x * 2.1) + 0.04 * sin(skyT * 3.9 + position.x * 5.0 + position.y * 3.0));');
     const walls = []; root.traverse(m => { if (m.isMesh && m.material.userData.look === 'wall') walls.push(m); }); const cols = [[.50, .10, .07], [.09, .24, .36], [.62, .55, .43], [.58, .30, .06], [.10, .30, .24], [.40, .12, .16]];
-    for (const [x0, x1, y, z] of [[19.2, 25.6, 6.55, 13], [30.6, 34.2, 6.4, 13], [7.4, 10.2, 4.3, 39], [12.2, 14.6, 4.35, 39], [18.9, 20.6, 4.3, 65]]) { const d = wallAt(walls, (x0 + x1) / 2, y - 0.4, z, 0, -1); if (d == null) continue; const wz = z - d + 0.06, sag = x => y - 0.28 * Math.sin((x - x0) / (x1 - x0) * Math.PI); let x = x0 + 0.35, k = Math.round(x0);
+    for (const [x0, x1, y, z] of [[29.6, 36.6, 6.5, 11], [33.4, 39.6, 4.4, 51], [16.4, 19.6, 4.3, 42], [19, 21.4, 4.3, 69.5]]) { const d = wallAt(walls, (x0 + x1) / 2, y - 0.4, z, 0, -1); if (d == null) continue; const wz = z - d + 0.06, sag = x => y - 0.28 * Math.sin((x - x0) / (x1 - x0) * Math.PI); let x = x0 + 0.35, k = Math.round(x0);
       for (let i = 0; i < 16; i++) { const a = x0 + (x1 - x0) * i / 16, b = x0 + (x1 - x0) * (i + 1) / 16; tri(P, C, S, [[a, sag(a), wz], [b, sag(b), wz], [b, sag(b) + 0.03, wz], [a, sag(a), wz], [b, sag(b) + 0.03, wz], [a, sag(a) + 0.03, wz]], [.12, .1, .08], [0, 0, 0, 0, 0, 0]); }
       while (x < x1 - 0.9) { const w = 0.55 + lifeDice() * 0.6, h = 0.8 + lifeDice() * 0.55, c = cols[k++ % cols.length], band = k % 2; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { const u = [x + w * i / 5, x + w * (i + 1) / 5], v = [j / 6, (j + 1) / 6], q = (a, b) => [u[a], sag(u[a]) - h * v[b], wz + 0.02], m = band && (j === 1 || j === 4) ? 1.7 : 1, cc = c.map(z => Math.min(0.75, z * m + (m > 1 ? 0.12 : 0))); tri(P, C, S, [q(0, 0), q(0, 1), q(1, 1), q(0, 0), q(1, 1), q(1, 0)], cc, [v[0], v[1], v[1], v[0], v[1], v[0]]); } x += w + 0.14 + lifeDice() * 0.4; } }
     add(meshOf(P, C, S, mat)); }
@@ -2952,7 +2922,7 @@ function buildLife(root) {
 function drawLife() {
   const t = clock.now(), dt = Math.min(0.1, Math.max(0, t - LIFE.last)); LIFE.last = t; FOG.u.skyT.value = t % 3600; if (!LIFE.on) return;
   LIFE.moteU.mid.value.copy(controls.target); LIFE.moteU.px.value = renderer.domElement.height / (2 * Math.tan(cam.fov * Math.PI / 360));
-  for (const b of LIFE.birds) { const a = b.a + t * 0.42, y = b.h + Math.sin(t * 0.7 + b.r) * 0.5, P = b.m.geometry.attributes.position, up = Math.sin(t * b.f) * (Math.sin(t * 0.5 + b.r) > -0.3 ? 0.26 : 0.05) + 0.06; b.m.position.set(31 + Math.cos(a) * b.r * 1.5, y, 16 + Math.sin(a) * b.r); b.m.rotation.set(0, -a, -0.25); P.setY(7, up); P.setY(11, up); P.needsUpdate = true; }
+  for (const b of LIFE.birds) { const a = b.a + t * 0.42, y = b.h + Math.sin(t * 0.7 + b.r) * 0.5, P = b.m.geometry.attributes.position, up = Math.sin(t * b.f) * (Math.sin(t * 0.5 + b.r) > -0.3 ? 0.26 : 0.05) + 0.06; b.m.position.set(bomb.x + Math.cos(a) * b.r * 1.5, y, bomb.z + Math.sin(a) * b.r); b.m.rotation.set(0, -a, -0.25); P.setY(7, up); P.setY(11, up); P.needsUpdate = true; }
   if (scene === 'play' && t - LIFE.k > 0.07) { LIFE.k = t; for (const u of units) { const w = u.view && u.view.wrap; if (!u.alive || !w || !w.visible) continue; const o = u.dustAt || (u.dustAt = w.position.clone()), d = o.distanceTo(w.position); if (d < 0.7) continue; o.copy(w.position); if (d > 3) continue; // only a fighter the player can see kicks up dust
       const p = LIFE.puffs.reduce((b, q) => q.t > b.t ? q : b); p.t = 0; p.m.visible = true; p.m.position.set(w.position.x + (lifeDice() - .5) * 0.3, w.position.y + 0.12, w.position.z + (lifeDice() - .5) * 0.3); } }
   for (const p of LIFE.puffs) { if (!p.m.visible) continue; p.t += dt; const k = p.t / 1.1; if (k >= 1) { p.m.visible = false; p.t = 9; continue; } p.m.scale.setScalar(0.35 + k * 1.1); p.m.position.y += dt * 0.25; p.m.position.x += dt * 0.3; p.m.material.opacity = 0.34 * (1 - k) * Math.min(1, k * 6); }
@@ -3227,7 +3197,7 @@ function callsHTML() {
 }
 /** Fill in what the player left open before the start: a zone or a spot for each fighter. */
 function fillMissing() {
-  const zs = ['long', 'short', 'mid'], spots = ['N4', 'N2', 'N3', 'N12', 'N9', 'N5', 'N1'];
+  const zs = ['long', 'short', 'mid'], spots = MAPDATA.spots_first;
   state.fighters.forEach((f, i) => { if (placed(f)) return;
     if (f.side === 'atk') f.zone = zs[i % 3]; else f.slot = spots.find(s => !state.fighters.some(g => g.slot === s)); });
 }
@@ -3239,7 +3209,7 @@ function frameSquad() {
   const W = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) + 5, D = Math.max(...pts.map(p => p.z)) - Math.min(...pts.map(p => p.z)) + 3;
   const r = openRect(), tw = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * r.width / innerWidth, th = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * r.height / innerHeight;
   const d = Math.min(45, Math.max(7, W / 2 / tw, (D + 2) / 2 / th)); // close enough that the five fill the open part of the screen
-  const atk = state.side === 'atk', up = atk ? 0.86 : 0.5, back = atk ? 0.52 : 0.86; // the attack's start is a walled lane: look down into it steeply
+  const atk = state.side === 'atk', up = atk ? 0.96 : 0.5, back = atk ? 0.27 : 0.86; // the attack starts right behind a 4.8 m wall: look down over it steeply
   controls.target.set(c.x, c.y + 0.9, c.z); cam.position.set(c.x + d * 0.08, c.y + 0.9 + d * up, c.z + d * back);
   for (const u of units) u.view.wrap.rotation.y = 1.25; // face the camera
   applyView();
@@ -4020,7 +3990,7 @@ async function boot() {
   mapRoot = g.map.scene; scene3.add(mapRoot);
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
-  setDoors(mapRoot); addProps(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
+  setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
   worldSkin(mapRoot); await mapLook(mapRoot);
   slots = MAPDATA.spots.map(({ id, label, x, y, z }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   buildSpotFigure();

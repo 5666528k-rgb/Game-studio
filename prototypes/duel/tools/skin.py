@@ -1,11 +1,11 @@
 # PROTOTYPE - NOT FOR PRODUCTION
 # Paints the map's look, all in code: walls, crate, and the soft shade round walls and objects.
-# Usage: python3 tools/skin.py   (writes assets/skin.js; needs numpy and opencv)
-import base64, json, math, os, re, struct
+# Usage: python3 tools/skin.py [shade]   (writes assets/skin.js; needs numpy, opencv and shapely). With 'shade' only the shade is redrawn, after a change of the map's plan;
+# the painted textures in skin.js stay as they are, already packed by ktx.mjs.
+import base64, json, math, os, re, sys
 import cv2, numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); GAME = os.path.dirname(HERE)
 rng = np.random.default_rng(11)
-S = 6.0 / 157.3           # metres per picture pixel
 N = 1024
 
 def noise(n, cells, octaves=4):
@@ -73,28 +73,26 @@ def crate():     # One pale crate; the game tints it green, red or ochre
     return cv2.bilateralFilter(np.clip(img, 0, 255).astype(np.uint8), 9, 26, 7)
 
 def shade():
-    """The light left by walls and objects standing on the floor (255 = open floor), as grey. Same frame as the map's floor picture."""
-    m = cv2.imread(os.path.join(HERE, 'mask.png'), 0); H, W = m.shape; k = 0.5
-    z = np.zeros((H, W, 3), np.float32)
-    walls = (cv2.erode((m > 127).astype(np.uint8), np.ones((29, 29))) == 0).astype(np.uint8)
-    d = cv2.distanceTransform(1 - walls, cv2.DIST_L2, 5) * S
-    ao = 1 - 0.42 * np.exp(-d / 0.55)
-    glb = base64.b64decode(re.search(r'"(Z2x[A-Za-z0-9+/=]+)"', open(os.path.join(GAME, 'assets/map.glb.js')).read()).group(1))
-    j = json.loads(glb[20:20 + struct.unpack('<I', glb[12:16])[0]]); sh = np.zeros((H, W), np.float32)
-    for n in j['nodes']:
-        nm = n.get('name', '')
-        if 'mesh' not in n or not re.match('Crate|Barrel|Car|Container|Sack', nm) or nm in ('Barrel', 'Barrel.001'): continue
-        a = [j['accessors'][p['attributes']['POSITION']] for p in j['meshes'][n['mesh']]['primitives']]; s = n.get('scale', [1, 1, 1]); t = n['translation']; q = n.get('rotation', [0, 0, 0, 1])
-        x0, x1 = min(b['min'][0] for b in a) * s[0], max(b['max'][0] for b in a) * s[0]; z0, z1 = min(b['min'][2] for b in a) * s[2], max(b['max'][2] for b in a) * s[2]
-        w = 2 * math.atan2(q[1], q[3]); c, si = math.cos(w), math.sin(w)
-        cv2.fillPoly(sh, [np.array([((t[0] + x * c + y * si) / S, (t[2] - x * si + y * c) / S) for x, y in ((x0, z0), (x1, z0), (x1, z1), (x0, z1))], np.int32)], 1)
-    for x0, z0, x1, z1 in [(31.1, 54.2, 32.7, 55.8), (26.7, 10.6, 30.1, 14.1)]: sh[int(z0 / S):int(z1 / S), int(x0 / S):int(x1 / S)] = 1   # MAPDATA.props
-    ao *= 1 - 0.62 * np.clip(cv2.GaussianBlur(sh, (0, 0), 0.22 / S) * 1.7, 0, 1)
-    z[:] = ao[..., None]
-    return cv2.resize((z * 255).astype(np.uint8), None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    """The light left by walls and objects standing on the floor (255 = open floor), as grey. Same frame as the map's floor picture; the plan is tools/map/layout.py."""
+    sys.path.insert(0, os.path.join(HERE, 'map')); import layout as L
+    from shapely.geometry import Point, box
+    P = L.PPM / 2; H, W = round(L.H_ * P), round(L.W * P)
+    def fill(shapes):
+        m = np.zeros((H, W), np.uint8)
+        for g in shapes:
+            cv2.fillPoly(m, [np.round(np.array(g.exterior.coords) * P).astype(np.int32)], 1); [cv2.fillPoly(m, [np.round(np.array(i.coords) * P).astype(np.int32)], 0) for i in g.interiors]
+        return m
+    ao = 1 - 0.42 * np.exp(-cv2.distanceTransform(fill([L.inner]), cv2.DIST_L2, 5) / P / 0.55)
+    on = [L.crate_poly(x, z, w, d, t) for _, x, z, w, d, t, _, _ in L.CRATES] + [L.crate_poly(x, z, 2.0, 5.0, -t) for _, x, z, t in L.CARS] + [L.crate_poly(*L.SKIP[:4], 0)]
+    on += [L.G(Point(x, z).buffer(.39)) for x, z in L.BARRELS] + [L.G(box(*q[1:5])) for q in L.LOW]
+    ao *= 1 - 0.62 * np.clip(cv2.GaussianBlur(fill(on).astype(np.float32), (0, 0), 0.22 * P) * 1.7, 0, 1)
+    return np.dstack([(ao * 255).astype(np.uint8)] * 3)
 
 def uri(img, ext, *q):
     ok, b = cv2.imencode(ext, img[..., ::-1], list(q)); return f'data:image/{"png" if ext == ".png" else "jpeg"};base64,' + base64.b64encode(b).decode()
+if sys.argv[1:] == ['shade']:
+    f = os.path.join(GAME, 'assets/skin.js'); old = open(f).read(); new, n = re.subn(r'("shade": ?)"[^"]+"', lambda m: m.group(1) + '"' + uri(shade(), '.png') + '"', old); assert n == 1
+    open(f, 'w').write(new); print('shade redrawn', len(new)); sys.exit()
 J = (cv2.IMWRITE_JPEG_QUALITY, 86)
 parts = {'plaster': plaster(), 'stone': blocks(7, 150, 330, '#b09b84', 0.16, 5), 'brick': blocks(22, 88, 128, '#a5876c', 0.17, 9), 'crate': crate(), 'shade': shade(),
          'noise': (np.dstack([noise(256, 4), noise(256, 8), noise(256, 32, 3)]) * 255).astype(np.uint8)}

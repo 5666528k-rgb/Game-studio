@@ -52,6 +52,8 @@ function sightsFrom(path) {
   const out = {}, L = pathLen(path);
   for (let s = 0; s <= L; s += 0.5) { const p = pointAt(path, s), e = { x: p.x, y: p.y + 1.6, z: p.z };
     for (const q of slots) if (out[q.name] === undefined && Math.hypot(q.x - p.x, q.z - p.z) < tune.check_range && levelSee(p, q) && los(e, { x: q.x, y: q.y + 1, z: q.z })) out[q.name] = s; }
+  // from where he slows down before the corner that hides the place: at most three metres, and not at all when it only comes near enough (the same as easing in the fight)
+  path.ease = {}; for (const n in out) { const q = slots.find(o => o.name === n); let s = Math.max(0, out[n] - 0.5); while (s >= 0.25 && s > out[n] - 3) { const p = pointAt(path, s - 0.25); if (Math.hypot(q.x - p.x, q.z - p.z) >= tune.check_range || los({ x: p.x, y: p.y + 1.6, z: p.z }, { x: q.x, y: q.y + 1.1, z: q.z })) break; s -= 0.25; } path.ease[n] = s === out[n] - 0.5 ? out[n] : s; }
   path.seen = Object.keys(out); path.checks = path.seen.length; return path.sights = out;
 }
 /** The place to come out on a hiding place from: as far as the lane allows from the corner that hides it, just as it comes in sight. Null when no corner hides it. */
@@ -156,7 +158,7 @@ function walkThrough(run, { past, cleared = new Set(), clouds = [], from = 0 }) 
     if (r.lead === null) {
       for (const n in r.near) if (r.s >= r.near[n]) cleared.add(n); // passed close by: seen empty without a stop
       const look = Object.keys(r.sights).find(n => r.s >= r.sights[n] && wanted(n) && !hazed(r, n, t)); if (look) { r.check = look; r.stop = tune.check_time; continue; }
-      ease = r.L.peek && r.runLeft <= 0 && Object.keys(r.sights).some(n => wanted(n) && r.sights[n] - r.s < 3 && r.sights[n] > r.s && !hazed(r, n, t));
+      ease = r.L.peek && r.runLeft <= 0 && Object.keys(r.sights).some(n => wanted(n) && r.s >= r.path.ease[n] && r.sights[n] > r.s && !hazed(r, n, t));
       v = r.runLeft > 0 ? tune.knife_speed : r.base * (r.L.move === 'walk' || ease ? tune.walk_ratio : 1) * (r.L.check ? tune.check_ratio : 1); r.s += v * dt;
     } else { const l = run[r.lead]; v = tune.knife_speed; r.s = Math.max(r.s, l.s >= l.len ? r.s + r.base * dt : Math.min(r.s + v * tune.support_catch * dt, l.s - r.gap)); }
     r.runLeft = r.path.runLen - r.s; while (r.at.length <= r.s * 4) r.at.push(t);
@@ -170,7 +172,7 @@ function closeFrom(path, reach) {
   for (let s = 0; s <= L; s += 0.5) { const p = pointAt(path, s); for (const q of slots) if (out[q.name] === undefined && Math.hypot(q.x - p.x, q.z - p.z) < reach && levelSee(p, q) && los({ x: p.x, y: p.y + 1.6, z: p.z }, { x: q.x, y: q.y + 1, z: q.z })) out[q.name] = s; }
   return path[key] = out;
 }
-const timeAt = (r, s) => r.at[Math.min(r.at.length - 1, Math.max(0, Math.round(s * 4)))];
+const timeAt = (r, s) => r.at[Math.min(r.at.length - 1, Math.max(0, Math.floor(s * 4)))]; // down, not to the nearest: the next quarter may come only after the stop to throw
 /** Seconds from a throw to the grenade going off. */
 const popDelay = (t, d) => { const flight = Math.max(0.5, d / 15); return t === 'smoke' ? flight : Math.max(flight, tune.grenade_fuse); };
 const NADE_LEAD = t => tune['lead_' + t];
@@ -222,19 +224,21 @@ function planNades(p, ban = new Set()) {
   const lines = p.squad.map(f => f.zone ? planLine(p, planLead(p, f, f.zone)) : null);
   for (const f of p.squad) for (const t of NADES) if (f.util[t] && f.nadeSet[t] && lines[f.i]) { const s = f.utilTarget[t] ? pinSpot(lines[f.i], t, f.utilTarget[t], f.nadeFrom[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t], -99) : null; if (s === null) f.nadeSet[t] = false; else add(f, t, { target: f.utilTarget[t], s }); }
   for (const f of p.squad) { const path = lines[f.i]; if (!path) continue;
-    for (const t of NADES) { if (!f.util[t] || f.nadeSet[t]) continue; let target = null, s = null, spot = null;
+    for (const t of NADES) { if (!f.util[t] || f.nadeSet[t]) continue; let target = null, s = null, spot = null, key = null;
       if (t === 'he' || t === 'molotov') { // into a hiding place by the line: first where the enemy sat lately, then from the plant back
         const sees = sightsOn(path), list = slots.filter(q => sees[q.name] > path.runLen && nearOn(path, q).off < 14 && !used.has('spot' + q.name) && !ban.has(f.i + t + q.name)).sort((a, b) => past.has(b.name) - past.has(a.name) || sees[b.name] - sees[a.name]);
         for (const q of list) { const at = { x: q.x, y: q.y, z: q.z }; s = throwSpot(path, t, at, planLead(p, f, f.zone) === f ? 0 : 3); if (s !== null) { target = at; spot = q.name; used.add('spot' + q.name); break; } }
-      } else for (const k of keyPoints(path, f, t)) { const c = pointAt(path, k), at = { x: c.x, y: c.y, z: c.z }; if (out.some(n => n.t === t && Math.hypot(n.target.x - at.x, n.target.z - at.z) < 8)) continue; s = throwSpot(path, t, at); if (s !== null) { target = at; break; } }
-      if (target) add(f, t, { target, s, spot }); else f.utilTarget[t] = null; } }
+      } else for (const k of keyPoints(path, f, t)) { if (ban.has(f.i + t + Math.round(k))) continue; const c = pointAt(path, k), at = { x: c.x, y: c.y, z: c.z }; if (out.some(n => n.t === t && Math.hypot(n.target.x - at.x, n.target.z - at.z) < 8)) continue; s = throwSpot(path, t, at); if (s !== null) { target = at; key = Math.round(k); break; } }
+      if (target) add(f, t, { target, s, spot, key }); else f.utilTarget[t] = null; } }
   const stops = {}; for (const n of out) (stops[n.i] = stops[n.i] || []).push(n);
   const run = rehearse(p, stops);
   for (const n of out) { const q = pointAt(lines[n.i], n.s); n.path = lines[n.i]; n.from = { x: q.x, y: q.y, z: q.z }; n.at = timeAt(run[n.i], n.s); n.pop = n.at + popDelay(n.t, Math.hypot(q.x - n.target.x, q.z - n.target.z)); }
   // a mate would stand in it by then: another place for this one
   const metresAt = (r, at) => { const k = r.at.findIndex(q => q > at); return k < 0 ? r.len : k / 4; };
   const hit = out.filter(n => n.spot && run.some((r, i) => { if (!r) return false; const q = pointAt(lines[i], metresAt(r, n.at)); return Math.abs(q.y - n.target.y) < 2.5 && Math.hypot(q.x - n.target.x, q.z - n.target.z) < nadeSize(n.t) + tune.nade_safe + 0.3; }));
-  if (hit.length && ban.size < 24) { for (const n of hit) ban.add(n.i + n.t + n.spot); return planNades(p, ban); }
+  // nor would it be thrown into the eyes of a mate (dueNade holds such a flash back)
+  hit.push(...out.filter(n => n.t === 'flash' && n.key && run.some((r, i) => { if (!r || i === n.i) return false; const q = pointAt(lines[i], metresAt(r, n.at)); return Math.abs(q.y - n.target.y) < 2.5 && Math.hypot(q.x - n.target.x, q.z - n.target.z) < tune.flash_radius * 0.6 && los({ x: q.x, y: q.y + 1.6, z: q.z }, { x: n.target.x, y: n.target.y + 0.3, z: n.target.z }); })));
+  if (hit.length && ban.size < 24) { for (const n of hit) ban.add(n.i + n.t + (n.spot || n.key)); return planNades(p, ban); }
   return out;
 }
 /** Points on the three ways in where the defence meets the attack, for its own grenades. */

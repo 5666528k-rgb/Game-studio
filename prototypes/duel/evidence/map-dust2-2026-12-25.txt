@@ -1,0 +1,1 @@
+Карта по размерам Dust 2 (2026-12-25), final version: 240 bot rounds (batch.js 3 matches from 0,3,6,9,12,15,18,21): attack 48%. routes.js PASSED (30/30 grenades on time).

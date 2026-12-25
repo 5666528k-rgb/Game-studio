@@ -21,7 +21,7 @@ const O = (process.argv[2] || '/tmp/qa') + '/';
     const id = await p.evaluate(() => me().hand.find(i => BUFF(i).pick) || me().hand[0]); await p.click(`[data-buff="${id}"]`); await p.waitForTimeout(200); if (await p.$('[data-give="0"]')) await p.click('[data-give="0"]'); await p.waitForTimeout(200); };
   await p.waitForTimeout(1200); await shot('1cards'); await card();
   await shot('1buy');
-  await p.click('[data-preset=force]'); await p.click('[data-wpick="2"]'); await p.waitForTimeout(300); await shot('2weapons'); await p.click('#wpop .x'); // upright the list lies over the button to the plan
+  await p.click('[data-preset=force]'); await p.waitForTimeout(300); await shot('2bought');
   await p.click('[data-step=plan]'); await p.waitForTimeout(300); await shot('1plan');
   console.log('plan', await p.evaluate(() => JSON.stringify({ bank: bankLeft(me()), f0: me().squad[0] })));
   const finish = async () => { for (let k = 0; k < 80; k++) { const sc = await p.evaluate(() => { game.step(60, false); return game.scene; }); if (sc !== 'play') return sc; if (k === 8) { await p.evaluate(() => game.step(1)); await shot('3live'); } } return 'timeout'; };

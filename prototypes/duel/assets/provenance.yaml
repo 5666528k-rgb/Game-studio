@@ -33,9 +33,9 @@
 # All pictures in assets/*.glb.js, props.glb.js, skin.js and floor.js were repacked as KTX2 and the shapes with meshopt by tools/ktx.mjs (glTF Transform, MIT; ktx2-encoder, MIT), 2026-12-24. Sources unchanged.
 - path: assets/map.glb.js
   origin: ai
-  tool: "art/map3d/src/build.py (Blender bpy) from the person's map, base64 in a script so it loads from disk; map of 2026-12-16 (6 m cells)"
-  model: claude-opus
-  date: 2026-12-16
+  tool: "tools/map/build.py (Blender bpy) from the plan tools/map/layout.py, base64 in a script so it loads from disk. The plan was drawn by hand to sizes measured on Valve's de_dust2; none of Valve's shapes, textures or files are in it"
+  model: claude-opus-5-6
+  date: 2026-12-25
   ships: true
 - path: assets/attack.glb.js
   origin: ai
@@ -87,9 +87,9 @@
   ships: true
 - path: assets/nav.js
   origin: code
-  tool: "tools/build_nav.py from tools/mask.png, the map file and tools/slots.json"
-  model: claude-opus-5-5
-  date: 2026-12-16
+  tool: "tools/map/nav.py from the plan tools/map/layout.py"
+  model: claude-opus-5-6
+  date: 2026-12-25
   ships: true
 - path: assets/guns.glb.js
   origin: ai
@@ -117,15 +117,15 @@
   ships: true
 - path: assets/skin.js
   origin: code
-  tool: "tools/skin.py: plaster, two kinds of masonry, crate, soft shade and noise painted in code (numpy, opencv); no image generator"
+  tool: "tools/skin.py: plaster, two kinds of masonry, crate, soft shade and noise painted in code (numpy, opencv); no image generator; the shade redrawn for the map of 2026-12-25"
   model: claude-opus-5-6
   date: 2026-12-23
   ships: true
 - path: assets/floor.js
   origin: ai
-  tool: "tools/floor.py: the map's own painted floor with its painted shadows taken out; painted shadows and objects covered with clean floor; upscaled with Real-ESRGAN, the site finer still"
+  tool: "tools/floor.py: the map's own painted floor with its painted shadows taken out; painted shadows and objects covered with clean floor; upscaled with Real-ESRGAN, the site finer still. Then tools/map/floor.py: laid out anew for the map of 2026-12-25 from patches of that floor"
   model: realesr-general-x4v3
-  date: 2026-12-23
+  date: 2026-12-25
   ships: true
 - path: assets/props.glb.js
   origin: ai

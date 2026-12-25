@@ -96,7 +96,6 @@ window.CONFIG = {
   draw_time: { value: 0.35, min: 0, max: 1, step: 0.05 },      // s to put the knife away and draw the gun
   // Cover (the person's rule, fighter = 1.8 m): crates 2/3 of a fighter, rims on upper-floor ledges 1/4.
   // Eyes: standing 1.6 m, crouching 1.1 m, so a standing fighter's head shows over a crate and a crouching one hides.
-  crate_h: { value: 1.2, min: 0.4, max: 2.4, step: 0.1 },      // m
   rim_h: { value: 0.45, min: 0, max: 1.2, step: 0.05 },        // m
   // Mid and long doors, seen from the attack's side: left leaf open inward, right one outward (the person's pick)
   door_left_deg: { value: 35, min: 0, max: 90, step: 5 },      // degrees, away from the attack
@@ -252,58 +251,54 @@ window.ARMORY = {
   ],
 };
 
-// The map: grid, spawn, bomb, drop zones and their routes. Cells are the person's A–I × 1–17
-// grid ("Готовая карта с точками.jpg"); 1 cell = 6 m (map of 2026-12-16). Route waypoints are cells the fighter
-// passes in order, with the floor level to snap to (-1, 0, +1) where two floors overlap.
+// The map: grid, spawn, bomb, drop zones and their routes. Its plan is tools/map/layout.py: sizes, floor heights, crates and barrels
+// as on Dust 2 (the person's choice, 2026-12-25). Cells are A–K x 1–16, 6 m each, A1 in the north-west corner. Route waypoints are
+// cells the fighter passes in order, with the floor level to snap to (-1, 0, +1) where two floors overlap.
 window.MAPDATA = {
-  grid: { colPx: 156.8, rowPx: 154, row0Px: 109 }, // px of the original map image
-  // Areas are [colFrom, rowFrom, colTo, rowTo] on the grid: column A = 0..1, B = 1..2;
-  // row 15 = 15..16. Spawn and zones as the person marked them (screenshot of 2026-12-15).
-  spawn: { name: 'Старт атаки', color: '#4c8fe0', area: [0.35, 15.0, 3.55, 15.7] },
-  // The plant: the red patch the person marked on the reference (orange box around M2.7–N3.6
-  // there, our F/G 2.9–3.9 on the upper floor). The bomb lies in it; defenders start on it.
-  // Live hens (the person's rule, 2026-12-23): one to three at the attack's start, one in the yard by the long doors box, one or two on the plant
-  hens: [{ at: 'spawn', min: 1, max: 3 }, { x: 37.5, z: 51, y: 0, min: 1, max: 1 }, { at: 'plant', min: 1, max: 2 }],
-  plant: { name: 'Плент', color: '#ff3b2f', area: [5.73, 2.88, 6.92, 3.88] },
-  // Hiding places of the defence, only these (the circles the person drew, 2026-12-22). x, z in metres, y: the floor there.
+  grid: { colPx: 157.3, rowPx: 157.3, row0Px: 0 }, // 157.3 units = 6 m
+  // Areas are [colFrom, rowFrom, colTo, rowTo] on the grid: column A = 0..1, B = 1..2; row 15 = 15..16.
+  spawn: { name: 'Старт атаки', color: '#4c8fe0', area: [0.9, 16.15, 4.2, 16.8] },
+  plan_view: [33, 38, 66, 78], // the camera of the plan: middle x, z and width, depth in metres that must fit, so every hiding place shows
+  doors_swapped: ['mid'],      // door pairs whose left leaf opens toward the attack and the right one away; the others the other way round
+  // Live hens (the person's rule, 2026-12-23): one to three at the attack's start, one in the yard over the pit, one or two on the plant
+  hens: [{ at: 'spawn', min: 1, max: 3 }, { x: 43, z: 67, y: 0, min: 1, max: 1 }, { at: 'plant', min: 1, max: 2 }],
+  // The plant: round the painted crates of the upper floor. The bomb lies in its middle; defenders start on it.
+  plant: { name: 'Плент', color: '#ff3b2f', area: [6.4, 2.6, 7.85, 3.8] },
+  // Hiding places of the defence, only these. The names are of the circles the person drew on 2026-12-22, moved to the same places of
+  // the new map (2026-12-25), behind its own crates, cars and corners. x, z in metres, y: the floor there.
   spots: [
-    { id: 'N1', label: 'Гусь', x: 36.5, z: 7.5, y: 2.7 },
-    { id: 'N2', label: 'Угол шорта', x: 18.8, z: 12.2, y: 2.7 },
-    { id: 'N3', label: 'За ящиком', x: 40.1, z: 15.1, y: 2.7 },
-    { id: 'N4', label: 'Двойной', x: 35.4, z: 18.4, y: 2.7 },
-    { id: 'N5', label: 'За машиной', x: 52.5, z: 25.6, y: 0 },
-    { id: 'N6', label: 'Икс', x: 10.4, z: 26.1, y: -3 },
-    { id: 'N7', label: 'Верх лестницы', x: 19.1, z: 31.6, y: 2.1 },
-    { id: 'N8', label: 'Угол у машины', x: 52.0, z: 31.5, y: 0 },
-    { id: 'N9', label: 'Лестница', x: 21.6, z: 33.8, y: 1.1 },
-    { id: 'N10', label: 'Двери мида', x: 1.7, z: 33.6, y: -3 },
-    { id: 'N11', label: 'Под лестницей', x: 18.9, z: 36.5, y: 0 },
-    { id: 'N12', label: 'Угол лонга', x: 42.7, z: 44.4, y: 0 },
-    { id: 'N13', label: 'Синий', x: 33.9, z: 47.1, y: 0 },
-    { id: 'N14', label: 'Ниша лонга', x: 50.4, z: 53.4, y: 0 },
-    { id: 'N15', label: 'Бокс у дверей', x: 34.0, z: 54.9, y: 0 },
-    { id: 'N16', label: 'Двери лонга', x: 25.2, z: 55.4, y: 0 },
-    { id: 'N17', label: 'Спуск в яму', x: 42.8, z: 61.5, y: -3 },
-    { id: 'N18', label: 'Тупик', x: 35.0, z: 63.7, y: 0 },
+    { id: 'N1', label: 'Гусь', x: 54.6, z: 2.6, y: 3.2 },
+    { id: 'N2', label: 'Угол шорта', x: 24.2, z: 10.0, y: 2.4 },
+    { id: 'N3', label: 'За ящиком', x: 40.6, z: 15.9, y: 2.4 },
+    { id: 'N4', label: 'Двойной', x: 35.9, z: 9.6, y: 2.4 },
+    { id: 'N5', label: 'За машиной', x: 59.8, z: 23.6, y: 0 },
+    { id: 'N6', label: 'Икс', x: 13.4, z: 22.2, y: -3.2 },
+    { id: 'N7', label: 'Верх лестницы', x: 28.2, z: 26.4, y: 2.4 },
+    { id: 'N8', label: 'Угол у машины', x: 60.6, z: 32.8, y: 0 },
+    { id: 'N9', label: 'Ящик шорта', x: 27.9, z: 42.2, y: 0 },
+    { id: 'N10', label: 'Двери мида', x: 3.8, z: 34.8, y: -3.2 },
+    { id: 'N11', label: 'Под лестницей', x: 27.9, z: 35.4, y: 0 },
+    { id: 'N12', label: 'Угол лонга', x: 44.4, z: 26.3, y: 0 },
+    { id: 'N13', label: 'Синий', x: 41.7, z: 49.6, y: 0 },
+    { id: 'N14', label: 'Ниша лонга', x: 62.4, z: 54.2, y: 0 },
+    { id: 'N15', label: 'Ниша шорта', x: 36.4, z: 39.2, y: 0.5 },
+    { id: 'N16', label: 'Двери лонга', x: 29.8, z: 62.2, y: 0 },
+    { id: 'N17', label: 'Яма', x: 54.6, z: 72.8, y: -4.4 },
+    { id: 'N18', label: 'Тупик', x: 41.2, z: 72.6, y: 0 },
   ],
-  // Cover added on the person's marks "1" and "2" (2026-12-22): [x0, z0, x1, z1] in metres. crate: hides a crouching fighter;
-  // wall: hides a standing one. clear: map objects that stood in its place.
-  props: [
-    { kind: 'crate', area: [31.1, 54.2, 32.7, 55.8], y: 0 },
-    { kind: 'wall', area: [26.7, 10.6, 30.1, 14.1], y: 2.7, h: 2.4, clear: ['Barrel', 'Barrel001'] },
-  ],
+  spots_first: ['N4', 'N2', 'N3', 'N12', 'N9', 'N5', 'N1'], // where fighters the player left without a place go, in this order
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
-  // runTo: [x, z] where the run ends (the person's marks, 2026-12-22): long: the mouth of the lane before the doors; short: where the open yard ends; mid: level with short
+  // runTo: [x, z] where the run ends (the person's marks, 2026-12-22): long: before the first doors; short: where the open yard ends; mid: level with short
   zones: [
-    { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.12, 8.6, 0.88, 10.3]], runTo: [4.3, 59.8],
-      route: [['A7', -1], ['A5', -1], ['C4', -1], ['E4', -1], ['G4', -1], ['H4', 0], ['H3', 1], ['G2', 1]],
-      note: 'Вниз по миду, через двери и под мостиком в туннель, выход на лонг и на точку' },
-    { id: 'short', name: 'Шорт', color: '#35d0bd', areas: [[1.02, 10.3, 1.42, 11.5], [1.2, 10.9, 2.7, 11.5]], runTo: [7.8, 59.3],
-      route: [['B8', 0], ['C7', 0], ['D6', 0], ['D5', 1], ['D4', 1], ['D3', 1], ['E2', 1]],
-      note: 'Коридор шорта, лестница и мостик над туннелем на точку' },
-    { id: 'long', name: 'Лонг', color: '#ff5a4a', areas: [[3.1, 11.8, 4.95, 13.2]], runTo: [26.8, 66],
-      route: [['E12', 0], ['E9', 0], ['G9', 0], ['H7', 0], ['H4', 0], ['H3', 1], ['G2', 1]],
-      note: 'Через деревянный проход E10, мимо машины и по пандусу на точку' },
+    { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.5, 8.2, 1.6, 10.8]], runTo: [6, 66],
+      route: [['A6', -1], ['B5', -1], ['E5', -1], ['G5', 0], ['H5', 0], ['I3', 1]],
+      note: 'Вниз по миду, через двери и под мостиком шорта, выход на лонг и по пандусу на точку' },
+    { id: 'short', name: 'Шорт', color: '#35d0bd', areas: [[1.72, 8.7, 2.13, 11.4], [1.75, 12.0, 4.7, 13.0]], runTo: [11.6, 66],
+      route: [['C8', 0], ['D7', 0], ['E6', 1], ['E4', 1], ['E3', 1], ['F3', 1]],
+      note: 'Коридор шорта, лестница и мостик над проходом на точку' },
+    { id: 'long', name: 'Лонг', color: '#ff5a4a', areas: [[4.72, 13.2, 5.95, 15.0]], runTo: [32, 74],
+      route: [['F12', 0], ['F10', 0], ['H10', 0], ['I9', 0], ['I6', 0], ['I4', 0], ['I3', 1]],
+      note: 'Через две пары дверей, мимо синего контейнера и машины, по пандусу на точку' },
   ],
 };
 
