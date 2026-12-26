@@ -36,7 +36,6 @@ AREAS = [
     ('site', unary_union([box(6.7, -70.8, 32.3, -61), box(26, -61.2, 32.3, -58.7), box(6.7, -61.2, 13.3, -45.2)]), flat(UP), 'tile'),
     ('goose', box(26, -78.2, 40.1, -70.7), goose, 'sand'),
     ('ramp_long', box(32.2, -70.8, 41.4, -58.5), lambda x, z: pw(z, ALONG), 'cobble'),
-    ('alcove_long', box(40.9, -38.5, 47.5, -36), lambda x, z: lerp(x, 42, 0, 47, 0.4), 'sand'),
     ('pit', box(32.2, -19.9, 40.7, -4.8), lambda x, z: pw(z, [(-19.9, 0), (-18, -0.9), (-10, -3.8), (-5, -4.6)]), 'cobble'),
     ('ledge', box(40.7, -19.9, 45.4, -7.6), lambda x, z: 1.4 / 5 * min(5, max(0, math.ceil((z + 19.6) / 2 * 5))) , 'tile'),
     ('alcove_short', box(12.9, -42.2, 22.7, -39), lambda x, z: lerp(x, 15, 0, 22, 0.6), 'sand'),
