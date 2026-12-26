@@ -15,6 +15,9 @@ const WARES = [
     ["flash", "Флеш", "200", "flashbang"], ["smoke", "Дым", "300", "smokegrenade"], ["he", "Осколочная", "300", "hegrenade"], ["fire", "Огонь", "500", "incgrenade"],
 ];
 const FIVE = [1, 2, 3, 4, 5];
+// The marks are laid out for 16:9. On a narrower screen (4:3 is 1440 wide) CS2 puts a panel wider than the screen at its left edge
+// instead of the middle, and every mark slides right. Margins that shrink its outer size keep it centred on any screen.
+const WIDER = "margin-left: -300px; margin-right: -300px;";
 
 const text = (id, cls = "") => `<Label id="${id}"${cls && ` class="${cls}"`} text="{s:t}" />`;
 const button = (id, label, cls = "Act") => `<Button id="${id}" class="${cls}"><Label text="${label}" /></Button>`;
@@ -76,10 +79,10 @@ const css = `.Root { width: 100%; height: 100%; }
 Label { color: #e8edf2; font-size: 20px; }
 #dialog { width: 100%; height: 100%; visibility: collapse; }
 #dialog.Open { visibility: visible; }
-#grid { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; visibility: collapse; }
-#dots { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; visibility: collapse; }
+#grid { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; ${WIDER} visibility: collapse; }
+#dots { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; ${WIDER} visibility: collapse; }
 #dialog.Plan #dots, #dialog.Fight #dots { visibility: visible; }
-#zones { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; visibility: collapse; }
+#zones { width: ${COLS * CELL}px; height: ${ROWS * CELL}px; horizontal-align: center; vertical-align: center; ${WIDER} visibility: collapse; }
 #dialog.Plan #zones, #dialog.Order #zones { visibility: visible; }
 #dialog.Aim #zones { visibility: collapse; }
 .Zone { border-radius: 8px; }

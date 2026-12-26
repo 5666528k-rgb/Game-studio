@@ -2,10 +2,10 @@
 Label { color: #e8edf2; font-size: 20px; }
 #dialog { width: 100%; height: 100%; visibility: collapse; }
 #dialog.Open { visibility: visible; }
-#grid { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; visibility: collapse; }
-#dots { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; visibility: collapse; }
+#grid { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; margin-left: -300px; margin-right: -300px; visibility: collapse; }
+#dots { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; margin-left: -300px; margin-right: -300px; visibility: collapse; }
 #dialog.Plan #dots, #dialog.Fight #dots { visibility: visible; }
-#zones { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; visibility: collapse; }
+#zones { width: 1920px; height: 1080px; horizontal-align: center; vertical-align: center; margin-left: -300px; margin-right: -300px; visibility: collapse; }
 #dialog.Plan #zones, #dialog.Order #zones { visibility: visible; }
 #dialog.Aim #zones { visibility: collapse; }
 .Zone { border-radius: 8px; }

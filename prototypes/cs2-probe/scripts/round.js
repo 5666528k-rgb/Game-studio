@@ -83,7 +83,8 @@ const CONFIG = {
     // In the fight the camera comes down to whoever is in contact. low: least height over them, margin: floor left around them, ease: seconds
     follow: { low: 900, margin: 260, ease: 0.7, contact: 2.5 },
     // The player's own camera: least height, share of the view a press moves, zoom of a press, seconds between steps while a key is held, height a click on the map goes to
-    view: { low: 650, step: 0.25, zoom: 1.35, keyEvery: 0.1, keyStep: 0.05, click: 1200 },
+    // narrow: width to height of the narrowest common screen, since a script cannot ask for the real one; spare: how far past the sides the view may slide there, in heights
+    view: { narrow: 4 / 3, spare: 0.3, low: 650, step: 0.25, zoom: 1.35, keyEvery: 0.1, keyStep: 0.05, click: 1200 },
     // The pause: seconds for one round by the browser game's rule, in any pieces. The world creeps meanwhile, since clicks arrive with its ticks
     pause: { seconds: 10, timescale: 0.05 },
     seriesMax: 20,
@@ -978,7 +979,7 @@ const moveCamera = () => {
 /** The player moves the camera. In the fight it glides there, elsewhere it jumps, since the marks are drawn anew. @param {Vec} to */
 const viewTo = (to) => {
     const top = camera(), tall = CONFIG.hud.tanHalfFov, z = Math.max(CONFIG.view.low, Math.min(top.z, to.z)), room = (top.z - z) * tall;
-    const side = room * CONFIG.hud.cols / CONFIG.hud.rows, clamp = (/** @type {number} */ v, /** @type {number} */ mid, /** @type {number} */ r) => Math.max(mid - r, Math.min(mid + r, v));
+    const side = room * CONFIG.hud.cols / CONFIG.hud.rows + z * tall * 2 * CONFIG.view.spare, clamp = (/** @type {number} */ v, /** @type {number} */ mid, /** @type {number} */ r) => Math.max(mid - r, Math.min(mid + r, v));
     const at = { x: clamp(to.x, top.x, room), y: clamp(to.y, top.y, side), z };
     if (stage === "fight" && !fight?.pausedAt) { manual = at; return; }
     eyeOfPlayer = at;
@@ -1029,7 +1030,7 @@ const follow = (now, dt) => {
     if (bomb?.planted) all.push(bomb.at);
     if (!all.length) return;
     const edge = (/** @type {"x"|"y"|"z"} */ k) => { const v = all.map((p) => p[k]); return [Math.min(...v), Math.max(...v)]; };
-    const [x0, x1] = edge("x"), [y0, y1] = edge("y"), [, z1] = edge("z"), tall = CONFIG.hud.tanHalfFov * 2, wide = tall * CONFIG.hud.cols / CONFIG.hud.rows;
+    const [x0, x1] = edge("x"), [y0, y1] = edge("y"), [, z1] = edge("z"), tall = CONFIG.hud.tanHalfFov * 2, wide = tall * CONFIG.view.narrow;
     const over = Math.max(low, (x1 - x0 + margin * 2) / tall, (y1 - y0 + margin * 2) / wide);
     const want = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: Math.min(top.z, z1 + over) };
     eyeOfPlayer = along(eyeOfPlayer, sub(want, eyeOfPlayer), 1 - Math.exp(-dt / ease));
