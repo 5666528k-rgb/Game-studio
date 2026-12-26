@@ -229,5 +229,16 @@ Valve's Dust 2 can't be uploaded, so this is our own yard again, as its own addo
   `panorama/`, and build in Hammer with F9 and lightmaps off (16 min).
 - **Upload.** Workshop Manager takes the whole addon: 37 files, 6.8 MB, script and HUD included. Text and cover are in `workshop/`.
 
-Checked: one round in Workshop Tools. Not checked: ordinary CS2, where the cheat settings the script needs (`bot_stop`, `host_timescale`)
-may be refused. `map_workshop site_call site_call` does not load a local addon there, so only an uploaded copy can show it.
+- **Update.** Steam refuses a new upload ("code 15") while it still scans the last one; try again some minutes later. Re-Upload shows the
+  description clipped and without its markup, so paste `workshop/description.txt` in full every time.
+
+A local addon does not load in ordinary CS2 (`map_workshop site_call site_call`), so only an uploaded copy can be checked there.
+
+Checked on the uploaded copy (id 3863366469) in ordinary CS2, on a stretched 4:3 screen: it starts by itself, and buying, the plan, the fight,
+the pause (`bot_stop` and `host_timescale` are allowed there) and the result work, at 130-218 fps. Found and fixed there:
+
+- The marks over the map stood 240 units to the right, because the HUD is only 1440 units wide on 4:3.
+- CS2 drops clicks right of about 1050 of those 1440 units in the middle of the screen (of 1765 of 1920 on 16:9), though the button lights up.
+  So the shop is narrow and moved left, and the lanes have buttons in the squad list too. A grenade aimed there needs the map moved first.
+
+Not checked: other players' accounts, two players, sound.
