@@ -216,3 +216,18 @@ After playing it: "the bots walk past each other", "let me move the map", "zones
 - Equal skill favours whoever stands and waits. The numbers are `reaction` and `aim.error` in `CONFIG`; eight rounds are a small sample.
 
 Not checked: the same as above.
+
+### Ready for the Workshop (2026-12-26)
+
+Valve's Dust 2 can't be uploaded, so this is our own yard again, as its own addon `site_call`.
+
+- **Light without a ray tracing card.** `map/paint.py` paints our own pictures with the sun's light and shadows in them, and the materials
+  are unlit (`csgo_unlitgeneric`). The map looks right with no baked light and no `mat_fullbright`. Smoke is a bit dark and patchy.
+- **Starts by itself.** The script starts the warmup through `GameRules.StartWarmup()`; nothing is typed in the console.
+- **Build.** Create the addon `site_call` in Workshop Tools first (it puts a template map over ours), then
+  `python3 map/make_map.py <template.vmap> <content>/maps/site_call.vmap`, `python3 map/paint.py <content>`, copy `scripts/round.js` and
+  `panorama/`, and build in Hammer with F9 and lightmaps off (16 min).
+- **Upload.** Workshop Manager takes the whole addon: 37 files, 6.8 MB, script and HUD included. Text and cover are in `workshop/`.
+
+Checked: one round in Workshop Tools. Not checked: ordinary CS2, where the cheat settings the script needs (`bot_stop`, `host_timescale`)
+may be refused. `map_workshop site_call site_call` does not load a local addon there, so only an uploaded copy can show it.
