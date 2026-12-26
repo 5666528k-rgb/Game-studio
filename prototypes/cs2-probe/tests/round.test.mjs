@@ -106,6 +106,10 @@ test("a zone sends the picked fighter another way", () => {
     assert.match(says("zt_3"), /1 4 5/);
     assert.ok(has("zone_3", "On") && !has("zone_1", "On"));
     assert.match(says("f_1"), /Справа/);
+    press("lane_2");
+    assert.ok(has("lane_2", "On") && !has("lane_3", "On"));
+    assert.match(says("f_1"), /Центр/);
+    assert.equal(says("lt_2"), "Центр");
     press("nade_smoke");
     assert.ok(has("dialog", "Aim"), "zones must not catch the click that aims a grenade");
     press("nade_smoke");

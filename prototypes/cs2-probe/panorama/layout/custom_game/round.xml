@@ -623,6 +623,11 @@
 <Button id="fighter_3" class="Act Wide"><Label id="f_3" text="{s:t}" /></Button>
 <Button id="fighter_4" class="Act Wide"><Label id="f_4" text="{s:t}" /></Button>
 <Button id="fighter_5" class="Act Wide"><Label id="f_5" text="{s:t}" /></Button>
+<Panel class="Lanes">
+<Button id="lane_1" class="Act Lane"><Label id="lt_1" text="{s:t}" /></Button>
+<Button id="lane_2" class="Act Lane"><Label id="lt_2" text="{s:t}" /></Button>
+<Button id="lane_3" class="Act Lane"><Label id="lt_3" text="{s:t}" /></Button>
+</Panel>
 <Panel class="Pair">
 <Button id="undo" class="Act Wide"><Label text="Отмена" /></Button>
 <Button id="stay" class="Act Wide"><Label text="Стоять" /></Button>

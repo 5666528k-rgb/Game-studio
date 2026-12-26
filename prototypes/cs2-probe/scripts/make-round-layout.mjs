@@ -20,6 +20,8 @@ const FIVE = [1, 2, 3, 4, 5];
 const WIDER = "margin-left: -300px; margin-right: -300px;";
 
 const text = (id, cls = "") => `<Label id="${id}"${cls && ` class="${cls}"`} text="{s:t}" />`;
+// On a 4:3 screen CS2 drops clicks right of about 1050 of its 1440 units: the shop keeps this much free on its right
+const DEAF = 420;
 const button = (id, label, cls = "Act") => `<Button id="${id}" class="${cls}"><Label text="${label}" /></Button>`;
 const panel = (attrs, inside) => `<Panel ${attrs}>\n${[].concat(inside).join("\n")}\n</Panel>`;
 
@@ -53,6 +55,8 @@ ${panel(`class="Root"`, panel(`id="dialog"`, [
     ]),
     panel(`id="squad" class="Side"`, [
         ...FIVE.map((n) => `<Button id="fighter_${n}" class="Act Wide">${text(`f_${n}`)}</Button>`),
+        // The same zones again: on a 4:3 screen CS2 drops the clicks at the right of the map, here they always arrive
+        panel(`class="Lanes"`, [1, 2, 3].map((n) => `<Button id="lane_${n}" class="Act Lane">${text(`lt_${n}`)}</Button>`)),
         panel(`class="Pair"`, [button("undo", "Отмена", "Act Wide"), button("stay", "Стоять", "Act Wide")]),
         ...WARES.slice(4).map(([id, name, , icon]) =>
             `<Button id="nade_${id}" class="Act Wide"><Panel class="Icon I_${icon}" /><Panel class="Two"><Label text="${name}" />${text(`n_${id}`, "NadeTime")}</Panel></Button>`),
@@ -140,16 +144,18 @@ ${ring("RingB", "#ff5a2e")}
 .Icon { width: 40px; height: 24px; vertical-align: center; margin-right: 8px; }
 ${WARES.map((w) => `.I_${w[3]} { ${icon(w[3])} }`).join("\n")}
 
-#shop { visibility: collapse; horizontal-align: center; vertical-align: center; flow-children: down; padding: 20px; background-color: #101418ee; border: 1px solid #ffffff30; border-radius: 8px; }
+#shop { visibility: collapse; horizontal-align: center; margin-right: ${DEAF}px; vertical-align: center; flow-children: down; padding: 12px; background-color: #101418ee; border: 1px solid #ffffff30; border-radius: 8px; }
 #dialog.Buy #shop { visibility: visible; }
-.Card { width: 260px; flow-children: down; margin: 0px 8px; padding: 12px; background-color: #1c232b; border-radius: 6px; }
+.Card { width: 190px; flow-children: down; margin: 0px 4px; padding: 8px; background-color: #1c232b; border-radius: 6px; }
 .Name { width: 130px; font-size: 22px; font-weight: bold; margin-bottom: 8px; }
-.Sum { width: 100px; text-align: right; color: #ffd75a; font-size: 22px; }
-.Ware { width: 236px; height: 44px; margin-top: 6px; padding: 0px 10px; flow-children: right; background-color: #2b333d; border: 1px solid #ffffff20; border-radius: 4px; }
+.Card .Name { width: 86px; font-size: 19px; }
+.Sum { width: 86px; text-align: right; color: #ffd75a; font-size: 19px; }
+.Ware { width: 174px; height: 44px; margin-top: 6px; padding: 0px 6px; flow-children: right; background-color: #2b333d; border: 1px solid #ffffff20; border-radius: 4px; }
 .Ware:hover { background-color: #4a5766; }
 .Ware.On { background-color: #3c6ea8; border: 1px solid #ffffff; }
-.WareName { width: 112px; font-size: 18px; vertical-align: center; }
-.Price { width: 54px; font-size: 18px; text-align: right; color: #ffd75a; vertical-align: center; }
+.Ware .Icon { width: 32px; margin-right: 4px; }
+.WareName { width: 82px; font-size: 14px; vertical-align: center; }
+.Price { width: 42px; font-size: 14px; text-align: right; color: #ffd75a; vertical-align: center; }
 
 .Side { visibility: collapse; width: 196px; vertical-align: center; flow-children: down; }
 #dialog.Plan .Side { visibility: visible; }
@@ -164,6 +170,9 @@ ${WARES.map((w) => `.I_${w[3]} { ${icon(w[3])} }`).join("\n")}
 #squad { horizontal-align: left; margin-left: 6px; margin-top: 130px; }
 .Pair { flow-children: right; }
 .Pair .Wide { width: 90px; margin-right: 4px; padding: 8px 6px; }
+.Lanes { flow-children: right; margin: 5px 0px; }
+.Lane { width: 60px; margin: 0px 2px 0px 0px; padding: 8px 0px; }
+.Lane Label { horizontal-align: center; font-size: 14px; }
 .Wide { width: 184px; margin: 3px 0px; padding: 8px 10px; flow-children: right; }
 .Wide Label { font-size: 15px; }
 .Two { flow-children: down; }

@@ -1177,10 +1177,12 @@ const wear = (id, axis, value) => {
     if (was !== undefined) mark(id, `${axis}${was}`, false);
     mark(id, `${axis}${value}`, true);
 };
-/** Lay the zones' boxes over the map as the camera sees them. @param {Fighter} me */
+/** Name and light the lane buttons, lay the zones' boxes over the map as the camera sees them. @param {Fighter} me */
 const zoneView = (me) => {
     const { cols, rows, size } = CONFIG.hud, step = size / 4, edge = 8 * size; // no clicks arrive from the outer columns
     zones.forEach((zone, i) => {
+        mark(`lane_${i + 1}`, "On", me.zone === i);
+        say(`lt_${i + 1}`, zone.name);
         const id = `zone_${i + 1}`, [x0, x1, y0, y1] = zone.area, z = zone.via[0].z;
         const a = mapToScreen({ x: x1, y: y1, z }), b = mapToScreen({ x: x0, y: y0, z }), w = cols * size, h = rows * size;
         const left = Math.max(edge, a.u + w / 2), right = Math.min(w - edge, b.u + w / 2), top = Math.max(size * 5, a.v + h / 2), bottom = Math.min(h - size, b.v + h / 2);
@@ -1197,6 +1199,7 @@ const zoneView = (me) => {
 
 // ---------- buy screen ----------
 
+const AIM_HINT = "Кликните, куда бросить эту гранату. Если справа клик не проходит, сдвиньте карту кнопкой ▶";
 const WARES = ["rifle", "smg", "deagle", "armor", "flash", "smoke", "he", "fire"];
 /** @param {Fighter} f @param {string} what */
 const has = (f, what) => (what === "armor" ? f.kit.armor : what in CONFIG.nades ? f.kit.nades.has(/** @type {NadeKind} */ (what)) : f.kit.gun === what);
@@ -1299,7 +1302,7 @@ const openPlan = () => {
 /** @param {string} id */
 const pressPlan = (id) => {
     const f = attackers[pick], cell = /^c_(\d+)_(\d+)$/.exec(id), who = /^fighter_(\d)$/.exec(id), nade = /^nade_(\w+)$/.exec(id);
-    const wasAiming = aiming, way = /^zone_(\d)$/.exec(id);
+    const wasAiming = aiming, way = /^(?:zone|lane)_(\d)$/.exec(id);
     aiming = undefined;
     if (way) sendBy(f, +way[1] - 1);
     else if (cell) {
@@ -1319,7 +1322,7 @@ const pressPlan = (id) => {
         const kind = /** @type {NadeKind} */ (nade[1]);
         if (f.nades.some((n) => n.kind === kind) && wasAiming !== kind) {
             aiming = kind;
-            planView("Кликните, куда бросить эту гранату");
+            planView(AIM_HINT);
             return;
         }
     } else if (id === "to_buy") { openBuy(); return; }
@@ -1564,7 +1567,7 @@ const aimOrders = (f) => {
 };
 /** @param {string} id */
 const pressOrder = (id) => {
-    const f = attackers[pick], cell = /^c_(\d+)_(\d+)$/.exec(id), who = /^fighter_(\d)$/.exec(id), nade = /^nade_(\w+)$/.exec(id), way = /^zone_(\d)$/.exec(id);
+    const f = attackers[pick], cell = /^c_(\d+)_(\d+)$/.exec(id), who = /^fighter_(\d)$/.exec(id), nade = /^nade_(\w+)$/.exec(id), way = /^(?:zone|lane)_(\d)$/.exec(id);
     const wasAiming = aiming;
     aiming = undefined;
     if (id === "resume") { resumeFight(); return; }
@@ -1572,7 +1575,7 @@ const pressOrder = (id) => {
     else if (!f.up() || !f.lastPos) { orderView("Этот боец убит, выберите другого"); return; }
     else if (nade) {
         const kind = /** @type {NadeKind} */ (nade[1]);
-        if (f.nades.some((n) => n.kind === kind && !n.done) && wasAiming !== kind) { aiming = kind; orderView("Кликните, куда бросить эту гранату"); return; }
+        if (f.nades.some((n) => n.kind === kind && !n.done) && wasAiming !== kind) { aiming = kind; orderView(AIM_HINT); return; }
     } else if (id === "stay" || id === "undo") {
         if (id === "undo" && f.orders.length > 1) f.orders.pop();
         else f.orders = [near(f.lastPos)];
