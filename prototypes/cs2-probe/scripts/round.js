@@ -13,7 +13,7 @@
 // The bomb is the script's own: CS2's real C4 needs a player to press buttons, which a script cannot do for a bot.
 // Everything measured goes to the console in lines that start with [ROUND] and to the addon's save file.
 import {
-    Instance, Console, Entities, CSPlayerPawn, CSDamageTypes, CSGearSlot, CSGrenadeType,
+    Instance, Console, Entities, GameRules, CSPlayerPawn, CSDamageTypes, CSGearSlot, CSGrenadeType,
     CSInputs, CSMoveType, CustomCameraMode, CustomHudLayout,
 } from "cs_script/point_script";
 
@@ -1671,6 +1671,13 @@ const command = (line) => {
     else if (name === "stop") { seriesLeft = 0; endFight(); show("off"); cameraDown(); log("stopped"); }
 };
 
+/** The round's clock is the script's own, so the game stays in warmup: outside it the game ends rounds by itself and sends everybody home. */
+const keepWarmup = () => {
+    if (attempt("warmup", () => GameRules.IsWarmupPeriod()) !== false) return true;
+    log("warmup", { started: true });
+    attempt("StartWarmup", () => GameRules.StartWarmup());
+    return false;
+};
 let gridAgain = 0;
 const tick = () => {
     const real = Instance.GetGameTime(), dt = Math.min(0.1, real - lastTick);
@@ -1679,7 +1686,7 @@ const tick = () => {
     const now = time();
     if (!site) {
         const pawn = viewers().map((c) => c.GetPlayerPawn()).find((p) => p?.IsAlive());
-        if (!pawn) return;
+        if (!pawn || !keepWarmup()) return;
         const spawns = here?.starts ?? Entities.FindByClass("info_player_counterterrorist").map((e) => e.GetAbsOrigin());
         if (!build) {
             build = { next: 0, traces: 0, ticks: 0, ms: 0 };
@@ -1702,7 +1709,7 @@ const tick = () => {
         log("grid", { cells: cells.length, traces: build.traces, ticks: build.ticks, ms: build.ms });
         build = undefined;
         layOut(spawns);
-        log("ready");
+        log("ready", { warmup: attempt("warmup", () => GameRules.IsWarmupPeriod()), ...Object.fromEntries(["sv_cheats", "bot_stop", "bot_difficulty", "host_timescale", "game_type", "game_mode"].map((n) => [n, attempt(n, () => Console.GetConvarString(n))])) });
         save();
         openBuy();
         return;

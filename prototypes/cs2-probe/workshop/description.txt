@@ -1,0 +1,40 @@
+[b]You are the captain, not the shooter.[/b] Buy guns and grenades for five fighters, choose who goes where, press Start and watch the fight from above.
+
+[h2]How a round goes[/h2]
+[list]
+[*][b]Buy.[/b] $25,000 for five fighters: guns, armour, grenades, or one of the ready sets.
+[*][b]Plan.[/b] Send every fighter left, middle or right and choose where his grenades land.
+[*][b]Fight.[/b] Your fighters attack the site. The defence plants the bomb, and you have to defuse it.
+[*][b]Pause.[/b] 10 seconds a round to stop the fight and give new orders.
+[/list]
+
+[h2]Controls[/h2]
+Mouse for everything. In the plan and in the fight you can move the camera with WASD or the buttons at the bottom left.
+
+[h2]Good to know[/h2]
+[list]
+[*]Single player against bots, on a small map made for this mode.
+[*]This is an early test version: the light is simple and the balance is not final. Tell me in the comments what was boring, unclear or broken.
+[*]The buttons are in Russian for now.
+[/list]
+
+[hr][/hr]
+
+[b]Вы капитан, а не стрелок.[/b] Купите пяти бойцам оружие и гранаты, решите, кто куда идёт, нажмите «Старт» и смотрите бой сверху.
+
+[h2]Как идёт раунд[/h2]
+[list]
+[*][b]Закупка.[/b] 25 000 $ на пятерых: оружие, броня, гранаты или готовый набор одной кнопкой.
+[*][b]План.[/b] Отправьте каждого бойца слева, через центр или справа и выберите, куда полетят его гранаты.
+[*][b]Бой.[/b] Ваши бойцы атакуют точку. Защита ставит бомбу, её нужно обезвредить.
+[*][b]Пауза.[/b] 10 секунд за раунд, чтобы остановить бой и отдать новые приказы.
+[/list]
+
+[h2]Управление[/h2]
+Всё делается мышью. В плане и в бою карту можно двигать клавишами WASD или кнопками слева внизу.
+
+[h2]Важно знать[/h2]
+[list]
+[*]Игра для одного против ботов, на небольшой карте, сделанной для этого режима.
+[*]Это ранняя тестовая версия: свет простой, баланс ещё не окончательный. Напишите в комментариях, что было скучно, непонятно или сломалось.
+[/list]

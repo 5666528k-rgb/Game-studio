@@ -230,6 +230,7 @@ export const Entities = {
     }),
     FindByClass: (n) => (world.places[n] ?? []).map((p) => ({ GetAbsOrigin: () => ({ ...p }) })),
 };
+export const GameRules = { IsWarmupPeriod: () => world.warmup !== false, StartWarmup: () => { world.warmup = true; } };
 export const Console = {
     Log: (t) => { world.logs.push(t); },
     GetConvarString: (n) => world.cvars[n],

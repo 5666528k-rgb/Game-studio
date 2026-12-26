@@ -13,10 +13,12 @@ import dmx
 
 X, Y, EDGE = 1280, 2048, 64            # half sizes of the yard, thickness of the outer wall; whole 64s keep the visibility pass short
 SITE = (560, 1000, 380, 860)           # x0, x1, y0, y1
-FLOOR, SIDE, TOP, BOX, PLANT = (f'materials/{m}.vmat' for m in (
-    'de_dust/groundsand03', 'de_dust/hr_dust/hr_dust_plaster_06b', 'concrete/hr_c/hr_concrete_roof_001',
-    'models/props/crates/wcrate_64x64', 'de_dust/hr_dust/hr_dust_tile_03'))
+# Our own unlit materials, painted by map/paint.py with the sun's light and shadows in them: baking light needs a card with ray tracing
+OWN = lambda name: f'materials/site_call/{name}.vmat'
+FLOOR, ROOF = OWN('floor'), OWN('roof')
 TILE = 256                             # game units one picture covers
+GROUND = 4352                          # game units the one picture of the floor covers, the outer walls included
+SUN = (-0.45, 0.5, 0.74)               # towards the sun
 # Houses and walls: x0, x1, y0, y1, height
 WALLS = [
     (-X - EDGE, -X, -Y - EDGE, Y + EDGE, 192), (X, X + EDGE, -Y - EDGE, Y + EDGE, 192),
@@ -80,7 +82,7 @@ class Builder:
         return new
 
     def box(self, x0, x1, y0, y1, z0, z1, side, top=None, tile=TILE, blocks_view=False):
-        """A closed box. Faces run counter-clockwise when looked at from outside."""
+        """A closed box; `side` is one material or a function that gives one for a face's normal. Faces run counter-clockwise when looked at from outside."""
         o = ((x0 + x1) / 2, (y0 + y1) / 2, float(z0))
         v = [(x - o[0], y - o[1], z - o[2]) for z in (z0, z1) for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))]
         faces = [((4, 5, 6, 7), (0, 0, 1)), ((3, 2, 1, 0), (0, 0, -1)), ((0, 1, 5, 4), (0, -1, 0)),
@@ -108,6 +110,8 @@ class Builder:
                 at = [v[to][i] + o[i] for i in range(3)]
                 uv[h] = (sum(a * b for a, b in zip(at, u)) / tile, sum(a * b for a, b in zip(at, w)) / tile)
                 normal[h], tangent[h] = tuple(map(float, nrm)), (*map(float, u), -1.0)
+        look = [top if top and f == 0 else side(nrm) if callable(side) else side for f, (_, nrm) in enumerate(faces)]
+        used = sorted(set(look))
         mesh = self.clone(self.mesh)
         mesh.attrs['origin'] = (10, tuple(map(float, o)))
         mesh.attrs['visexclude'] = (4, not blocks_view)
@@ -116,10 +120,10 @@ class Builder:
                 'edgeNextIndices': nxt, 'edgeFaceIndices': owner, 'edgeDataIndices': [i // 2 for i in range(n)], 'edgeVertexDataIndices': range(n),
                 'faceEdgeIndices': [half[c[0], c[1]] for c, _ in faces], 'faceDataIndices': range(6)}
         for k, x in ints.items(): a[k] = (34, list(x))
-        a['materials'] = (37, [side] if top in (None, side) else [side, top])
+        a['materials'] = (37, used)
         data = {'position:0': v, 'texcoord:0': uv, 'normal:0': normal, 'tangent:0': tangent, 'PerVertexLighting:0': [(1.0, 1.0, 1.0, 0.0)] * n,
                 'textureScale:0': [(tile / 1024,) * 2] * 6, 'textureAxisU:0': axis_u, 'textureAxisV:0': axis_v,
-                'materialindex:0': [int(top not in (None, side) and f == 0) for f in range(6)], 'lightmapScaleBias:0': [0] * 6}
+                'materialindex:0': [used.index(m) for m in look], 'lightmapScaleBias:0': [0] * 6}
         for group, size in (('vertexData', 8), ('faceVertexData', n), ('edgeData', n // 2), ('faceData', 6)):
             g = a[group][1].attrs
             g['size'] = (2, size)
@@ -161,10 +165,11 @@ def main(template, out, svg=None):
     for c in b.find('info_player_start') + b.find('team_select') + b.find('end_of_match') + b.find('counterterrorist_team_intro') + b.find('terrorist_team_intro'):
         c.attrs['origin'] = (10, (-1100.0, 0.0, 8.0))
 
-    b.box(-X - EDGE, X + EDGE, -Y - EDGE, Y + EDGE, -64, 0, FLOOR, blocks_view=True)
-    b.box(*SITE, 0, 2, PLANT, tile=128)
-    for i, (x0, x1, y0, y1, h) in enumerate(WALLS): b.box(x0, x1, y0, y1, 0, h, SIDE, TOP, blocks_view=i < 4)
-    for x, y, r, h in CRATES: b.box(x - r, x + r, y - r, y + r, 0, h, BOX, tile=r * 2)
+    # A face towards the sun is bright, one along it half, one away from it dark
+    lit = lambda kind: lambda n: OWN(f"{kind}_{'sun' if (d := sum(p * q for p, q in zip(n, SUN))) > 0.47 else 'side' if d > 0 else 'shade'}")
+    b.box(-X - EDGE, X + EDGE, -Y - EDGE, Y + EDGE, -64, 0, FLOOR, tile=GROUND, blocks_view=True)
+    for i, (x0, x1, y0, y1, h) in enumerate(WALLS): b.box(x0, x1, y0, y1, 0, h, lit('wall'), ROOF, blocks_view=i < 4)
+    for x, y, r, h in CRATES: b.box(x - r, x + r, y - r, y + r, 0, h, lit('crate'), OWN('crate_top'), tile=r * 2)
 
     # Counter-terrorists attack here, so the game's own names of the sides are the other way round from Valve's maps
     for x, y in ATTACK + [(x + 90, y) for x, y in ATTACK]: b.entity(spawn, 'info_player_counterterrorist', (x, y, 8))
