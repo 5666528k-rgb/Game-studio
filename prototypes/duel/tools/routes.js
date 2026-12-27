@@ -9,7 +9,7 @@ const { chromium } = require('playwright'), path = require('path');
   let bad = 0;
   for (const tempo of ['aggr', 'save']) {
     const r = await p.evaluate(tempo => {
-      game.newMatch('bot', 'atk'); game.card(); const q = me(); q.bank = 60000; q.squad.forEach(f => f.fall = tempo); q.past = [['N5', 'N12', 'N2']]; game.preset('full');
+      game.newMatch('bot', 'atk'); game.card(); const q = me(); q.bank = 60000; q.squad.forEach(f => f.fall = tempo); q.past = [['N38', 'N12', 'N4']]; game.preset('full');
       const aside = (l, u) => { let d = 99; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], w = (b.x - a.x) ** 2 + (b.z - a.z) ** 2 || 1, k = Math.min(1, Math.max(0, ((u.x - a.x) * (b.x - a.x) + (u.z - a.z) * (b.z - a.z)) / w)); if (Math.min(Math.abs(u.y - a.y), Math.abs(u.y - b.y)) < 3) d = Math.min(d, Math.hypot(u.x - a.x - (b.x - a.x) * k, u.z - a.z - (b.z - a.z) * k)); } return d; }; // on the plan: a jump down is not a step aside
       const plan = planNades(q), lines = q.squad.map(f => planLine(q, planLead(q, f, f.zone))), short = q.squad.map(f => pathLen(lineFor(f.zone, f.i))); tune.plant_at = 200; tune.round_time = 200; game.ready();
       for (const u of units) if (u.side === 'def') Object.assign(u, { x: -50, z: -50, slot: 'none', nades: [], hidden: false, retook: true, mode: 'hold' });

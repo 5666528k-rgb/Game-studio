@@ -1370,7 +1370,7 @@ function buildZones() {
   // the defence's hiding places: see-through grey standing figures copies of the real fighter, a grey question mark on the chest, shown to both sides while they plan (the person's rule, 2026-12-22)
   for (const s of slots) { const g = new THREE.Group(); g.position.set(s.x, s.y, s.z);
     const m = new THREE.Mesh(spotGeo, spotMats), deep = new THREE.Mesh(spotGeo, spotDepth), q = textSprite('?', '#585858', 120, 'rgba(0,0,0,0)'); q.material.opacity = 0.85;
-    m.rotation.y = deep.rotation.y = 1.25; deep.renderOrder = 4; m.renderOrder = 5;
+    m.rotation.y = deep.rotation.y = s.look[0]; deep.renderOrder = 4; m.renderOrder = 5;
     const tag = textSprite(s.fits.map(f => FIT[f]).join(' · '), '#ffffff', 64, '#14100b'); g.add(m, deep, q, tag); slotGfx.add(g); } // the tag: which role the place suits (the person's ask, 2026-12-27)
   // the attackers' spawn
   const sp = MAPDATA.spawn, cells = [];
@@ -1865,7 +1865,7 @@ function startRound() {
     // defenders start on their spots (the person's rule); attackers start on their spawn
     const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor({ zone: f.zone, looks: L.looks }, i).slice(), way = f.side === 'atk' && routeFor({ zone: f.zone, looks: L.looks }, i);
     path.knifeLen = way ? way.knifeLen : 0; path.runLen = way ? way.runLen : 0;
-    const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
+    const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : p0.look[0], path, pi: 1,
       nades: L.nades.map(n => { const q = thrown[p.k].find(m => m.i === i && m.t === n.type); return { ...n, thrown: false, from: q ? q.from : null, at: q ? q.at : null, pop: q ? q.pop : null, hand: !!q && q.hand, pin: f.nadeSet && f.nadeSet[n.type] ? f.nadeFrom[n.type] : null }; }), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
       knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: !!L.hides, moves: 0, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), lead: null, odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
@@ -2880,6 +2880,8 @@ function snipeFace(u) {
     for (const T of lurkThreats(lurkKnows(u)).sort((a, b) => a.left - b.left)) { const a = see[T.lane].findIndex((seen, a) => seen && a * 3 >= T.s); if (a >= 0) { u.aimAt = lurkMap().lanes[T.lane].at[a]; break; } } }
   if (u.aimAt) u.face = Math.atan2(u.aimAt.x - u.x, u.aimAt.z - u.z); return !!u.aimAt;
 }
+/** Nobody is called: he looks the way the person drew for his hiding place (2026-12-27); where two ways are drawn, one after the other. */
+function lookOut(u) { const s = slots.find(s => s.name === u.slot); if (s) u.face = s.look[Math.floor(state.t / tune.look_turn) % s.look.length]; }
 /** The attack is on the plant: inside its area on the same floor, or this close to the bomb. */
 const onPlant = c => Math.abs(c.y - bomb.y) < 1.5 && (inArea(c.x, c.z, MAPDATA.plant.area) || farFrom(c, bomb) < tune.plant_alert_radius);
 /** A defender with no enemy in sight: get to the spot, hold it in his role, throw, change, defend the bomb. */
@@ -2903,7 +2905,8 @@ function thinkDef(u, dt) {
   if (isLurking(u)) return thinkLurk(u, dt);
   if (helps && !u.retook && (u.mode === 'hold' || u.mode === 'aid') && aid(u, dt)) return;
   if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, 'run'); return; }
-  if (u.mode === 'move' || u.mode === 'relocate') { u.mode = 'hold'; u.knife = false; u.quietT = tune.hide_again; }
+  if (u.mode === 'move' || u.mode === 'relocate') { const s = slots.find(s => s.name === u.slot); if (s && s.on && farFrom(s, u) < 2.5) Object.assign(u, { x: s.x, y: s.y, z: s.z }); u.mode = 'hold'; // up onto the crate
+    u.knife = false; u.quietT = tune.hide_again; }
   u.quietT += dt;
   if (u.mode === 'hold' && !u.retook) {
     if (u.role === 'anchor' && calm && u.kills > u.killsSeen && u.quietT >= tune.change_wait) { u.killsSeen = u.kills; if (!calls('def').some(k => farFrom(k, u) < tune.change_clear) && fallBack(u)) return; } // one down and nobody else near: another cover
@@ -2911,6 +2914,7 @@ function thinkDef(u, dt) {
     if (u.hides && !u.hidden && u.quietT >= tune.hide_again && !bomb.defuser) { u.hidden = true; u.spotted = u.opened = false; }
   }
   const aimed = u.role === 'sniper' && snipeFace(u), k = !aimed && calls('def').sort((a, b) => b.t - a.t)[0]; if (k) u.face = Math.atan2(k.x - u.x, k.z - u.z); // turned to where the last enemy was called
+  else if (!aimed && u.mode === 'hold' && !u.retook) lookOut(u);
   u.crouch = true; // defenders sit in their spots (the person's rule) and stand up only to shoot
   anim(u, 'crouch_idle');
 }
@@ -4456,7 +4460,7 @@ async function boot() {
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
   worldSkin(mapRoot); await mapLook(mapRoot);
-  slots = MAPDATA.spots.map(({ id, label, x, y, z, fits, odds = 1 }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, fits, odds, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
+  slots = MAPDATA.spots.map(({ id, label, x, y, z, fits, look = [0], on, odds = 1 }) => { look = look.map(a => a * Math.PI / 180); if (on) return { name: id, label, fits, odds, look, on, x, y, z }; const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, fits, odds, look, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
