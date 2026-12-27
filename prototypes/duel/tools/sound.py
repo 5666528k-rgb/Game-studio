@@ -24,6 +24,22 @@ def trim(x, peak=0.89, tail=0.02, pre=0.003):
     x = x[s:e] / a.max() * peak; n = min(len(x), int(0.03 * SR)); x[-n:] *= np.linspace(1, 0, n)[:, None]
     return x
 
+def band(x, lo, hi):
+    """Only what lies between lo and hi Hz, with soft edges."""
+    f = np.fft.rfftfreq(len(x), 1 / SR); k = 1 / (1 + (lo / np.maximum(f, 1)) ** 8) / (1 + (f / hi) ** 8)
+    return np.fft.irfft(np.fft.rfft(x) * k, len(x))
+
+def radio(x, hiss=0.03, on=0.09, off=0.16):
+    """A voice over a walkie-talkie: the key clicks, a narrow overdriven voice in static, a burst of static when the key is let go."""
+    rng = np.random.default_rng(7); v = band(x[:, 0], 450, 2900); v = np.tanh(v / v.std() * 0.9) * 0.62   # overdriven, every phrase equally loud
+    v = band(v, 380, 3300); a, b = int(on * SR), int(off * SR); y = np.zeros(a + len(v) + b); y[a:a + len(v)] = v
+    n = band(rng.standard_normal(len(y)), 500, 4200); n /= n.std(); lev = np.full(len(y), hiss)
+    lev[:int(0.035 * SR)] = 0.2; lev[-b:] = 0.24 * np.linspace(1, 0.35, b)                                       # squelch at both ends
+    y += n * lev
+    for at in (int(0.004 * SR), len(y) - b): m = int(0.006 * SR); y[at:at + m] += 0.55 * np.sin(np.arange(m) * 2 * np.pi * 1300 / SR) * np.linspace(1, 0, m)
+    e = int(0.004 * SR); y[:e] *= np.linspace(0, 1, e); y[-e:] *= np.linspace(1, 0, e)
+    return (y / np.abs(y).max() * 0.92)[:, None]
+
 def steps(x, want, length):
     """The clearest separate footsteps in a long take."""
     a = np.abs(x).max(1); w = int(0.01 * SR); env = np.array([a[i:i + w].max() for i in range(0, len(a) - w, w)]); gap = int(length / 0.01)
@@ -52,7 +68,8 @@ s['die_def'] = [trim(load(SRC / f'death_b{k}.mp3')) for k in (1, 2, 3)]
 s['burn'] = [trim(load(SRC / f'cloth{k}.mp3')) for k in (1, 2)]
 s['head'] = [trim(load(SRC / f'head{k}.mp3')) for k in (1, 2)]
 for name, f in dict(body='body', rifle='shot_rifle2', smg='shot_smg2', pistol='shot_pistol2', shotgun='shot_shotgun', sniper='shot_sniper', he='boom_he', bomb='boom_bomb', flash='flash', smoke='smoke', fire='fire', throw='throw', ignite='ignite1', planted='voice_planted', plant20='voice_plant20').items():
-    s[name] = [trim(load(SRC / (f + '.mp3')), pre=0.06 if f.startswith('voice') else 0.003)] # a word starts softly
+    voice = f.startswith('voice'); x = trim(load(SRC / (f + '.mp3')), pre=0.06 if voice else 0.003) # a word starts softly
+    s[name] = [radio(x) if voice else x]
 data = {k: [pack(x, '80k') for x in v] for k, v in s.items()}
 print({k: [round(len(x) / SR, 2) for x in v] for k, v in s.items()})
 for name, f in zip(('music_plan', 'music_battle'), sys.argv[2:4]):
