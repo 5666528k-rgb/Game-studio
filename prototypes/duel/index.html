@@ -1,6 +1,6 @@
 <!doctype html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
-<!-- Question: Держит ли PvP-дуэль 1 на 1 (матч до 7 побед, общий банк, 3 решения на бойца, колл капитана) внимание двух игроков? -->
+<!-- Question: Держит ли PvP-дуэль 1 на 1 (матч из 16 раундов, общий банк, 3 решения на бойца, колл капитана) внимание двух игроков? -->
 <!-- Date: 2026-12-21 (grown from the round prototype of 2026-12-15) -->
 <html lang="ru">
 <head>
@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Dust: Autochess</title>
-<meta name="claude:search" content="Браузерная 3D тактическая дуэль 1 на 1: два капитана по пять бойцов, матч до 7 побед, общий банк, стойки, гранаты на карту, колл капитана, игра против бота или вдвоём за одним экраном. Состав собирают из карточек игроков с точностью, реакцией и хедшотами.">
+<meta name="claude:search" content="Браузерная 3D тактическая дуэль 1 на 1: два капитана по пять бойцов, матч из 16 раундов, общий банк, стойки, гранаты на карту, колл капитана, игра против бота или вдвоём за одним экраном. Состав собирают из карточек игроков с точностью, реакцией и хедшотами.">
 <style>
 :root{color-scheme:dark;--bg:#1a130c;--panel:#241a10ee;--panel2:#2e2216;--line:#4a3722;--ink:#f3e6cf;--dim:#c2b092;--sand:#d9a35b;--blue:#4c8fe0;--orange:#ff7a1a;--good:#6cc46a;--bad:#e5534b}
 *{box-sizing:border-box;min-width:0}
@@ -3307,7 +3307,7 @@ function drawSquads(on, fight) {
   const [p1, p2] = pair(), left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : 5, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
   setHTML($('#sqA'), row(p1)); setHTML($('#sqB'), row(p2)); el.classList.toggle('short', !fight);
   setHTML($('#sqS'), `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? `<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button></div>` : ''}`);
-  if (!fight) { $('#timer').className = ''; setHTML($('#timer'), `<small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я половина' : ''}</small>`); }
+  if (!fight) { $('#timer').className = ''; setHTML($('#timer'), `<small>раунд ${match.round + 1} из ${matchRounds()}</small>`); }
 }
 /** The lower edge of whatever stands on top of the screen: the row of cards, the bar. */
 let topWas = 0, topAt = -1; addEventListener('resize', () => { topAt = -1; });
@@ -3319,7 +3319,7 @@ function topEdge() {
 /** The top bar (ТЗ 7.1): score, plan timer, the squad's bank, tempo or defence rule, the estimate of the other bank. */
 function topbarHTML() {
   const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
-  const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я пол.' : ''}</small></div>`;
+  const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1} из ${matchRounds()}</small></div>`;
   const st = '<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
   const mode = p.side === 'atk' ? `<span class="lab">Дым и огонь</span>${sel3(HAZARDS, 'haz', p.haz)}` : '';
   if (live) return ''; // the fight and the pause: all of it is in the row on top
@@ -3666,15 +3666,18 @@ function renderFeed(until = Infinity) {
 function setWords(on) { wordsOn = on; store.set('words', on ? 'on' : 'off'); renderFeed(REPLAY.on ? REPLAY.t : Infinity); if (scene === 'play') buildUI(); }
 let toastT = null;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
+/** Rounds in a match: each player attacks for one half and defends for the other. */
+const matchRounds = () => tune.half_rounds * 2;
 /** After a round: verdict, score, money for both, and the review of everyone's routes on the map (ТЗ 7.2). */
 function showResults() {
   const r = state.result, [p1, p2] = pair(), wp = sideOwner(r.winner), solo = match.mode !== 'hotseat', won = wp === my();
-  match.over = p1.score >= tune.wins_needed || p2.score >= tune.wins_needed;
+  match.over = match.round + 1 >= matchRounds(); // every round is played, more rounds won takes the match, equal is a draw (the person's rule, 2026-12-27)
+  const lead = p1.score === p2.score ? null : p1.score > p2.score ? p1 : p2, mine = lead === my(); // whose match it is: not always his who took the last round
   const head = solo ? (won ? 'РАУНД ВАШ' : 'РАУНД ПРОИГРАН') : 'РАУНД: ' + wp.name.toUpperCase();
   const money = p => (r.money[p.k] || []).map(([w, n]) => `+${fmt$(n)} ${w}`).join(', ') || '—';
   const half = !match.over && match.round + 1 === tune.half_rounds;
-  if (match.over && solo && !match.paid) { match.paid = won ? tune.card_win : tune.card_loss; club.coins += match.paid; saveClub(); }
-  $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${solo ? (won ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(wp.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
+  if (match.over && solo && !match.paid) { match.paid = !lead ? tune.card_draw : mine ? tune.card_win : tune.card_loss; club.coins += match.paid; saveClub(); }
+  $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${!lead ? '#ffd75a' : mine || !solo ? '#5fd36a' : '#ff5a4a'}">${!lead ? 'НИЧЬЯ' : solo ? (mine ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(lead.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
     <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
     ${whyHTML()}
@@ -3683,6 +3686,7 @@ function showResults() {
     <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * 5) + '.' : ''}</p>
     ${match.paid ? `<p><b>+${match.paid} жетонов</b> за матч, всего ${club.coins}. На них покупают карточки игроков.</p>` : ''}
     <div class="row">${match.over ? match.mode === 'net' ? '<button class="go" data-menu>В меню</button><button data-replay>Повтор раунда</button>' : `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-replay>Повтор раунда</button><button data-club="open">Карточки игроков</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>`}</div>`;
+  $('#toast').hidden = true; // it would lie over the verdict
   $('#overlay').className = 'review'; $('#overlay').hidden = false; buildUI();
 }
 function nextRound() {
@@ -3968,7 +3972,7 @@ function drawClub() {
   const v = clubView, five = CARDS.squad(club), box = $('#obox'), at = box.scrollTop, owned = [...club.mine, ...club.own.map(CARDS.byId)].sort((a, b) => CARDS.rating(b) - CARDS.rating(a)), tab = (id, n) => `<button data-club="tab:${id}" aria-pressed="${v.tab === id}">${n}</button>`;
   const lists = {
     mine: () => `<p>Нажмите карточку, и игрок сядет на место ${v.slot + 1}. Если он уже в составе, они поменяются местами.</p><div class="pgrid">${owned.map(c => { const k = club.five.indexOf(c.id); return `<div class="pcell">${playerCard(c, 'button', `data-club="put:${c.id}"`, k >= 0 ? `<em>в составе, ${k + 1}</em>` : '')}${/^my/.test(c.id) ? `<div class="row"><button data-club="code:${c.id}">Код</button><button data-club="drop:${c.id}">Удалить</button></div>` : ''}</div>`; }).join('')}</div>`,
-    shop: () => `<p>Жетоны дают за матчи: победа ${tune.card_win}, поражение ${tune.card_loss}. За настоящие деньги ничего не продаётся.</p><div class="pgrid">${CARDS.ALL.filter(c => !club.own.includes(c.id)).sort((a, b) => CARDS.price(a) - CARDS.price(b)).map(c => `<div class="pcell">${playerCard(c)}<button data-club="buy:${c.id}" ${club.coins < CARDS.price(c) ? 'disabled' : ''}>Купить: ${CARDS.price(c)}</button></div>`).join('')}</div>`,
+    shop: () => `<p>Жетоны дают за матчи: победа ${tune.card_win}, ничья ${tune.card_draw}, поражение ${tune.card_loss}. За настоящие деньги ничего не продаётся.</p><div class="pgrid">${CARDS.ALL.filter(c => !club.own.includes(c.id)).sort((a, b) => CARDS.price(a) - CARDS.price(b)).map(c => `<div class="pcell">${playerCard(c)}<button data-club="buy:${c.id}" ${club.coins < CARDS.price(c) ? 'disabled' : ''}>Купить: ${CARDS.price(c)}</button></div>`).join('')}</div>`,
     make: () => `<div class="maker"><div class="fields"><label for="pc_name">Имя на карточке<input id="pc_name" maxlength="14" autocomplete="off" value="${esc(v.form.name || '')}"></label>${CARDS.FIELDS.map(([id, n, , , eg]) => `<label for="pc_${id}">${n}<input id="pc_${id}" inputmode="decimal" autocomplete="off" placeholder="${eg}" value="${esc(v.form[id] || '')}"></label>`).join('')}</div><div id="pcview">${previewHTML()}</div></div>
       <p>Цифры видны на <a href="https://csdb.gg/" target="_blank" rel="noopener">csdb.gg</a>, если у игрока в Steam открыты «сведения об играх». Пустое поле считается средним для его рейтинга. Реакцию никто не измеряет: здесь это оценка по рейтингу и K/D.</p>
       <label class="agree" for="pc_ok"><input type="checkbox" id="pc_ok" ${v.ok ? 'checked' : ''}> Это моя статистика, или игрок разрешил взять его данные</label>
@@ -4028,7 +4032,7 @@ function nextPlanner() {
 function showCurtain(p) {
   scene = 'curtain'; $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#buy').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true;
   $('#obox').innerHTML = `<div class="side-mark" style="background:${p.side === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${SIDE_NAME[p.side].toUpperCase()}</div>
-    <h1>Ход: ${esc(p.name)}</h1><p>Счёт ${match.players[0].score} : ${match.players[1].score}, раунд ${match.round + 1}. Второй игрок, отвернитесь.</p>
+    <h1>Ход: ${esc(p.name)}</h1><p>Счёт ${match.players[0].score} : ${match.players[1].score}, раунд ${match.round + 1} из ${matchRounds()}. Второй игрок, отвернитесь.</p>
     <div class="row"><button class="go" data-open>Открыть план (Enter)</button></div>`;
   $('#overlay').className = 'curtain'; $('#overlay').hidden = false;
 }
@@ -4124,7 +4128,7 @@ const scenes = {
   title: {
     enter() {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
-        <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
+        <p>Матч идёт ${matchRounds()} раундов: ${tune.half_rounds} за атаку и ${tune.half_rounds} за защиту. Побеждает тот, кто выиграл больше раундов, при равном счёте ничья. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
         <p>Раунд начинается с карт: открываются три из колоды бафов, у вас и у соперника одинаковые. Каждый тайно оставляет одну. После раунда есть повтор и три момента, которые его решили.</p>
         <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Энтри, Поддержка, Люркер, у защиты Якорь, Поддержка, Люркер, а с M24 ещё Снайпер) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Ваш состав · рейтинг ${CARDS.mean(CARDS.squad(club))}</h3><p>${CARDS.squad(club).map(c => `${esc(c.name)} <b>${CARDS.rating(c)}</b>`).join(' · ')}</p><div class="row"><button data-club="open">Карточки игроков</button></div>

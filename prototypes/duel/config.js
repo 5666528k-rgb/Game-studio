@@ -1,5 +1,5 @@
 // PROTOTYPE - NOT FOR PRODUCTION
-// Question: Держит ли PvP-дуэль 1 на 1 (матч до 7 побед, общий банк, 3 решения на бойца, колл капитана) внимание двух игроков?
+// Question: Держит ли PvP-дуэль 1 на 1 (матч из 16 раундов, общий банк, 3 решения на бойца, колл капитана) внимание двух игроков?
 // Date: 2026-12-21 (from the round prototype of 2026-12-15)
 // Every tuning value lives here, each with value, min, max and step. The game reads them live
 // through tune.<name> (index.html); the tweak panel, an add-on, writes them back here.
@@ -17,8 +17,7 @@ window.CONFIG = {
   round_time: { value: 60, min: 20, max: 120, step: 1 },       // s: not planted by then, the attack wins the round
   pause_time: { value: 10, min: 0, max: 60, step: 1 },         // s of tactical pause per side and round, in as many pieces as it likes
   // ---- Match (ТЗ 2026-12-21: MR6, first to 7, sides swap after 6 rounds) ----
-  wins_needed: { value: 7, min: 1, max: 16, step: 1 },
-  half_rounds: { value: 6, min: 1, max: 15, step: 1 },        // rounds before the sides swap
+  half_rounds: { value: 8, min: 1, max: 15, step: 1 },        // rounds on each side: a match is two halves, all of them are played (the person's rule, 2026-12-27)
   freeze_time: { value: 0, min: 0, max: 90, step: 1 },        // s to plan a round; 0 = no limit (the person's rule, 2026-12-21: no timer)
   timeout_bonus: { value: 20, min: 5, max: 60, step: 1 },      // s a timeout adds, once per half
   call_delay: { value: 1.75, min: 0, max: 5, step: 0.05 },     // s between the captain's call and the fighters acting on it
@@ -249,6 +248,7 @@ window.CONFIG = {
   card_bot_follow: { value: 0.5, min: 0, max: 1, step: 0.1 },    // how far the bot's squad goes after the player's rating, away from 60 (1 = always as strong)
   card_start_coins: { value: 600, min: 0, max: 10000, step: 50 },// coins a new captain has (only earned in the game, never sold)
   card_win: { value: 300, min: 0, max: 5000, step: 10 },         // coins for a match won
+  card_draw: { value: 200, min: 0, max: 5000, step: 10 },        // for a draw
   card_loss: { value: 120, min: 0, max: 5000, step: 10 },        // and lost
   buff_cash: { value: 3000, min: 0, max: 20000, step: 250 },     // $ into the bank at once
   fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
