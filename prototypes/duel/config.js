@@ -312,7 +312,8 @@ window.MAPDATA = {
   grid: { colPx: 157.3, rowPx: 157.3, row0Px: 0 }, // 157.3 units = 6 m
   // Areas are [colFrom, rowFrom, colTo, rowTo] on the grid: column A = 0..1, B = 1..2; row 15 = 15..16.
   // The open side: no outer wall in front of the attack's start (from x0 to x1 at z), and the sand outside falls from the highest floor to the yard's between the two z of sand
-  open: { x0: 3, x1: 25.8, z: 95, thick: 0.53, top: 4.8, sand: [62, 84] },
+  open: { x0: 3, x1: 25.8, z: 95, thick: 0.53, top: 4.8, sand: [62, 84],
+    west: [[17.6, 26.3, -3.2], [61.3, 74.3, 0]] }, // where only a kerb closes the map on the west: from z, to z, floor there
   spawn: { name: 'Старт атаки', color: '#4c8fe0', area: [0.9, 16.15, 4.2, 16.8] },
   plan_view: [33, 38, 66, 78], // the camera of the plan: middle x, z and width, depth in metres that must fit, so every hiding place shows
   doors_swapped: ['mid'],      // door pairs whose left leaf opens toward the attack and the right one away; the others the other way round

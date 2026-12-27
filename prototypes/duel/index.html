@@ -945,7 +945,7 @@ function underShape(o, cb) {
 /** What the shapes on the map hide: every crate, barrel, car and low wall blocks the lines of sight below its top, as tall as it is.
  *  (Until 2026-12-25 all crates were cut to 2/3 of a fighter; now they have the heights measured on Dust 2.) */
 function setCover(root) {
-  const crate = new Set(), shapes = []; root.traverse(o => { if (/^(Crate|MidFence|PitParapet|SiteCurb|Sack|Container|Car|Barrel)/.test(o.name) && !shapes.includes(o.parent)) shapes.push(o); }); // a prop once, even when it is a group of meshes
+  const crate = new Set(), shapes = []; root.traverse(o => { if (/^(Crate|MidKerb|PitParapet|SiteCurb|Sack|Container|Car|Barrel)/.test(o.name) && !shapes.includes(o.parent)) shapes.push(o); }); // a prop once, even when it is a group of meshes
   for (const o of shapes) { const cells = [], top = underShape(o, i => cells.push(i)).max.y; for (const i of cells) { COVER[i] = Math.max(COVER[i], top); if (/^(Crate|Container)/.test(o.name)) crate.add(i); } }
   // a crate taller than a man is a wall for the sight, unless somebody can stand near it on a higher floor and look over it
   for (const i of crate) { if (COVER[i] - NAV.h[i] / 10 < tune.full_cover_h) continue; const x = i % NX, z = Math.floor(i / NX); let over = bridgeCell[i];
@@ -1380,6 +1380,8 @@ function buildZones() {
 }
 /** The land round the map: level with the highest floor (top), but down at the attack's yard on the open side, so it hides nobody there (the person's rule, 2026-12-27). */
 const landY = (z, top) => top * (1 - THREE.MathUtils.smoothstep(z, MAPDATA.open.sand[0], MAPDATA.open.sand[1]));
+/** The same land west of the map (x <= 0): where only a kerb closes the map (MAPDATA.open.west) it begins at the floor's height and rises going away. */
+const landWest = (x, z, top) => { let y = landY(z, top); for (const [z0, z1, h] of MAPDATA.open.west) { const S = THREE.MathUtils.smoothstep, k = S(z, z0 - 6, z0) * (1 - S(z, z1, z1 + 6)) * (1 - S(-x, 2, 20)); y += (Math.min(y, h) - y) * k; } return y; };
 /** Take away the outer wall in front of the attack's start: from the camera it hid the fighters. Only the picture changes: nobody can walk or see past the edge of the walk grid. */
 function openStart(root) {
   const { x0, x1, z, thick, top } = MAPDATA.open, v = new THREE.Vector3(); let mat = null; root.updateMatrixWorld(true);
@@ -1402,7 +1404,7 @@ function buildSand() {
         const j = nz * NX + nx; if (!Number.isNaN(lvl[j])) continue; const v = seen.get(j); if (v === undefined) { seen.set(j, lvl[i]); next.push(j); } else seen.set(j, Math.max(v, lvl[i])); } }
     for (const j of next) lvl[j] = seen.get(j); q.length = 0; q.push(...next);
   }
-  for (let i = 0; i < N; i++) { const x = i % NX, z = (i - x) / NX; if (NAV.sight[i] !== '1' && (x === 0 || z === 0 || x === NX - 1 || z === NZ - 1)) lvl[i] = landY((z + .5) * R, maxLvl); } // the rim meets the land around
+  for (let i = 0; i < N; i++) { const x = i % NX, z = (i - x) / NX; if (NAV.sight[i] !== '1' && (x === 0 || z === 0 || x === NX - 1 || z === NZ - 1)) lvl[i] = x ? landY((z + .5) * R, maxLvl) : landWest(0, (z + .5) * R, maxLvl); } // the rim meets the land around
   const pos = [], uv = [], idx = [];
   const quad = (x0, z0, x1, z1, y) => { const k = pos.length / 3; pos.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1); uv.push(x0 / 8, z0 / 8, x1 / 8, z0 / 8, x1 / 8, z1 / 8, x0 / 8, z1 / 8); idx.push(k, k + 2, k + 1, k, k + 3, k + 2); };
   const solid = i => NAV.sight[i] !== '1'; // smooth the heights over the voids, then share the corners: slopes, no steps
@@ -1412,8 +1414,8 @@ function buildSand() {
   for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) if (solid(z * NX + x)) { const a = vert(x, z), b = vert(x + 1, z), c = vert(x + 1, z + 1), d = vert(x, z + 1); idx.push(a, c, b, a, d, c); }
   const W = NX * R, D = NZ * R, F = 400, y = maxLvl - 0.02; // the land around the map
   quad(-F, -F, W + F, 0, y); quad(-F, D, W + F, D + F, landY(D, maxLvl) - 0.02);
-  const slope = (x0, x1) => { for (let z = 0; z <= NZ; z++) { const k = pos.length / 3, h = landY(z * R, maxLvl) - 0.02; pos.push(x0, h, z * R, x1, h, z * R); uv.push(x0 / 8, z * R / 8, x1 / 8, z * R / 8); if (z) idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } };
-  slope(-F, 0); slope(W, W + F);
+  const slope = (x0, x1) => { for (let z = 0; z <= NZ; z++) { const k = pos.length / 3, h = x => (x <= 0 ? landWest(x, z * R, maxLvl) : landY(z * R, maxLvl)) - 0.02; pos.push(x0, h(x0), z * R, x1, h(x1), z * R); uv.push(x0 / 8, z * R / 8, x1 / 8, z * R / 8); if (z) idx.push(k - 2, k, k - 1, k - 1, k, k + 1); } };
+  const west = [-F, -20, -16, -12, -8, -5, -2, 0]; for (let k = 1; k < west.length; k++) slope(west[k - 1], west[k]); slope(W, W + F);
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#8c867c'; x.fillRect(0, 0, 256, 256);
   let sd = 7; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647; // a fixed pattern, not the game's dice
@@ -3236,13 +3238,13 @@ const PROP_FOR = [['crate', /^CratePainted/], ['wcrate', /^CrateWood/], ['pallet
 /** Meshy's paints come out very bright; these calm them down to the map. */
 const PROP_TONE = { crate: 0xe0dcc8, stack: 0xe6bfa4, barrel: 0xe6bfa8, bags: 0xe0d8c4, pallet: 0xe8e0d0, wcrate: 0xc9a27c, window: 0xe2d6c4, awning: 0xf0d8c0, container: 0xb8d4f4 };
 /** What hangs on the walls above the men's heads: model, a point in front of the wall, the way to the wall, middle height, model height. The wall itself is found with a ray. */
-const WALL_PROPS = [['window', 28.5, 11, 0, -1, 5.6, 1.9], ['ac', 37.6, 11, 0, -1, 6.1, 0.9], ['window', 40.2, 11, 0, -1, 5.6, 1.9], ['lamp', 50, 3.4, 0, -1, 6.2, 1.0],
-  ['window', 31, 51, 0, -1, 3.1, 1.9], ['awning', 44.2, 51, 0, -1, 3.3, 1.7], ['ac', 41, 51, 0, -1, 3.7, 0.9], ['window', 15, 42, 0, -1, 3.1, 1.9], ['lamp', 20.6, 42, 0, -1, 3.2, 1.0],
+const WALL_PROPS = [['window', 28.5, 11, 0, -1, 5.6, 1.9], ['ac', 37.6, 11, 0, -1, 6.1, 0.9], ['window', 40.2, 11, 0, -1, 5.6, 1.9], ['lamp', 50, 3.4, 0, -1, 5.6, 1.0],
+  ['window', 36, 51, 0, -1, 3.1, 1.9], ['awning', 44.2, 51, 0, -1, 3.3, 1.7], ['ac', 41, 51, 0, -1, 3.7, 0.9], ['window', 15, 42, 0, -1, 3.1, 1.9], ['lamp', 20.6, 42, 0, -1, 3.2, 1.0],
   ['awning', 17.6, 69.5, 0, -1, 3.3, 1.7], ['window', 22.4, 69.5, 0, -1, 3.1, 1.9], ['ac', 26, 69.5, 0, -1, 3.8, 0.9], ['window', 12.4, 93.4, 0, -1, 3.1, 1.9], ['window', 4.4, 14.6, 0, -1, 1.3, 1.9], ['lamp', 11, 23.4, 0, -1, 0.2, 1.0],
   ['window', 55, 12, 1, 0, 4.4, 1.9], ['ac', 55, 16.5, 1, 0, 4.6, 0.9], ['window', 55, 39.4, 1, 0, 3.1, 1.9], ['lamp', 55, 45.6, 1, 0, 3.2, 1.0], ['window', 55, 49.6, 1, 0, 3.1, 1.9],
   ['awning', 49.4, 33, -1, 0, 3.4, 1.6], ['window', 49.4, 38, -1, 0, 3.1, 1.9], ['ac', 49.4, 43, -1, 0, 3.7, 0.9], ['window', 42, 67.6, -1, 0, 3.1, 1.9], ['lamp', 42, 63, -1, 0, 3.4, 1.0],
-  ['window', 7.6, 50, 1, 0, 1.4, 1.9], ['lamp', 7.6, 44, 1, 0, 0.6, 1.0], ['window', 12, 53, 1, 0, 3.1, 1.9], ['ac', 12, 58.6, 1, 0, 3.6, 0.9], ['lamp', 24.6, 31, -1, 0, 5.8, 1.0],
-  ['window', 5, 69, -1, 0, 3.1, 1.9], ['awning', 5, 75, -1, 0, 3.4, 1.6], ['window', 5, 88.6, -1, 0, 3.1, 1.9], ['window', 33.6, 75, 1, 0, 3.1, 1.9], ['ac', 33.6, 78.4, 1, 0, 3.7, 0.9], ['lamp', 33.6, 86.4, 1, 0, 3.2, 1.0]];
+  ['window', 12, 53, 1, 0, 3.1, 1.9], ['ac', 12, 58.6, 1, 0, 3.6, 0.9], ['lamp', 24.6, 31, -1, 0, 5.8, 1.0],
+  ['window', 5, 88.6, -1, 0, 3.1, 1.9], ['lamp', 33.6, 86.4, 1, 0, 2.5, 1.0]];
 /** Houses of the town behind the outer walls: x, z, turn, height. Never on the inner blocks: they would hide the round. They throw no shadow, or Long would lie in the dark. */
 const TOWN = [[4, 5.6, 0, 9.5], [15.5, 7.4, 0.05, 8.6], [31, 1.4, 0, 10.5], [48, -4.4, 0, 9], [63, 11, -1.57, 10], [68.6, 28, -1.5, 9], [68, 41, -1.57, 9.6], [68.4, 66, -1.6, 8.6], [61, 84, 3.0, 9.4], [45, 85, 3.14, 8.6], [-4, 47, 1.57, 9]];
 /** One Meshy paint for the map: calmer colour, sand lying on what faces up, grime in patches. */
