@@ -143,7 +143,41 @@ window.CONFIG = {
   support_catch: { value: 1.15, min: 1, max: 2, step: 0.05 },  // x the first one's speed while the Support catches up with him
   past_rounds: { value: 2, min: 1, max: 5, step: 1 },          // "Дефолт" checks the spots held by the enemy in this many last rounds
   shot_alert: { value: 3, min: 0, max: 10, step: 0.5 },        // s after being shot at, or after taking a dead man's place, that even "Без чека" looks into the called spots
-  lurk_fight: { value: 1.5, min: 0.2, max: 6, step: 0.1 },     // s: gunfire on another line this fresh sends the Lurker down his own
+// ---- The defence's Lurker (the person's rule, 2026-12-27: he does not sit, he comes from behind): the numbers are mine ----
+  lurk_think: { value: 0.8, min: 0.2, max: 3, step: 0.1 },     // s between two looks at where the attack is and how to get round it
+  lurk_memory: { value: 6, min: 1, max: 20, step: 0.5 },       // s he keeps in mind where an attacker was last heard or called
+  lurk_avoid: { value: 8, min: 1, max: 30, step: 1 },          // x the length of his way over ground an attacker looks at (lurk_front m before his face)
+  lurk_front: { value: 26, min: 0, max: 60, step: 1 },         // m
+  lurk_hold: { value: 6, min: 0, max: 20, step: 0.5 },         // s a round he may stand behind a corner until a man turns away or goes by
+  lurk_reach: { value: 60, min: 10, max: 150, step: 5 },       // m on foot: how far a place to let the attack run past may be
+  lurk_deep: { value: 24, min: 0, max: 80, step: 1 },          // m on foot from the bomb: nearer than this he looks for no such place, nobody would run past it
+  lurk_clear: { value: 30, min: 0, max: 80, step: 1 },         // m: no attacker who has yet to pass him may be this near when he comes out
+  lurk_wait: { value: 32, min: 5, max: 60, step: 1 },          // s of the round after which he comes out whatever happens
+  lurk_quiet: { value: 14, min: 0, max: 40, step: 1 },         // m from his man where he goes on at a walk
+  lurk_back: { value: 0.3, min: 0, max: 1, step: 0.05 },       // s later an attacker reacts to the Lurker who has got behind his back
+  bot_lurk: { value: 0.5, min: 0, max: 1, step: 0.05 },        // how often the bot's defence sends one Lurker
+  // ---- The defence's Anchor, Support and Sniper (the person's rules, 2026-12-27): the numbers are mine ----
+  fight_fresh: { value: 2, min: 0.5, max: 6, step: 0.5 },      // s after a shot that a fight is still going on
+  open_near: { value: 8, min: 2, max: 25, step: 1 },           // m: an enemy this close leaves a hidden defender no choice, he comes out first
+  sure_hp: { value: 45, min: 0, max: 100, step: 5 },           // the calm Support shoots at an enemy with no more health than this
+  sure_range: { value: 22, min: 5, max: 60, step: 1 },         // m: or this close to one who looks elsewhere
+  anchor_brave: { value: 2, min: 1, max: 5, step: 1 },         // the aggressive Anchor starts the fight against no more enemies than this
+  anchor_moves: { value: 2, min: 0, max: 6, step: 1 },         // times a round he takes a better place
+  anchor_reach: { value: 26, min: 5, max: 60, step: 1 },       // m: how far that place may be
+  hide_again: { value: 2.5, min: 0, max: 10, step: 0.5 },      // s of quiet before he hides again
+  change_clear: { value: 15, min: 3, max: 40, step: 1 },       // m: no other enemy known this near, then the calm Anchor changes his cover after a kill
+  bomb_nade_near: { value: 14, min: 4, max: 40, step: 1 },     // m from the bomb: attackers this near bring fire or smoke onto it
+  screen_hp: { value: 100, min: 10, max: 100, step: 5 },        // a teammate under fire with no more health than this gets a smoke before him
+  aid_reach: { value: 60, min: 10, max: 150, step: 5 },        // m: how far the aggressive Support runs to a fight
+  aid_quiet: { value: 4, min: 1, max: 15, step: 0.5 },         // s without news before he goes back into a hiding place
+  guard_from: { value: 20, min: 0, max: 50, step: 1 },         // m: a defender who sees the bomb from his place this near defends it from there
+  react_snipe: { value: 0.12, min: 0.03, max: 1, step: 0.01 }, // s: the Sniper's reaction on the way he was aiming at
+  // ---- The camera and the fight in words (the person's rules, 2026-12-27) ----
+  squad_pad: { value: 0.7, min: 0, max: 5, step: 0.1 },        // m round the five in the purchase and the plan
+  fight_pad: { value: 4, min: 0, max: 20, step: 0.5 },         // m round the living squad in the fight
+  fight_near: { value: 40, min: 15, max: 120, step: 1 },       // m: the camera of the whole squad comes no closer
+  cam_pull: { value: 3, min: 0.2, max: 8, step: 0.1 },         // s the camera draws back after the start
+  words_join: { value: 2.5, min: 0, max: 10, step: 0.5 },      // s: hits of one shooter on one man this close together are one line
   // ---- Routes (the person's rule, 2026-12-24: a rush takes the shortest way, a check comes out wide, along the far wall): the numbers are mine ----
   lane_width: { value: 6, min: 2, max: 15, step: 0.5 },        // m either side of a line that still count as the same lane
   wide_reach: { value: 7, min: 0, max: 15, step: 0.5 },        // m a checking fighter steps off the shortest way to come out wide; 0 = never
@@ -267,24 +301,24 @@ window.MAPDATA = {
   // Hiding places of the defence, only these. The names are of the circles the person drew on 2026-12-22, moved to the same places of
   // the new map (2026-12-25), behind its own crates, cars and corners. x, z in metres, y: the floor there.
   spots: [
-    { id: 'N1', label: 'Гусь', x: 54.6, z: 2.6, y: 3.2 },
-    { id: 'N2', label: 'Угол шорта', x: 24.2, z: 10.0, y: 2.4 },
-    { id: 'N3', label: 'За ящиком', x: 40.6, z: 15.9, y: 2.4 },
-    { id: 'N4', label: 'Двойной', x: 35.9, z: 9.6, y: 2.4 },
-    { id: 'N5', label: 'За машиной', x: 59.8, z: 23.6, y: 0 },
-    { id: 'N6', label: 'Икс', x: 13.4, z: 22.2, y: -3.2 },
-    { id: 'N7', label: 'Верх лестницы', x: 28.2, z: 26.4, y: 2.4 },
-    { id: 'N8', label: 'Угол у машины', x: 60.6, z: 32.8, y: 0 },
-    { id: 'N9', label: 'Ящик шорта', x: 27.9, z: 42.2, y: 0 },
-    { id: 'N10', label: 'Двери мида', x: 3.8, z: 34.8, y: -3.2 },
-    { id: 'N11', label: 'Под лестницей', x: 27.9, z: 35.4, y: 0 },
-    { id: 'N12', label: 'Угол лонга', x: 44.4, z: 26.3, y: 0 },
-    { id: 'N13', label: 'Синий', x: 41.7, z: 49.6, y: 0 },
-    { id: 'N14', label: 'Ниша лонга', x: 62.4, z: 54.2, y: 0 },
-    { id: 'N15', label: 'Ниша шорта', x: 36.4, z: 39.2, y: 0.5 },
-    { id: 'N16', label: 'Двери лонга', x: 29.8, z: 62.2, y: 0 },
-    { id: 'N17', label: 'Яма', x: 54.6, z: 72.8, y: -4.4 },
-    { id: 'N18', label: 'Тупик', x: 41.2, z: 72.6, y: 0 },
+    { id: 'N1', label: 'Гусь', x: 54.6, z: 2.6, y: 3.2, fits: ['sniper'] },
+    { id: 'N2', label: 'Угол шорта', x: 24.2, z: 10.0, y: 2.4, fits: ['sniper', 'anchor'] },
+    { id: 'N3', label: 'За ящиком', x: 40.6, z: 15.9, y: 2.4, fits: ['anchor'] },
+    { id: 'N4', label: 'Двойной', x: 35.9, z: 9.6, y: 2.4, fits: ['anchor', 'sniper'] },
+    { id: 'N5', label: 'За машиной', x: 59.8, z: 23.6, y: 0, fits: ['anchor'] },
+    { id: 'N6', label: 'Икс', x: 13.4, z: 22.2, y: -3.2, fits: ['support'] },
+    { id: 'N7', label: 'Верх лестницы', x: 28.2, z: 26.4, y: 2.4, fits: ['anchor'] },
+    { id: 'N8', label: 'Угол у машины', x: 60.6, z: 32.8, y: 0, fits: ['support'] },
+    { id: 'N9', label: 'Ящик шорта', x: 27.9, z: 42.2, y: 0, fits: ['support'] },
+    { id: 'N10', label: 'Двери мида', x: 3.8, z: 34.8, y: -3.2, fits: ['support'] },
+    { id: 'N11', label: 'Под лестницей', x: 27.9, z: 35.4, y: 0, fits: ['support'] },
+    { id: 'N12', label: 'Угол лонга', x: 44.4, z: 26.3, y: 0, fits: ['anchor', 'support'] },
+    { id: 'N13', label: 'Синий', x: 41.7, z: 49.6, y: 0, fits: ['support'] },
+    { id: 'N14', label: 'Ниша лонга', x: 62.4, z: 54.2, y: 0, fits: ['support'] },
+    { id: 'N15', label: 'Ниша шорта', x: 36.4, z: 39.2, y: 0.5, fits: ['support'] },
+    { id: 'N16', label: 'Двери лонга', x: 29.8, z: 62.2, y: 0, fits: ['support'] },
+    { id: 'N17', label: 'Яма', x: 54.6, z: 72.8, y: -4.4, fits: ['support'] },
+    { id: 'N18', label: 'Тупик', x: 41.2, z: 72.6, y: 0, fits: ['support'] },
   ],
   spots_first: ['N4', 'N2', 'N3', 'N12', 'N9', 'N5', 'N1'], // where fighters the player left without a place go, in this order
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)

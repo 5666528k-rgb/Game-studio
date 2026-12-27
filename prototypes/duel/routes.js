@@ -216,7 +216,8 @@ function planNades(p, ban = new Set()) {
     for (const f of p.squad) { const me0 = slots.find(s => s.name === f.slot); if (!me0) continue;
       for (const t of NADES) { if (!f.util[t]) continue; const far = q => Math.hypot(q.x - me0.x, q.z - me0.z), ok = q => q && far(q) <= nadeRange(t);
         if (!f.nadeSet[t] || !ok(f.utilTarget[t])) { f.nadeSet[t] = false; f.utilTarget[t] = null; }
-        const target = f.utilTarget[t] && f.nadeSet[t] ? f.utilTarget[t] : approaches().filter(q => ok(q) && far(q) > nadeSize(t) + 3 && !used.has(t + q.key)).sort((a, b) => far(a) - far(b))[0]; if (!target) continue;
+        if (f.stance === 'anchor' && f.fall === 'save' && !f.nadeSet[t]) continue; // he keeps his for the bomb, unless the player gave them a place
+        const calm = f.stance === 'support' && f.fall === 'save', target = f.utilTarget[t] && f.nadeSet[t] ? f.utilTarget[t] : approaches().filter(q => ok(q) && far(q) > nadeSize(t) + 3 && !used.has(t + q.key)).sort((a, b) => calm ? b.back - a.back || far(a) - far(b) : far(a) - far(b))[0]; if (!target) continue;
         if (target.key) used.add(t + target.key); const at0 = { x: target.x, y: target.y, z: target.z }, pop0 = arrival(at0) - (t === 'smoke' ? 1.5 : 0), wait = popDelay(t, far(at0)), at = Math.max(0.5, pop0 - wait);
         add(f, t, { target: at0, s: null, from: { x: me0.x, y: me0.y, z: me0.z }, at, pop: at + wait }); } }
     return out;
@@ -245,7 +246,7 @@ function planNades(p, ban = new Set()) {
 let WAYSIN = null;
 function approaches() {
   if (WAYSIN) return WAYSIN; WAYSIN = [];
-  for (const z of MAPDATA.zones) { const path = lineFor(z.id, 2), L = pathLen(path); for (const back of [20, 32, 46]) { const q = pointAt(path, L - back); if (WAYSIN.every(w => Math.hypot(w.x - q.x, w.z - q.z) > 7)) WAYSIN.push({ x: q.x, y: q.y, z: q.z, key: z.id + back }); } }
+  for (const z of MAPDATA.zones) { const path = lineFor(z.id, 2), L = pathLen(path); for (const back of [20, 32, 46, 60]) { const q = pointAt(path, L - back); if (WAYSIN.every(w => Math.hypot(w.x - q.x, w.z - q.z) > 7)) WAYSIN.push({ x: q.x, y: q.y, z: q.z, key: z.id + back, back }); } }
   return WAYSIN;
 }
 /** The earliest second an attacker can be at a point, at a run: what the defence times its grenades by. */
@@ -285,7 +286,7 @@ function atThrow(u, n) {
 /** Is it time for a grenade of the plan? An attacker throws at its place on his line, a defender at its second. One the player placed flies whatever happens; the game's own waits when a teammate would be hurt. */
 function dueNade(u) {
   if (aim && unitOf(aim.k, aim.i) === u) return null;
-  return u.nades.filter(n => !n.thrown && n.from && (u.side === 'atk' ? atThrow(u, n) && Math.abs(u.y - n.from.y) < 1.5 : byHand(u) && state.t >= n.at && state.t < n.at + 6)
+  return u.nades.filter(n => !n.thrown && n.from && (u.side === 'atk' ? atThrow(u, n) && Math.abs(u.y - n.from.y) < 1.5 : state.t >= n.at && state.t < n.at + 6)
     && farFrom(u, n.target) <= nadeRange(n.type) && (n.hand || !units.some(m => m.alive && m.side === u.side && Math.abs(m.y - n.target.y) < 2.5 && (n.type === 'flash' ? m !== u && farFrom(m, n.target) < tune.flash_radius * 0.6 && los(eye(m), { x: n.target.x, y: n.target.y + 0.3, z: n.target.z }) : n.type !== 'smoke' && farFrom(m, n.target) < nadeSize(n.type) + tune.nade_safe)))).sort((a, b) => a.at - b.at)[0] || null;
 }
 

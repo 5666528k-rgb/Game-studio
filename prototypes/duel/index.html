@@ -587,6 +587,12 @@ body.m #avatars .ntray .ngrp{margin-bottom:18px}
 .short .scr small,.short .scr i{display:none}
 body.rowtop #topbar{top:calc(max(4px,env(safe-area-inset-top)) + 80px)}body.rowtop #topbar .score{display:none}
 body:not(.m) #radar{top:calc(var(--se) + 8px)}#toast{top:calc(var(--se) + 14px)}body:not(.m) #feed,body.m #feed{top:calc(var(--se) + 8px)}
+/* the fight in words */
+body:not(.m) #feed.words{width:330px;max-width:calc(50vw - 330px);min-width:250px;align-items:stretch}#feed.words div{background:rgba(18,20,25,.8);border-left:3px solid transparent;border-radius:2px;padding:3px 9px;line-height:1.35;text-shadow:0 1px 2px #000}
+#feed.words em{font:700 15px/1 var(--num);color:#fff;font-style:normal;margin:0 6px 0 3px}#feed.words small{font-size:12px;color:#d3d7de}#feed.words i{font-style:normal;font-weight:700;color:#ff6a58;margin-left:7px}#feed.words .dead{border-left-color:#ff4b3a}
+#feed.words .wsum{font-weight:600;color:#d3d7de}#feed.words .atk{color:#a9d0ff}#feed.words .def{color:#ffd27a}
+body.m #feed.words{max-width:min(255px,calc(100vw - 122px))}body.m #feed.words div{font-size:11.5px;padding:2px 7px}body.m #feed.words em{font-size:13px;margin:0 4px 0 2px}body.m #feed.words small{font-size:11px}
+@media (orientation:portrait){body.m:not(.planning) #toast{top:calc(var(--se) + 184px)}}
 body.m:not(.planning) #radar,body.m.paused #radar{top:calc(var(--se) + 6px)}
 body.buying:not(.m) #wpop{top:calc(var(--se) + 8px)}body:not(.m) #wpop{padding:16px 20px}body:not(.m) #wpop .gunstage{height:120px}body:not(.m) #wpop .item{padding:5px 10px}
 #ui header{padding-top:0;min-height:0}#ui header::before,#ui header h1{display:none}#avatars{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%}
@@ -675,7 +681,7 @@ body.m #overlay.club .box{padding:20px 16px}
 @media (max-width:760px){#overlay.club .pfive{gap:4px}.pfive .pcard{padding:4px 2px!important}.pfive .pcard .top{display:block}.pfive .pcard .top>b{font-size:21px}.pfive .pcard .pic{display:block;height:44px}.pfive .pcard strong{font-size:11.5px}.pfive .pcard small{display:none}.pfive .nums b{font-size:14px}.pfive .nums span{font-size:9px!important}.pgrid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.maker{grid-template-columns:1fr 124px;gap:12px}.maker .fields{grid-template-columns:1fr}}
 .fcard .fh b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stats .ovr{display:inline-block;margin-left:4px;font-size:13px;line-height:16px}
 .fcard.buy .nums{grid-column:1/-1}@media (orientation:portrait){body.m .fcard.buy .nums{gap:0}body.m .fcard.buy .nums b{font-size:14px}body.m .fcard.buy .nums span{font-size:9px;letter-spacing:-.06em}}
-@media (orientation:landscape){body.m.planning:not(.buying) .fcard .ovr{display:none}}
+@media (orientation:landscape){body.m.planning:not(.buying) .fcard .ovr{display:none}body.m #dock .fcard .seg.st:has(button:nth-child(4)) button{font-size:8.8px;letter-spacing:-.06em}}
 @media (orientation:portrait){body.m #stats th,body.m #stats td{padding:4px 2px;font-size:11.5px}body.m #stats thead th{font-size:9px;letter-spacing:-.04em}body.m #stats .ovr{margin-left:2px;min-width:18px;font-size:11.5px}}
 /* The buy screen (the person's ask, 2026-12-24, after the CS2 trial's): one flat dark panel, a column per fighter, a row per item, blue when bought */
 #buy{--row:#2b333d;--on:#3c6ea8;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;width:min(1160px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow:auto;scrollbar-width:none;padding:12px;background:#101418ee;border:1px solid #ffffff30;border-radius:8px;color:#e8edf2;font-family:Arial,Helvetica,sans-serif}
@@ -1091,20 +1097,25 @@ const MAPC = new THREE.Vector3(NX * R / 2, 0, NZ * R / 2 + 2);
 /** Colours of the map's rims and of the far land, and the textures of assets/skin.js once they are in. */
 const LOOK = { cap: 0xd9cbb4, sky: 0x77695a, tex: {} };
 /** The part of the screen the map shows through on a phone: between the header, the open sheet and the footer. */
+let pull = null; // the camera drawing back after the start: {t, k: share done, from, target, lens}
 let heldRect = null; // before the fight the open part is measured once, when the camera is set: opening a panel or picking a fighter must not shift the picture (the person's rule, 2026-12-24)
-const holdView = () => { heldRect = null; topAt = -1; heldRect = openRect(); };
+const holdView = () => { heldRect = null; topAt = -1; const r = openRect(), m = document.body.classList.contains('m');
+  if (m && innerWidth > innerHeight && document.body.classList.contains('buying')) { const t = topEdge(); heldRect = { left: 0, top: t, width: innerWidth, height: innerHeight * 0.55 - t }; return; } // a phone on its side: the purchase covers the map, so what counts is the gap the plan leaves
+  heldRect = !m && !(state && state.side === 'def') ? { ...r, left: r.left + 184, width: r.width - 184 } : r; }; // on a computer the radar of the plan would cover the first fighter of the row
 function openRect() { if (heldRect && scene === 'plan' && state.phase === 'plan') return heldRect; const B = document.body.classList, t = topEdge(), bot = q => $(q).getBoundingClientRect().top; if (B.contains('buying') && !$('#buy').hidden) { const b = bot('#buy'); if (b - t > 60) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the buy screen: the squad stands above the panel
   if (scene === 'results' && REPLAY.on) { const b = bot('#replay'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the replay: between the cards and its bar
   if (B.contains('planning') && !B.contains('buying') && !$('#dock').hidden) { const b = bot('#dock'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // planning: between the bar and the cards
-  if (!B.contains('m') && scene === 'play' && $('#foot').firstChild) { const b = bot('#foot'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the fight on a computer: between the cards and the buttons
-  const r = B.contains('m') && !$('#ui').hidden ? $('#mid').getBoundingClientRect() : null; if (r && scene === 'play' && r.bottom - t > 40) return { left: r.left, top: t, width: r.width, height: r.bottom - t };
+  if (!B.contains('m') && scene === 'play' && $('#foot').firstChild) { const b = bot('#foot'), c = t + 44; if (b - c > 40) return { left: 0, top: c, width: innerWidth, height: b - c }; } // the fight on a computer: between the cards and the buttons
+  const r = B.contains('m') && !$('#ui').hidden ? $('#mid').getBoundingClientRect() : null; const low = innerWidth > innerHeight ? t + 40 : t; if (r && scene === 'play' && r.bottom - low > 40) return { left: r.left, top: low, width: r.width, height: r.bottom - low }; // under the buttons that hang below the clock
   return r && r.height > 40 ? r : { left: 0, top: 0, width: innerWidth, height: innerHeight }; }
 /** Height that fits W x D metres of floor into the open part of the screen (42° lens, seen from above). */
 function fitDist(W, D) { const r = openRect(), t = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)); return Math.min(450, Math.max(D / (t * r.height / innerHeight), W / (t * cam.aspect * r.width / innerWidth))); }
-/** On a phone the lens centre moves to the middle of the open part, so the map is never under a panel. */
+/** On a phone the lens centre moves to the middle of the open part, so the map is never under a panel. Right after the start it slides there together with the camera. */
+let lensAt = { x: 0, y: 0 };
 function applyView() {
-  const r = openRect(), w = innerWidth, h = innerHeight;
-  if (r.width < w || r.height < h) cam.setViewOffset(w, h, w / 2 - (r.left + r.width / 2), h / 2 - (r.top + r.height / 2), w, h); else cam.clearViewOffset();
+  const r = openRect(), w = innerWidth, h = innerHeight; let x = w / 2 - (r.left + r.width / 2), y = h / 2 - (r.top + r.height / 2);
+  if (pull && scene === 'play') { const k = pull.k; x = pull.lens.x + (x - pull.lens.x) * k; y = pull.lens.y + (y - pull.lens.y) * k; }
+  lensAt = { x, y }; if (x || y) cam.setViewOffset(w, h, x, y, w, h); else cam.clearViewOffset();
 }
 function frameMap() {
   const m = document.body.classList.contains('m'); if (scene === 'plan') { holdView(); applyView(); }
@@ -1255,13 +1266,17 @@ function buildSpotFigure() {
   const N = spotGeo.attributes.normal, sum = new Map(); cell.forEach((p, i) => { const a = sum.get(p) || new THREE.Vector3(); a.x += N.getX(i); a.y += N.getY(i); a.z += N.getZ(i); sum.set(p, a); }); // smooth over the texture's seams
   cell.forEach((p, i) => { v.copy(sum.get(p)).normalize(); N.setXYZ(i, v.x, v.y, v.z); });
 }
+/** Short names of the roles a hiding place suits. */
+const FIT = { anchor: 'Якр', support: 'Пдржк', sniper: 'АВП' };
 /** Life size up close; from high above a little larger, and the mark on the chest larger still, or neither would be seen. */
 function sizeSpots() {
   const k = THREE.MathUtils.clamp(cam.position.y / 95, 1, 1.5), q = 0.55 * Math.max(1, cam.position.y / 45);
-  for (const g of slotGfx.children) { const [fig, deep, mark] = g.children; fig.scale.setScalar(k); deep.scale.setScalar(k); mark.position.set(0, 1.2 * k, 0); mark.scale.set(4 * q, q, 1); }
+  if (plantLab) plantLab.visible = scene === 'plan' && cam.position.y > 30; // close up the big word only stands in the way
+  for (const g of slotGfx.children) { const [fig, deep, mark, tag] = g.children; fig.scale.setScalar(k); deep.scale.setScalar(k); mark.position.set(0, 1.2 * k, 0); mark.scale.set(4 * q, q, 1);
+    const px = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.position.distanceTo(g.position) / innerHeight, h = 28 * px; tag.material.visible = h < 10; tag.scale.set(4 * h, h, 1); tag.position.set(0, 1.95 * k + 8 * px, 0); } // the same size on the screen from any height
 }
 /** A figure gives way to the player's own fighter who stands there. */
-function drawSpots() { slotGfx.children.forEach((g, k) => { const s = slots[k]; g.visible = state.side !== 'def' || !(state.phase === 'plan' ? state.fighters.some(f => f.slot === s.name) : units.some(u => u.alive && u.side === 'def' && u.slot === s.name && Math.hypot(u.x - s.x, u.z - s.z) < 1.5)); }); }
+function drawSpots() { slotGfx.children.forEach((g, k) => { const s = slots[k]; g.children[3].visible = state.side === 'def'; g.visible = state.side !== 'def' || !(state.phase === 'plan' ? state.fighters.some(f => f.slot === s.name) : units.some(u => u.alive && u.side === 'def' && u.slot === s.name && Math.hypot(u.x - s.x, u.z - s.z) < 1.5)); }); }
 const zoneMeshes = {}, slotGfx = new THREE.Group(); overlay.add(slotGfx);
 let plantCells = [], spawnLab = null, spawnSheet = null, plantLab = null;
 function buildZones() {
@@ -1297,7 +1312,8 @@ function buildZones() {
   // the defence's hiding places: see-through grey standing figures copies of the real fighter, a grey question mark on the chest, shown to both sides while they plan (the person's rule, 2026-12-22)
   for (const s of slots) { const g = new THREE.Group(); g.position.set(s.x, s.y, s.z);
     const m = new THREE.Mesh(spotGeo, spotMats), deep = new THREE.Mesh(spotGeo, spotDepth), q = textSprite('?', '#585858', 120, 'rgba(0,0,0,0)'); q.material.opacity = 0.85;
-    m.rotation.y = deep.rotation.y = 1.25; deep.renderOrder = 4; m.renderOrder = 5; g.add(m, deep, q); slotGfx.add(g); }
+    m.rotation.y = deep.rotation.y = 1.25; deep.renderOrder = 4; m.renderOrder = 5;
+    const tag = textSprite(s.fits.map(f => FIT[f]).join(' · '), '#ffffff', 64, '#14100b'); g.add(m, deep, q, tag); slotGfx.add(g); } // the tag: which role the place suits (the person's ask, 2026-12-27)
   // the attackers' spawn
   const sp = MAPDATA.spawn, cells = [];
   for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
@@ -1401,20 +1417,28 @@ const ROLES = [
   ['assault', 'Раш', 'Раш', 'Бежит к пленту. Нычки проверяет так, как сказано в тактике.'],
   ['control', 'Контроль', 'Контр', 'Бежит к пленту и проверяет все нычки при любой тактике.'],
   ['support', 'Поддержка', 'Подд', 'Идёт сзади за первым бойцом своей линии, его маршрутом и с его скоростью, выглядывает вместе с ним. Бросает гранаты и занимает место первого, если тот погиб. Если впереди никого, идёт медленно и проверяет все нычки.'],
-  ['lurk', 'Люркер', 'Люрк', 'Идёт тихо по своей линии. После убийства бежит на ближайшую другую линию. Когда на другой линии стреляют, сразу бежит по своей врагам в спину.'],
 ];
-/** The defence keeps its three roles from before (the person's word, 2026-12-24: to be redone later). */
+/** The defence's roles (the person's rules, 2026-12-27). The Lurker does not sit in a hiding place, he goes round into the enemy's back. */
 const DEF_ROLES = [
-  ['assault', 'Штурм', 'Штурм', 'Первым выглядывает и стреляет первым, стоя.'],
-  ['control', 'Контроль', 'Контр', 'Сидит в укрытии до конца, бонус первого выстрела.'],
-  ['support', 'Поддержка', 'Подд', 'Мгновенно меняет погибшего. С приказом «Отступать» перебегает и после убийства.'],
+  ['anchor', 'Якорь', 'Якорь', 'Сидит в нычке и не даёт обезвредить бомбу.'],
+  ['support', 'Поддержка', 'Подд', 'Помогает своим гранатами и огнём.'],
+  ['lurk', 'Люркер', 'Люрк', 'Не сидит в нычке: сразу выходит с неё, обходит атаку стороной и заходит ей в спину. Пока атака бежит, прячется от её глаз и пропускает мимо.'],
 ];
-const rolesOf = side => side === 'atk' ? ROLES : DEF_ROLES;
-/** What a defender does in a shootout, and what an attacker does at smoke or fire on his way (the person's rules, 2026-12-22). */
-const FALLS = [['stand', 'Стоять', 'Стоит в своей нычке, пока не погибнет'], ['back', 'Отступать', 'Когда в него попали, уходит в соседнюю нычку, если туда не простреливают']];
+/** Opens only to a fighter who holds the sniper rifle. */
+const SNIPER = ['sniper', 'Снайпер', 'Снайп', 'Стоит у плента за укрытием, заранее целится туда, откуда выйдет враг, и стреляет первым. Тактика на него не влияет.'];
+const isSniper = f => W(f.weapon).cls === 'sniper';
+const rolesOf = (side, f) => side === 'atk' ? ROLES : isSniper(f) ? [...DEF_ROLES, SNIPER] : DEF_ROLES;
+/** The role he really plays: a Sniper left without his rifle is an Anchor. */
+const roleOf = f => f.side === 'def' && f.stance === 'sniper' && !isSniper(f) ? 'anchor' : f.stance;
+/** A defender's tactic, and what each role does in it. */
+const TACTS = [['save', 'Сейв'], ['aggr', 'Агрессив']];
+const TACT_SAY = {
+  anchor: { save: 'Сидит в своей нычке до конца и сам бой не начинает. Открывается, если рядом стреляют и врага видно с места или если на него вышли. Меняет укрытие после убийства или когда в него летит граната. Огонь и дым бережёт для бомбы', aggr: 'Выглядывает первым, когда это безопасно. Узнал, откуда идут враги, и переходит в нычку удобнее. Бросает гранаты, чтобы убить' },
+  support: { save: 'Бросает гранаты ближе к выходу атаки, закрывает своих дымом, слепит врага, когда начался бой. Себя не выдаёт, стреляет, только когда уверен', aggr: 'Бежит туда, где начался бой: сначала гранаты, потом сам. Если все враги на другой линии, заходит им в спину' },
+};
+/** What an attacker does at smoke or fire on his way (the person's rule, 2026-12-22). */
 const HAZARDS = [['go', 'Сквозь дым', 'Бежит сквозь дым и огонь'], ['wait', 'Ждать', 'Ждёт перед дымом и огнём, пока развеется']];
 const TEMPOS = [['careful', 'Осторожно', 'Проверяют все нычки и выглядывают на них шагом'], ['default', 'Дефолт', 'Проверяют только нычки, где враг был в последние два раунда'], ['nocheck', 'Без чека', 'Просто бегут. Останавливаются, только если увидели врага или в них начали стрелять']];
-const RULES = [['hold', 'Держать зоны', 'Никто не бросает позицию, пока бомбу не обезвреживают'], ['rotate', 'Перетяжка по шуму', 'Бойцы с приказом «Отступать» бегут на первый шум'], ['retake', 'На ретейк', 'Бойцы с приказом «Отступать» бегут к заряду, когда атака на точке']];
 const CALLS = {
   atk: [['push', 'Дожать', 'Все бегут к заряду и обезвреживают'], ['save', 'Сейв', 'Все отходят назад и сохраняют оружие'], ['switch', 'Разворот', 'Появится вместе со второй точкой карты']],
   def: [['collapse', 'Стянуться', 'Все бегут к месту последнего контакта'], ['retake', 'Ретейк', 'Все к заряду'], ['save', 'Сейв', 'Все прячутся и не стреляют первыми']],
@@ -1432,13 +1456,13 @@ let scene, state, match = null, bomb = null, sel = 0, planStep = 'map', simSpeed
 function newFighter(i, side) {
   return { id: side + i, i, side, name: '', color: FIGHTER_COL[i],
     weapon: STARTER, armor: 0, util: {}, utilTarget: {}, nadeSet: {}, nadeFrom: {}, own: { weapon: STARTER, armor: 0, util: {} },
-    stance: side === 'atk' ? ['assault', 'support', 'control', 'assault', 'lurk'][i] : ['control', 'assault', 'control', 'support', 'control'][i],
+    stance: side === 'atk' ? ['assault', 'support', 'control', 'assault', 'control'][i] : ['anchor', 'support', 'anchor', 'support', 'anchor'][i],
     zone: side === 'atk' ? ['long', 'long', 'short', 'short', 'mid'][i] : null, slot: null,
-    fall: i === 1 || i === 3 ? 'back' : 'stand', haz: 'go' };
+    fall: i === 1 || i === 2 ? 'aggr' : 'save', haz: 'go' };
 }
 /** One of the two players: a side, a bank shared by the squad, a loss streak, a team tempo or defence rule. */
 function newPlayer(k, side, human) {
-  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', rule: 'retake', timeout: false, ghosts: [], past: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
+  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, tempo: 'default', timeout: false, ghosts: [], past: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
   p.cards = k ? rivalCards(human) : CARDS.squad(club).map(c => ({ ...c })); // the five of the whole match: a change in the club counts from the next one
   newHalf(p, side); return p;
 }
@@ -1461,7 +1485,7 @@ function newMatch(mode = 'bot', side = 'atk', roll = CONFIG.seed) {
   seed = Number(params.get('seed')) || roll;
   const p1 = newPlayer(0, side, true), p2 = newPlayer(1, side === 'atk' ? 'def' : 'atk', mode === 'hotseat');
   match = { mode, players: [p1, p2], round: 0, seed, spectate: mode === 'hotseat', over: false, showGhosts: true };
-  state = { t: 0, phase: 'plan', side: p1.side, fighters: p1.squad, result: null, round: 0, kills: [], seedUsed: seed, planner: 0 };
+  state = { t: 0, phase: 'plan', side: p1.side, fighters: p1.squad, result: null, round: 0, kills: [], hits: [], seedUsed: seed, planner: 0 };
 }
 const me = () => match.players[state.planner];
 const foeOf = p => match.players[1 - p.k];
@@ -1607,15 +1631,22 @@ function defaultTarget(f, type) {
 }
 /** The fighter as the round's simulation reads him: his role and the team's tactic (or rule) become movement, checking, task and style.
     The role goes first: "Контроль" looks everywhere and a Support never leaves the one he follows, whatever the tactic. */
-function legacy(f, p, role = f.stance) {
+function legacy(f, p, role = roleOf(f)) {
   const w = W(f.weapon);
   const o = { primary: w.cls === 'pistol' ? null : f.weapon, pistol: w.cls === 'pistol' ? f.weapon : STARTER, armor: f.armor ? 100 : 0, helmet: f.armor > 0,
     nades: NADES.filter(t => f.util[t]).map(t => ({ type: t, target: f.utilTarget[t] })), wait: 0, role, ...buffMods(p, f) };
   if (f.side === 'atk') { // looks: which spots he looks into; peek: he walks out onto each of them
     const looks = role === 'control' || role === 'support' || p.tempo === 'careful' ? 'all' : p.tempo === 'default' ? 'past' : 'none';
-    Object.assign(o, { looks, peek: p.tempo === 'careful', check: looks === 'all', move: role === 'lurk' || role === 'support' ? 'walk' : 'run', task: role === 'assault' ? 'defuse' : 'kill' });
-  } else Object.assign(o, role === 'assault' ? { style: 'kill', hear: 'peek' } : role === 'support' ? { style: 'change', hear: 'peek' } : { style: 'stay', hear: 'sit' });
+    Object.assign(o, { looks, peek: p.tempo === 'careful', check: looks === 'all', move: role === 'support' ? 'walk' : 'run', task: role === 'assault' ? 'defuse' : 'kill' });
+  } else { // style 'kill': he peeks first; hides: nobody sees him from afar until he opens up himself
+    const calm = f.fall === 'save' && (role === 'anchor' || role === 'support');
+    Object.assign(o, { style: calm ? 'stay' : 'kill', hear: calm && role === 'anchor' ? 'sit' : 'peek', hides: calm || role === 'anchor' }); }
   return o;
+}
+/** A Sniper stands by the plant with every way in before him: the best free place marked for his rifle. False when he has one already or none is free. */
+function snipePlace(p, f) {
+  const fit = slots.filter(s => s.fits[0] === 'sniper' || s.fits.includes('sniper')).sort((a, b) => farFrom(a, bomb) - farFrom(b, bomb)); if (fit.some(s => s.name === f.slot)) return false;
+  const s = fit.find(s => !p.squad.some(m => m !== f && m.slot === s.name)); if (!s) return false; f.slot = s.name; return true;
 }
 /** The bot's plan: a buy from its bank, then places, stances and a tempo or a rule, with some chance in each. */
 function botPlan(p) {
@@ -1623,7 +1654,7 @@ function botPlan(p) {
   const pistolRound = match.round % tune.half_rounds === 0;
   const kind = pistolRound ? 'force' : p.bank >= 19000 ? 'full' : p.bank >= 11000 || p.loss >= 3 && rng() < 0.5 ? 'force' : rng() < 0.2 ? 'force' : 'eco';
   applyPreset(p, kind);
-  const role = () => { const q = rng(); return q < 0.33 ? 'assault' : q < 0.6 ? 'control' : q < 0.85 ? 'support' : 'lurk'; };
+  const role = () => { const q = rng(); return q < 0.38 ? 'assault' : q < 0.72 ? 'control' : 'support'; };
   if (p.side === 'atk') {
     const zs = ['long', 'short', 'mid'], main = zs[rng() < 0.4 ? 0 : rng() < 0.6 ? 1 : 2];
     p.squad.forEach(f => { f.zone = rng() < 0.55 ? main : zs[Math.floor(rng() * 3)]; f.stance = role(); f.haz = rng() < 0.65 ? 'go' : 'wait'; });
@@ -1633,9 +1664,10 @@ function botPlan(p) {
     for (const f of p.squad) {
       const tot = free.reduce((a, s) => a + s.w, 0); let r = rng() * tot, k = 0;
       while (k < free.length - 1 && (r -= free[k].w) > 0) k++;
-      f.slot = free.splice(k, 1)[0].name; f.stance = DEF_ROLES[Math.floor(rng() * 3)][0]; f.fall = rng() < 0.5 ? 'stand' : 'back';
+      const s = free.splice(k, 1)[0]; f.slot = s.name; f.stance = s.fits.includes('anchor') === rng() < 0.8 ? 'anchor' : 'support'; f.fall = TACTS[Math.floor(rng() * 2)][0];
     }
-    p.rule = RULES[Math.floor(rng() * 3)][0];
+    if (rng() < tune.bot_lurk) p.squad[Math.floor(rng() * 5)].stance = 'lurk'; // one at most: the plant must not stand empty
+    for (const f of p.squad) if (isSniper(f)) { f.stance = 'sniper'; snipePlace(p, f); }
   }
   for (const f of p.squad) aimNades(f);
 }
@@ -1652,9 +1684,17 @@ function setupSpawn() { // needs plantCells (buildZones) first
   const pick = [plantCells.reduce((b, p) => Math.hypot(p.x - bomb.x, p.z - bomb.z) < Math.hypot(b.x - bomb.x, b.z - bomb.z) ? p : b)];
   while (pick.length < 5) pick.push(plantCells.reduce((b, p) => { const d = q => Math.min(...pick.map(s => Math.hypot(s.x - q.x, s.z - q.z))); return d(p) > d(b) ? p : b; }));
   plantPts.push(...pick.map(p => nodePos(snap(p.x, p.z, LVLY(1)))));
+  let row = null; const step = 1.9; for (let z = bomb.z - 8; z <= bomb.z + 6; z += 0.5) for (let x = bomb.x - 12; x <= bomb.x + 3; x += 0.5) { // the clear strip nearest to the bomb
+    const pts = [0, 1, 2, 3, 4].map(k => ({ x: x + k * step, z })), y = groundY(x, z, bomb.y); if (Math.abs(y - bomb.y) > 1.2) continue;
+    let ok = true; for (let q = -0.5; q <= 4 * step + 0.5 && ok; q += 0.5) for (const d of [-0.5, 0, 0.5, 1, 1.5, 2]) { const c = cellIdx(x + q, z + d); if (c < 0 || !walkable(c) || Math.abs(groundY(x + q, z + d, y) - y) > 0.2) { ok = false; break; } }
+    const d = Math.hypot(x + 2 * step - bomb.x, z - bomb.z); if (ok && (!row || d < row.d)) row = { d, pts: pts.map(p => ({ x: p.x, y, z: p.z })) }; }
+  if (row) rowPts.push(...row.pts);
 }
 const plantPts = [];
 const startPts = side => side === 'atk' ? spawnPts : plantPts;
+/** Where the squad stands while it buys: the defence in a row on the plant, close together, so the camera can come near (the person's rule, 2026-12-27); the attack at its start. */
+const buyPts = side => side === 'atk' || !rowPts.length ? startPts(side) : rowPts;
+const rowPts = [];
 function makeUnitView(u) {
   const m = makeModel(lookOf(u));
   u.view = m; scene3.add(m.wrap); m.gunOf = () => u.unarmed ? null : u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
@@ -1681,7 +1721,7 @@ function clearUnits() { for (const u of units) { scene3.remove(u.view.wrap); u.v
 function planUnits() {
   clearUnits();
   state.fighters.forEach((f, i) => {
-    const p = startPts(f.side)[i], u = { ...f, ref: f, hp: 100, alive: true, x: p.x, y: p.y, z: p.z, blind: 0 };
+    const p = buyPts(f.side)[i], u = { ...f, ref: f, hp: 100, alive: true, x: p.x, y: p.y, z: p.z, blind: 0 };
     makeUnitView(u); u.view.wrap.position.set(p.x, p.y, p.z); u.view.wrap.rotation.y = 1.25; play(u.view, 'idle'); units.push(u); // in planning both sides turn to the camera (the rifle stance stands side-on)
   });
 }
@@ -1699,11 +1739,12 @@ function fighterRoute(i) {
 }
 function drawPlan() {
   drawQMarks(); drawSpots();
-  if (state.phase === 'plan' && state.side === 'def') units.forEach((u, i) => { const f = state.fighters[i], sl = planStep !== 'buy' && f && f.slot && slots.find(s => s.name === f.slot), p = sl || plantPts[i]; if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
+  if (state.phase === 'plan' && state.side === 'def') units.forEach((u, i) => { const f = state.fighters[i], sl = planStep !== 'buy' && f && f.slot && slots.find(s => s.name === f.slot), p = sl || buyPts('def')[i]; if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
   for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
   if (state.phase !== 'plan') return;
   drawPastContacts();
-  if (state.side === 'def') state.fighters.forEach(f => { const s = f.slot && slots.find(q => q.name === f.slot); if (!s) return; const tip = ringMesh(0.5, f.color, 0.18); tip.position.set(s.x, s.y + 0.1, s.z); planGfx.add(tip); });
+  if (state.side === 'def') state.fighters.forEach(f => { const s = f.slot && slots.find(q => q.name === f.slot); if (!s) return; const tip = ringMesh(0.5, f.color, 0.18); tip.position.set(s.x, s.y + 0.1, s.z); planGfx.add(tip);
+ });
   drawRoutes();
 }
 
@@ -1721,8 +1762,8 @@ const smokes = [], flying = [], tracers = [], booms = [], fires = [];
 let slots = [];
 function startRound() {
   seed = match.seed + match.round * 7919;
-  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.dossier = null; state.cleared = new Set(); state.plantAlarm = state.recall = false;
-  state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.fights = {}; state.held = new Set(); state.past = new Set(sideOwner('atk').past.slice(0, tune.past_rounds).flatMap(q => [...q])); state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
+  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.hits = []; state.dossier = null; state.cleared = new Set(); state.plantAlarm = state.recall = false;
+  state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.held = new Set(); state.past = new Set(sideOwner('atk').past.slice(0, tune.past_rounds).flatMap(q => [...q])); state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
   FX.clear(); for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
   Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
   state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
@@ -1731,8 +1772,7 @@ function startRound() {
   // the bank pays for what was bought; from now on the squad owns it
   for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.byHand = false; f.own = { weapon: f.weapon, armor: f.armor, util: { ...f.util } }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
   for (const p of match.players) if (hasBuff(p, 'dispel')) stripBuffs(foeOf(p), p.buff.f);
-  state.defRule = sideOwner('def').rule;
-  const thrown = match.players.map(p => p.side === 'def' && !p.human ? [] : planNades(p)); // the bot's defenders throw on contact, as before
+  const thrown = match.players.map(p => p.side === 'def' && !p.human ? planNades(p).filter(n => p.squad[n.i].stance === 'support') : planNades(p)); // the bot's other defenders throw on contact, as before
   for (const p of match.players) for (const f of p.squad) {
     const i = f.i, L = legacy(f, p);
     // defenders start on their spots (the person's rule); attackers start on their spawn
@@ -1740,7 +1780,7 @@ function startRound() {
     path.knifeLen = way ? way.knifeLen : 0; path.runLen = way ? way.runLen : 0;
     const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : Math.atan2(p0.x - bomb.x, p0.z - bomb.z), path, pi: 1,
       nades: L.nades.map(n => { const q = thrown[p.k].find(m => m.i === i && m.t === n.type); return { ...n, thrown: false, from: q ? q.from : null, at: q ? q.at : null, pop: q ? q.pop : null, hand: !!q && q.hand, pin: f.nadeSet && f.nadeSet[n.type] ? f.nadeFrom[n.type] : null }; }), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
-      knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: false, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), lead: null, odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
+      knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: !!L.hides, moves: 0, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), lead: null, odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
   }
   for (const u of units) { u.view.wrap.position.set(u.x, u.y, u.z); u.view.wrap.rotation.y = u.face; u.view.wrap.visible = u.side === state.side || match.spectate; }
@@ -1779,26 +1819,33 @@ function los(a, b) {
   for (const s of smokes) if (s.r > 0.5 && smokeBlocks(a, b, s)) return false;
   return true;
 }
+/** A defender who comes out first from his place: he rises to look and shoots standing. */
+const peeks = u => u.side === 'def' && u.mode === 'hold' && !u.hidden && (u.style === 'kill' || !!u.opened);
 function visibleEnemies(u) {
   if (u.blind > 0) return [];
-  const e0 = u.side === 'def' && u.style === 'kill' && u.mode === 'hold' ? { x: u.x, y: u.y + 1.6, z: u.z } : eye(u); // a peeker rises to look
+  const e0 = peeks(u) ? { x: u.x, y: u.y + 1.6, z: u.z } : eye(u); // a peeker rises to look
   return enemies(u).filter(e => { const d = Math.hypot(e.x - u.x, e.z - u.z);
     if (!levelSee(u, e)) return false;
     if (e.hidden && d > tune.rat_spot_range * (u.check ? 1.5 : 1) && u.checking !== e.slot) return false; // a hiding rat
     return d < tune.sight_range && los(e0, eye(e)); });
 }
 const heardBy = (t, c) => t.hear !== 'sit' && (t.heard.get(c.id) || -9) > state.t - 2; // only a defender set to peek uses what he heard
+/** Is e behind u's back, out of the corner of his eye too? */
+const fromBehind = (u, e) => { const d = farFrom(u, e) || 1; return ((e.x - u.x) * Math.sin(u.face) + (e.z - u.z) * Math.cos(u.face)) / d < -0.17; };
+/** The Sniper had his rifle on this very way before the enemy came out. */
+const inAim = (u, e) => { const d = farFrom(u, e) || 1; return ((e.x - u.x) * Math.sin(u.face) + (e.z - u.z) * Math.cos(u.face)) / d > 0.94; };
 function reactionFor(u, e) {
   let r;
   if (u.checking && e.slot === u.checking && u.side === 'atk' && !(e.style !== 'rat' && heardBy(e, u))) r = tune.react_prefire; // he was aiming right there
-  else if (u.side === 'def') r = u.mode !== 'hold' ? tune.react_base : u.style === 'kill' ? tune.react_peek : u.style !== 'rat' && heardBy(u, e) ? tune.react_heard : tune.react_holder;
+  else if (u.side === 'def') r = u.mode !== 'hold' ? tune.react_base : u.role === 'sniper' && inAim(u, e) ? tune.react_snipe : peeks(u) ? tune.react_peek : u.style !== 'rat' && heardBy(u, e) ? tune.react_heard : tune.react_holder;
   else if (e.side === 'def' && e.style !== 'rat' && heardBy(e, u)) r = tune.react_base; // he heard the runner and peeks him first: no check bonus
   else if (u.check) r = u.checking && e.slot === u.checking ? tune.react_prefire : tune.react_checking;
   else r = e.mode === 'hold' ? tune.react_surprised : tune.react_base;
-  if (e.side === 'def' && e.style === 'kill' && e.mode === 'hold') r += tune.peek_advantage; // he peeks first
+  if (peeks(e)) r += tune.peek_advantage; // he peeks first
   if (calledRight(u, e)) r = Math.min(r, tune.react_intel); // a teammate called him, and there he is
   if (inSmoke(u)) r = Math.max(r, tune.react_base) + tune.smoke_react + (inSmoke(e) ? 0 : tune.smoke_peek); // no first look from smoke, and the one outside sees him earlier
   if (u.tradeOn === e && state.t - u.tradeT < 4) r -= tune.trade_bonus; // Support trades a fallen teammate at once
+  if (e.role === 'lurk' && e.side === 'def' && fromBehind(u, e)) r += tune.lurk_back; // the Lurker got behind him: he has to turn round first
   r -= u.bReact; // his own card, the reaction coach and the killer
   return Math.max(0.03, r + (rng() * 2 - 1) * tune.react_jitter);
 }
@@ -1807,7 +1854,7 @@ const walks = u => u.easing || u.mode === 'follow' && u.quiet || u.mode !== 'fol
 function moveSpeed(u) {
   if (u.knife) return tune.knife_speed;
   const w = weaponOf(u), base = tune.knife_speed * w.speed / 250;
-  if (u.side === 'def') return base;
+  if (u.side === 'def') return base * (u.creep ? tune.walk_ratio : 1);
   if (u.mode === 'follow') return u.pace;
   return base * (walks(u) ? tune.walk_ratio : 1) * (u.check && !u.help ? tune.check_ratio : 1);
 }
@@ -1825,7 +1872,7 @@ function fire(u, e) {
   // behind low cover only the head shows: fewer hits, but every hit is in the head
   const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
   p = Math.max(p * tune.buff_aim_floor, p + u.bAcc);
-  u.burst++; u.lastShot = e.shotT = state.t; state.fights[(u.side === 'atk' ? u : e).zone] = state.t; // a fight on that attacker's line: the Lurkers listen
+  u.burst++; u.lastShot = e.shotT = state.t;
   shotSound(w, u);
   let hitAny = false;
   for (let k = 0; k < (w.pellets || 1); k++) {
@@ -1880,7 +1927,7 @@ function intelStep() {
   }
   for (const k of known) {
     const on = units.filter(u => u.alive && u.help === k).length; if (on >= tune.assist_helpers) continue;
-    const free = units.filter(u => u.side === 'atk' && u.alive && u.role !== 'lurk' && u.looks !== 'none' && !u.help && !u.target && !u.defusing && (u.mode === 'route' || u.mode === 'hunt') && state.t >= u.wait && farFrom(u, k) < tune.assist_range && !(state.t - k.tried[u.id] < 2) && canSpare(u))
+    const free = units.filter(u => u.side === 'atk' && u.alive && u.looks !== 'none' && !u.help && !u.target && !u.defusing && (u.mode === 'route' || u.mode === 'hunt') && state.t >= u.wait && farFrom(u, k) < tune.assist_range && !(state.t - k.tried[u.id] < 2) && canSpare(u))
       .sort((a, b) => farFrom(a, k) - farFrom(b, k));
     if (free.length) { k.tried[free[0].id] = state.t; goHelp(free[0], k, on > 0) || on > 0 && goHelp(free[0], k, false); }
   }
@@ -1907,6 +1954,12 @@ function peekNext(u, k) {
     left -= d; a = b; }
   return false;
 }
+/** Would a defender of this role throw this at that enemy? The calm Anchor only a frag at a man seen just now, his fire and smoke wait for the bomb; the calm Support blinds only those already in a fight. */
+function wantsNade(u, k, t) {
+  if (u.side !== 'def' || u.fall !== 'save') return true;
+  if (u.role === 'anchor') return t === 'he' && state.t - k.t < 1;
+  return u.role !== 'support' || t !== 'flash' || inFight(k.e);
+}
 /** A fighter's own throw at a called enemy he does not see (both the bot's fighters and the player's: the person's rule, 2026-12-23). True when he throws. */
 function infoNade(u) {
   if (!tune.nade_info || state.t - state.nadeT[u.side] < tune.nade_gap || !u.nades.some(n => !n.thrown) || aim && unitOf(aim.k, aim.i) === u || gear && gear.kind === 'u' && unitOf(gear.k, gear.i) === u) return false; // the player is about to throw it himself
@@ -1914,7 +1967,7 @@ function infoNade(u) {
   for (const k of known) {
     const d = farFrom(u, k), clear = r => mates.every(m => farFrom(m, k) > r + tune.nade_safe || Math.abs(m.y - k.y) > 2.5);
     for (const t of ['flash', 'he', 'molotov', 'smoke']) {
-      const n = nadeOf(u, t), key = u.side + k.e.id + t; if (!n || n.hand && n.from || // his place was chosen by the player: kept for it
+      const n = nadeOf(u, t), key = u.side + k.e.id + t; if (!n || !wantsNade(u, k, t) || n.hand && n.from || // his place was chosen by the player: kept for it
          state.t - (state.nadeOn[key] || -99) < (k.e.alive === undefined ? 99 : 6)) continue;
       if (u.role !== 'support' && mates.some(m => m.role === 'support' && !m.target && nadeOf(m, t) && farFrom(m, k) <= nadeRange(t))) continue; // the Support throws his
       let at = k;
@@ -1933,7 +1986,7 @@ function infoNade(u) {
 }
 function hurt(e, dmg, by, what, head) {
   if (!e.alive) return;
-  const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true; if (head) headSound(e);
+  const was = e.hp; e.hp = Math.max(0, e.hp - dmg); const took = Math.min(dmg, was); if (by) by.dmg += took; state.hits.push({ t: state.t, by: by ? by.name : '', byAtk: by ? by.side === 'atk' : false, who: e.name, whoAtk: e.side === 'atk', what, head: !!head, dmg: took, dead: e.hp <= 0 }); if (by && by.side !== e.side) match.players[by.owner].stats[by.i].dmg += took; e.spotted = true; if (head) headSound(e);
   if (e.hp <= 0) {
     recDeath(e, by, what, head);
     e.alive = false; e.defusing = false; e.help = null; if (e.loot) endLoot(e);
@@ -1946,7 +1999,7 @@ function hurt(e, dmg, by, what, head) {
     if (by && by !== e) for (const a of units) if (a.alive && a.side === e.side && a.role === 'support' && Math.hypot(a.x - e.x, a.z - e.z) < tune.trade_range) { a.tradeOn = by; a.tradeT = state.t; }
     events.push({ t: state.t, type: 'kill', by: by && by.name, who: e.name });
     takeOver(e);
-    e.deathT = 0; play(e.view, 'idle', 0.1, 0); deathSound(e); markBody(e); renderFeed();
+    e.deathT = 0; play(e.view, 'idle', 0.1, 0); deathSound(e); markBody(e);
   }
 }
 /** The grenade that flies: the Meshy model, about four times life size so it reads from above; a plain ball if the model did not load. */
@@ -1975,7 +2028,7 @@ function dropGun(u, id, killer) {
 const inView = d => units.some(u => u.alive && u.side === state.side && farFrom(u, d) < tune.sight_range && levelSee(u, d) && los(eye(u), { x: d.x, y: d.y + 0.5, z: d.z }));
 const betterGun = (u, d) => W(d.id).price - weaponOf(u).price >= tune.pickup_gain;
 /** Nothing more pressing: no enemy, no bomb work, no order to save himself, and the bomb leaves the time. */
-const freeToLoot = u => u.alive && !u.target && !u.falling && !u.defusing && !u.planting && u.blind <= 0 && u.mode !== 'save' && !u.help && !bomb.defuser && bomb.planter !== u && (u.side === 'atk' ? canSpare(u) : !state.plantAlarm || u.retook && u.mode === 'hold');
+const freeToLoot = u => u.alive && !u.hidden && !u.target && !u.falling && !u.defusing && !u.planting && u.blind <= 0 && u.mode !== 'save' && !u.help && !bomb.defuser && bomb.planter !== u && (u.side === 'atk' ? canSpare(u) : !state.plantAlarm || u.retook && u.mode === 'hold');
 const inFlames = d => fires.some(f => Math.hypot(f.x - d.x, f.z - d.z) < tune.fire_radius + 0.3 && Math.abs(f.y - d.y) < 1.5);
 /** Five times a second: every free gun on the ground goes to the worst armed of those near enough, then to the nearest. */
 function lootStep() {
@@ -1994,6 +2047,8 @@ function lootStep() {
     }
   }
 }
+/** His role read again after he changed his gun. */
+const legacyRole = u => { const L = legacy(u.ref, match.players[u.owner]); return { role: L.role, style: L.style, hear: L.hear, hides: L.hides }; };
 /** Back to what he was doing: along the rest of his way, or (a defender) to the place he left. */
 function endLoot(u) {
   const b = u.lootBack; if (u.loot && u.loot.by === u) u.loot.by = null; u.loot = u.lootBack = null;
@@ -2010,7 +2065,7 @@ function goLoot(u, dt) {
   const old = weaponOf(u).id, w = W(d.id), shown = match.spectate || u.side === state.side; drops.splice(drops.indexOf(d), 1);
   if (shown || inView(d) || !d.m.visible) scene3.remove(d.m); else taken.push(d);
   if (w.cls === 'pistol') { u.primary = null; u.pistol = w.id; } else u.primary = w.id;
-  u.ref.weapon = w.id; u.ref.gift = null; u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(match.players[u.owner], u.ref)); // his from now on, also next round if he lives
+  u.ref.weapon = w.id; if (u.role === 'sniper' && w.cls !== 'sniper') Object.assign(u, legacyRole(u)); u.ref.gift = null; u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(match.players[u.owner], u.ref)); // his from now on, also next round if he lives
   dropGun(u, old); u.busy = tune.pickup_time; events.push({ t: state.t, type: 'pickup', by: u.name, side: u.side, gun: w.id, old });
   if (shown) { toast(`${u.name} подобрал ${w.name}`); tone(740, 0.07, 'triangle', 0.15); }
   endLoot(u); anim(u, 'crouch_idle'); return true;
@@ -2250,14 +2305,14 @@ function plantStep(dt) {
   const u = bomb.planter;
   if (!u) {
     if (state.t < tune.plant_at - 15) return;
-    let best = null, bd = 1e9; for (const d of units) if (d.side === 'def' && d.alive) { const m = distToBomb(d); if (m < bd) { bd = m; best = d; } }
+    let best = null, bd = 1e9; const sit = units.filter(d => d.side === 'def' && d.alive && d.role !== 'lurk' && d.role !== 'sniper'); for (const d of sit.length ? sit : units) if (d.side === 'def' && d.alive) { const m = distToBomb(d); if (m < bd) { bd = m; best = d; } }
     if (best && state.t + bd / moveSpeed(best) >= tune.plant_at) { bomb.planter = best; best.path = null; best.hidden = false; }
     return;
   }
   if (u.planting && (bomb.plantT += dt) >= tune.plant_time) {
     bomb.planted = true; bomb.plantedAt = state.t; u.planting = false; events.push({ t: state.t, type: 'planted', by: u.name });
     tone(880, 0.12, 'square', 0.12); toast(`Бомба заложена: ${tune.bomb_time} с до взрыва`);
-    if (!state.plantAlarm || u.fall === 'stand') { const s = slots.find(s => s.name === u.slot); if (s) { u.mode = 'relocate'; setPath(u, { x: s.x, z: s.z }, s.y); } } // back to his spot
+    if (!state.plantAlarm) { const s = slots.find(s => s.name === u.slot); if (s) { u.mode = 'relocate'; setPath(u, { x: s.x, z: s.z }, s.y); } } // back to his spot
   }
 }
 /** What the planter does while no enemy is in sight. */
@@ -2303,7 +2358,7 @@ function simStep(dt) {
     if (t.side !== 'def' || !t.alive) continue;
     for (const c of units) if (c.side === 'atk' && c.alive && c.moving && (c.knife || !walks(c)) && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
-  intelStep(); lootStep(); rotateOnNoise(); runCalls(); plantStep(dt);
+  intelStep(); lootStep(); runCalls(); plantStep(dt);
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
   for (const u of units) if (u.alive) think(u, dt);
   // fog of war: an enemy shows only while one of the player's fighters sees him
@@ -2329,16 +2384,15 @@ function think(u, dt) {
   u.moving = false;
   if (u.busy > 0) { anim(u, 'idle'); return; }
   let vis = visibleEnemies(u);
-  if (u.hidden) { if (bomb.defuser || u.spotted) u.hidden = false; else vis = []; } // a rat keeps quiet
+  if (u.hidden) { for (const e of vis) { noteContact(u.side, e, false); learn(u.side, e); } // he keeps quiet, but his mates hear from him
+    if (bomb.defuser || u.spotted || opensUp(u, vis)) { u.hidden = false; u.opened = true; u.quietT = 0; } else vis = []; }
   // keep defusing whatever happens: a defuse-task fighter never stops for a fight
   if (u.defusing) { if (bomb.defuser === u) { anim(u, 'crouch_idle'); return; } u.defusing = false; }
   if (u.falling) { // running to the next hiding place, he does not shoot
     if (u.path && u.pi < u.path.length) { u.target = null; u.crouch = false; followPath(u, dt, 'run'); return; }
     u.falling = false; u.mode = 'hold'; u.crouch = true; u.hpMark = u.hp;
   }
-  if (u.side === 'def' && u.fall === 'back') {
-    if (u.hp < u.hpMark && fallBack(u)) { anim(u, 'run'); return; }
-  }
+  if (u.side === 'def' && u.mode === 'hold' && underNade(u) && fallBack(u)) { anim(u, 'run'); return; }
   if (vis.length) {
     if (u.planting) { u.planting = false; bomb.plantT = 0; } // he drops the bomb and fights
     for (const e of vis) noteContact(u.side, e, false);
@@ -2350,7 +2404,7 @@ function think(u, dt) {
     }
     for (const e of vis) learn(u.side, e); // after his own reaction is set: only the others gain from the call
     const e = u.target; u.face = Math.atan2(e.x - u.x, e.z - u.z); u.quietT = 0;
-    if (u.side === 'def' && (u.style === 'kill' || (u.style !== 'rat' && heardBy(u, e)))) u.crouch = false; // he peeks: up and shooting
+    if (u.side === 'def' && (u.style === 'kill' || u.opened || (u.style !== 'rat' && heardBy(u, e)))) u.crouch = false; // he peeks: up and shooting
     u.react -= dt;
     if (u.react <= 0) {
       u.fireCd -= dt;
@@ -2366,7 +2420,6 @@ function think(u, dt) {
   if (u.mode === 'save') { if (u.path && u.pi < u.path.length) followPath(u, dt, 'run'); else anim(u, 'idle'); return; }
   { const n = dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; } } // the plan of the grenades: routes.js
   if (infoNade(u)) return;
-  if (u.role === 'lurk' && u.mode === 'route') lurk(u);
   if (u.lead) return followLead(u, dt);
   // checking spots
   const hot = u.looks === 'none' && state.t - u.shotT > tune.shot_alert ? [] : calls('atk').map(k => k.slot).filter(Boolean); // spots an enemy was called in: he looks there first; on "Без чека" only when shot at
@@ -2473,40 +2526,174 @@ function joinLine(u, zone) {
   if (!way1) { const p = astar(snap(u.x, u.z, u.y), bomb.node); return { path: p ? smooth(p) : null, len: 1e9 }; }
   const link = astar(snap(bp.x, bp.z, bp.y), snap(way[bk].x, way[bk].z, way[bk].y)); return { path: [...way1, ...(link ? smooth(link).slice(1) : []), ...way.slice(bk + 1)], len: pathLen(way1) };
 }
-const fightElsewhere = zone => Object.entries(state.fights).some(([z, t]) => z !== zone && state.t - t < tune.lurk_fight);
-/** The attacking Lurker: a kill sends him at a run to the nearest other line, a fight on another line sends him down his own. */
-function lurk(u) {
-  if (u.kills > u.killsSeen) {
-    u.killsSeen = u.kills;
-    if (canSpare(u) && farFrom(u, bomb) > 15) { const best = MAPDATA.zones.filter(z => z.id !== u.zone).map(z => ({ z: z.id, ...joinLine(u, z.id) })).filter(q => q.path && q.len > 3).sort((a, b) => a.len - b.len)[0];
-      if (best) { Object.assign(u, { zone: best.z, path: best.path, pi: 1, runLeft: best.len, checking: null, pushing: false, move: 'walk' }); events.push({ t: state.t, type: 'line', by: u.name, zone: best.z }); } }
-  }
-  if (!u.pushing && fightElsewhere(u.zone)) { u.pushing = true; u.move = 'run'; u.looks = 'none'; u.check = u.peek = false; u.checking = null; { const q = joinLine(u, u.zone); if (q.path) { u.path = q.path; u.pi = 1; } } events.push({ t: state.t, type: 'push_line', by: u.name, zone: u.zone }); }
+// ---- The defence's Lurker (the person's rule, 2026-12-27): he leaves his hiding place at once and comes at the attack from behind ----
+const isLurking = u => u.role === 'lurk' && u.side === 'def' && !u.retook && !(bomb.planter === u && !bomb.planted);
+/** Where the defence knows attackers to be: called by a teammate, or running within hearing of one. The Lurker keeps each place in mind for lurk_memory seconds. */
+function lurkKnows(u) {
+  const mind = u.mind || (u.mind = new Map()), put = (e, k, t) => mind.set(e.id, { e, x: k.x, y: k.y, z: k.z, face: k.face || 0, t });
+  for (const e of units) { if (e.side !== 'atk') continue; if (!e.alive) { mind.delete(e.id); continue; }
+    if (units.some(t => t.alive && t.side === 'def' && (t.heard.get(e.id) ?? -9) > state.t - 0.3)) { put(e, e, state.t); continue; }
+    const k = state.intel.def.get(e.id), old = mind.get(e.id); if (k && (!old || k.t > old.t)) put(e, k, k.t);
+    if (mind.has(e.id) && state.t - mind.get(e.id).t > tune.lurk_memory) mind.delete(e.id); }
+  return [...mind.values()];
 }
-/** A defender with no enemy in sight: get to the spot, hold it in his role, throw, change, retake. */
+/** The three ways of the attack in steps of 3 m, and places all over the map with the steps they can be seen from. Worked out once: the map does not change. */
+let LURK = null;
+function lurkMap() {
+  if (LURK) return LURK;
+  const lanes = MAPDATA.zones.map(z => { const path = lineFor(z.id, 2), len = pathLen(path), at = []; for (let s = 0; s <= len; s += 3) at.push(pointAt(path, s)); return { id: z.id, path, len, at }; }), places = [];
+  clearAir(() => { for (let iz = 2; iz < NZ; iz += 4) for (let ix = 2; ix < NX; ix += 4) { const c = iz * NX + ix; if (!walkable(c)) continue; const p = nodePos(snap(ix * R, iz * R, groundY(ix * R, iz * R, 0)));
+    places.push({ ...p, seen: lanes.map(l => l.at.map(a => levelSee(a, p) && los({ x: a.x, y: a.y + 1.6, z: a.z }, { x: p.x, y: p.y + 1.1, z: p.z }))) }); } });
+  return LURK = { lanes, places };
+}
+/** Everyone who may still run into him: the attackers the defence knows of, and on a way nobody has been noticed on, somebody running since the start. left: metres he has to the bomb. */
+function lurkThreats(known) {
+  const { lanes } = lurkMap(), on = known.map(k => { let best = null; lanes.forEach((l, i) => { const n = nearOn(l.path, k); if (!best || n.off < best.off) best = { off: n.off, lane: i, s: n.s, left: l.len - n.s }; }); return { ...k, ...best, k }; });
+  lanes.forEach((l, i) => { const s = state.t * tune.knife_speed; if (s < l.len && !on.some(o => o.lane === i)) { const p = pointAt(l.path, s); on.push({ x: p.x, y: p.y, z: p.z, lane: i, s, left: l.len - s, k: null }); } });
+  return on;
+}
+/** Is a point on the ground an attacker is looking over? */
+const inFront = (k, p) => { const d = farFrom(k, p); return d > 1.5 && d < tune.lurk_front && ((p.x - k.x) * Math.sin(k.face) + (p.z - k.z) * Math.cos(k.face)) / d > 0.2; };
+/** The way to a man that keeps off the ground he and his mates look at. */
+function lurkWay(u, to, known) {
+  const cost = new Float32Array(NX * NZ).fill(1), r = Math.ceil(tune.lurk_front / R);
+  for (const k of known) { const cx = Math.floor(k.x / R), cz = Math.floor(k.z / R);
+    for (let iz = Math.max(0, cz - r); iz <= Math.min(NZ - 1, cz + r); iz++) for (let ix = Math.max(0, cx - r); ix <= Math.min(NX - 1, cx + r); ix++) if (inFront(k, { x: (ix + 0.5) * R, z: (iz + 0.5) * R })) cost[iz * NX + ix] = tune.lurk_avoid; }
+  const p = astar(snap(u.x, u.z, u.y), snap(to.x, to.z, to.y), cost); return p && smooth(p);
+}
+/** A place out of the attack's sight while it runs past: near, seen from as few steps of their ways as may be, and far enough from the plant that they do run past it. He does not change it for a little better one. */
+function lurkShade(u, threats) {
+  const v = tune.knife_speed, eyes = (q, way) => { const t0 = way / v - 0.5; let n = 0; for (const t of threats) { const row = q.seen[t.lane]; for (let a = Math.max(0, Math.floor(t.s / 3)); a < row.length; a++) if (row[a] && (a * 3 - t.s) / v > t0) n += t.k ? 1 : 0.6; } return n; }; // steps they have left behind by the time he is there do not count
+  const near = lurkMap().places.map(q => { const way = (farFrom(q, u) + Math.abs(q.y - u.y) * 2) * 1.3; return { q, way }; }).filter(c => c.way < tune.lurk_reach).map(c => ({ ...c, w: eyes(c.q, c.way) * 5 + c.way * 0.5 + Math.max(0, tune.lurk_deep - farFrom(c.q, bomb)) * 1.5 })).sort((a, b) => a.w - b.w).slice(0, 6); if (u.shade) near.push({ q: u.shade });
+  let best = null;
+  for (const { q } of near) { const p = astar(snap(u.x, u.z, u.y), snap(q.x, q.z, q.y)); if (!p) continue; const path = smooth(p), way = pathLen(path); let met = 0;
+    for (let s = 2; s < way; s += 4) { const at = pointAt(path, s); for (const t of threats) { const l = lurkMap().lanes[t.lane], e = pointAt(l.path, Math.min(l.len, t.s + s)); if (farFrom(at, e) < tune.sight_range && levelSee(e, at) && los({ x: e.x, y: e.y + 1.6, z: e.z }, { x: at.x, y: at.y + 1.6, z: at.z })) met++; } } // both on the run: who sees whom on the way
+    const deep = distToBomb(q), w = eyes(q, way) * 5 + met * 6 + way * 0.5 + Math.max(0, tune.lurk_deep - deep) * 1.5 - (u.shade && farFrom(q, u.shade) < 1 ? 12 : 0); if (!best || w < best.w) best = { w, path, q }; }
+  return best;
+}
+/** Every lurk_think seconds: whoever is shooting at a teammate or has run past him is his. Until then he keeps out of their sight. */
+function lurkPlan(u) {
+  const known = lurkKnows(u), threats = lurkThreats(known), mine = distToBomb(u), go = (path, prey) => { u.path = path; u.pi = 1; u.prey = prey; };
+  const past = threats.filter(t => t.k && t.left < mine - 6).sort((a, b) => b.left - a.left), ahead = threats.filter(t => t.left >= mine - 6 && (t.k || state.t < tune.plant_at));
+  const after = u.prey && u.prey.e.alive && threats.find(t => t.k && t.k.e === u.prey.e); // once out he follows his man, he does not hide again
+  if (after) { const w = lurkWay(u, after, known); if (w) { go(w, after); return; } }
+  // a shootout with someone else: they look the other way, now is the time
+  const busy = threats.filter(t => t.k && t.k.e !== u && state.t - t.k.e.lastShot < 2.5 && farFrom(t, u) < tune.lurk_reach).sort((a, b) => farFrom(a, u) - farFrom(b, u))[0];
+  if (busy) { const w = lurkWay(u, busy, known); if (w && pathLen(w) < tune.lurk_reach) { u.waits = false; u.shade = null; go(w, busy); return; } }
+  if (state.t < tune.lurk_wait && !(past.length && !ahead.some(t => t.k && farFrom(t, u) < tune.lurk_clear)) && threats.length) { // they are still coming
+    const c = lurkShade(u, ahead.length ? ahead : threats); if (c) { if (!u.shade || farFrom(c.q, u.shade) > 3) { u.shade = c.q; go(c.path, null); } u.waits = true; return; } }
+  u.waits = false; u.shade = null; const prey = past[0] || threats.filter(t => t.k).sort((a, b) => b.left - a.left)[0];
+  if (!prey) { if (!u.path || u.pi >= u.path.length || u.prey) { const w = lurkWay(u, bomb, []); if (w) go(w, null); } return; } // nobody known: after them, to the plant
+  const w = lurkWay(u, prey, known); if (w) go(w, prey);
+}
+function thinkLurk(u, dt) {
+  if (u.mode !== 'lurk') { Object.assign(u, { mode: 'lurk', slot: null, path: null, lurkT: -9, shade: null, waits: false, hidden: false, knife: false }); events.push({ t: state.t, type: 'lurk', by: u.name }); }
+  if (state.t - u.lurkT >= tune.lurk_think) { u.lurkT = state.t; lurkPlan(u); }
+  u.creep = !!u.prey && farFrom(u, u.prey) < tune.lurk_quiet; // the last metres at a walk: he stops and shoots steadier
+  if (u.prey && u.path && u.pi < u.path.length && (u.held || 0) < tune.lurk_hold && state.t - u.shotT > 1) { // the next steps would bring him out before somebody's face: he lets the man turn or go by first
+    const a = pointAt([u, ...u.path.slice(u.pi)], 3); if (lurkKnows(u).some(k => state.t - k.e.lastShot > 1.5 && inFront(k, a) && !los({ x: k.x, y: k.y + 1.6, z: k.z }, eye(u)) && los({ x: k.x, y: k.y + 1.6, z: k.z }, { x: a.x, y: a.y + 1.6, z: a.z }))) { u.held = (u.held || 0) + dt; u.crouch = true; anim(u, 'crouch_idle'); return; } }
+  if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, u.creep ? 'walk' : 'run'); return; }
+  u.crouch = u.waits; anim(u, u.crouch ? 'crouch_idle' : 'idle');
+}
+// ---- The defence's Anchor, Support and Sniper (the person's rules, 2026-12-27) ----
+/** Is he shooting, or being shot at, right now? */
+const inFight = e => state.t - Math.max(e.lastShot, e.shotT) < tune.fight_fresh;
+/** A hidden defender sees enemies: does he open up? In any role when one is upon him or looks into his place: then he comes out first himself. */
+function opensUp(u, vis) {
+  if (!vis.length || u.style === 'rat') return false;
+  if (vis.some(e => farFrom(u, e) < tune.open_near || e.checking === u.slot && u.slot)) return true;
+  if (u.role === 'support') return vis.some(e => e.hp <= tune.sure_hp || farFrom(u, e) < tune.sure_range && (fromBehind(e, u) || e.target && e.target !== u)); // only a sure kill
+  return vis.some(inFight) || u.fall === 'aggr' && vis.length <= tune.anchor_brave; // helps from where he sits; an aggressive one also starts it himself while they are few
+}
+/** Fire under his feet, or a frag or a bottle on its way to him. */
+const underNade = u => !!inFire(u) || flying.some(f => f.by.side !== u.side && (f.type === 'he' || f.type === 'molotov') && Math.abs(f.to.y - u.y) < 2.5 && farFrom(f.to, u) < nadeSize(f.type) + 1);
+/** Fire or smoke on the planted bomb when attackers are near it, a frag at whoever defuses; never on a teammate. */
+function bombNade(u) {
+  if (!bomb.planted || state.t - (state.bombNadeT ?? -9) < tune.nade_gap) return false;
+  const near = bomb.defuser || calls('def').some(k => farFrom(k, bomb) < tune.bomb_nade_near && Math.abs(k.y - bomb.y) < 4) || units.some(e => e.side === 'atk' && e.alive && heardBy(u, e) && farFrom(e, bomb) < tune.bomb_nade_near); if (!near) return false;
+  const free = r => !units.some(m => m.alive && m.side === 'def' && farFrom(m, bomb) < r + tune.nade_safe && Math.abs(m.y - bomb.y) < 2.5), burns = inFlames(bomb), clouded = smokes.some(s => farFrom(s, bomb) < s.r || s.t < 1 && farFrom(s, bomb) < tune.smoke_radius);
+  const t = !burns && nadeOf(u, 'molotov') && free(tune.fire_radius) ? 'molotov' : bomb.defuser && nadeOf(u, 'he') && free(tune.he_radius * 0.7) ? 'he' : !burns && !clouded && !bomb.defuser && nadeOf(u, 'smoke') && !flying.some(f => farFrom(f.to, bomb) < 3) ? 'smoke' : null; if (!t || farFrom(u, bomb) > nadeRange(t)) return false;
+  const n = nadeOf(u, t); if (n.hand && n.from) return false; // the player has a place for it
+  n.target = { x: bomb.x, y: bomb.y, z: bomb.z }; state.bombNadeT = state.t; u.face = Math.atan2(bomb.x - u.x, bomb.z - u.z); throwNade(u, n); anim(u, 'idle'); return true;
+}
+/** The calm Support puts smoke before a teammate who is being shot at. */
+function screenMate(u) {
+  const n = nadeOf(u, 'smoke'); if (!n || n.hand && n.from) return false;
+  for (const m of units) { if (m === u || !m.alive || m.side !== u.side || state.t - m.shotT > 1 || m.hp > tune.screen_hp || inSmoke(m)) continue;
+    const e = calls(u.side).filter(k => farFrom(k, m) > 9).sort((a, b) => farFrom(a, m) - farFrom(b, m))[0]; if (!e) continue; const d = farFrom(e, m), q = (tune.smoke_radius + 0.5) / d, at = { x: m.x + (e.x - m.x) * q, y: m.y, z: m.z + (e.z - m.z) * q };
+    if (farFrom(u, at) > nadeRange('smoke') || flying.some(f => f.type === 'smoke' && farFrom(f.to, at) < 6)) continue;
+    n.target = nodePos(snap(at.x, at.z, at.y)); u.face = Math.atan2(at.x - u.x, at.z - u.z); throwNade(u, n); events[events.length - 1].screen = m.name; anim(u, 'idle'); return true; }
+  return false;
+}
+/** Steps of the three ways (3 m each) seen from every hiding place by a man who rises there. Worked out once. */
+let SLOTSEE = null;
+const slotSee = name => { if (!SLOTSEE) clearAir(() => { SLOTSEE = new Map(slots.map(s => [s.name, lurkMap().lanes.map(l => l.at.map(a => levelSee(a, s) && los({ x: a.x, y: a.y + 1.6, z: a.z }, { x: s.x, y: s.y + 1.6, z: s.z })))])); }); return SLOTSEE.get(name); };
+/** The aggressive Anchor hears where they come from: to a free place that looks onto their way, if he gets there first. */
+function betterPlace(u) {
+  if (u.moves >= tune.anchor_moves || !u.slot || state.t < (u.placeT || 0)) return false; u.placeT = state.t + 1;
+  const T = lurkThreats(lurkKnows(u)).filter(t => t.k).sort((a, b) => a.left - b.left)[0]; if (!T) return false; const v = tune.knife_speed;
+  const worth = (s, way) => slotSee(s.name)[T.lane].reduce((n, seen, a) => n + (seen && (a * 3 - T.s) / v > way / v + 1 && a * 3 - T.s < 60 ? 1 : 0), 0), now = worth({ name: u.slot }, 0);
+  let best = null; for (const s of slots) { if (farFrom(s, u) > tune.anchor_reach || distToBomb(s) > 45 || units.some(t => t !== u && t.alive && t.side === 'def' && t.slot === s.name)) continue; const w = worth(s, farFrom(s, u) * 1.3); if (w >= now + 4 && (!best || w > best.w)) best = { s, w }; }
+  if (!best) return false; const p = astar(snap(u.x, u.z, u.y), snap(best.s.x, best.s.z, best.s.y)), path = p && smooth(p); if (!path || pathLen(path) > tune.anchor_reach * 1.4 || worth(best.s, pathLen(path)) < now + 3) return false;
+  u.moves++; Object.assign(u, { slot: best.s.name, mode: 'relocate', hidden: false, path, pi: 1 }); events.push({ t: state.t, type: 'change', by: u.name, slot: best.s.name }); return true;
+}
+/** The aggressive Support: to the fight, or into the back of those who all went another way; back to a free place when it is quiet. True while he is on it. */
+function aid(u, dt) {
+  if (state.t >= (u.aidT || 0)) { u.aidT = state.t + tune.lurk_think;
+    if (u.mode === 'hold' || u.lane === undefined) u.lane = lurkMap().lanes.reduce((b, l, i) => { const o = nearOn(l.path, u).off; return o < b.o ? { o, i } : b; }, { o: 1e9 }).i;
+    const known = lurkKnows(u), all = lurkThreats(known).filter(t => t.k), foes = units.filter(e => e.side === 'atk' && e.alive).length;
+    let to = all.filter(t => inFight(t.k.e) && farFrom(t, u) < tune.aid_reach).sort((a, b) => farFrom(a, u) - farFrom(b, u))[0];
+    if (!to && all.length > 1 && all.length * 2 >= foes && !all.some(t => t.lane === u.lane)) to = all.sort((a, b) => a.left - b.left)[0]; // nobody comes his way
+    const w = to && lurkWay(u, to, known);
+    if (w) { if (u.mode !== 'aid') events.push({ t: state.t, type: 'aid', by: u.name }); Object.assign(u, { mode: 'aid', slot: null, path: w, pi: 1, aidOn: state.t }); } }
+  if (u.mode !== 'aid') return false;
+  if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, 'run'); return true; }
+  if (state.t - u.aidOn > tune.aid_quiet) { toPlace(u); return false; }
+  u.crouch = true; anim(u, 'crouch_idle'); return true;
+}
+/** Back into the nearest free hiding place. */
+function toPlace(u) { const s = freeSlotNear(u, u); u.creep = false; if (s) { u.slot = s.name; u.mode = 'relocate'; setPath(u, { x: s.x, z: s.z }, s.y); } else u.mode = 'hold'; }
+/** Where the Sniper keeps his rifle: the first point he can see on the way of whoever is nearest to the bomb. */
+function snipeFace(u) {
+  if (state.t >= (u.aimT || 0) && u.slot) { u.aimT = state.t + 0.5; const see = slotSee(u.slot); u.aimAt = null;
+    for (const T of lurkThreats(lurkKnows(u)).sort((a, b) => a.left - b.left)) { const a = see[T.lane].findIndex((seen, a) => seen && a * 3 >= T.s); if (a >= 0) { u.aimAt = lurkMap().lanes[T.lane].at[a]; break; } } }
+  if (u.aimAt) u.face = Math.atan2(u.aimAt.x - u.x, u.aimAt.z - u.z); return !!u.aimAt;
+}
+/** The attack is on the plant: inside its area on the same floor, or this close to the bomb. */
+const onPlant = c => Math.abs(c.y - bomb.y) < 1.5 && (inArea(c.x, c.z, MAPDATA.plant.area) || farFrom(c, bomb) < tune.plant_alert_radius);
+/** A defender with no enemy in sight: get to the spot, hold it in his role, throw, change, defend the bomb. */
 function thinkDef(u, dt) {
   if (bomb.planter === u && !bomb.planted) return thinkPlanter(u, dt);
-  { const n = u.mode !== 'move' && dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; } }
-  if (u.mode !== 'move' && infoNade(u)) return;
-  const n = !byHand(u) && u.mode !== 'move' && u.nades.find(n => !n.thrown && n.target && Math.hypot(n.target.x - u.x, n.target.z - u.z) <= nadeRange(n.type)
-    && units.some(c => c.side === 'atk' && c.alive && (calledRight(u, c) || heardBy(u, c)) && Math.hypot(c.x - n.target.x, c.z - n.target.z) < tune.t_nade_trigger));
-  if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
-  if (u.style === 'change' && u.fall === 'back' && u.mode === 'hold' && u.kills > u.killsSeen && (u.quietT += dt) >= tune.change_wait) {
-    u.killsSeen = u.kills; u.quietT = 0;
-    let best = null, bd = tune.change_range;
-    for (const s of slots) { if (s.name === u.slot || units.some(t => t.alive && t.side === 'def' && t.slot === s.name)) continue; const d = Math.hypot(s.x - u.x, s.z - u.z); if (d < bd && Math.abs(s.y - u.y) < 2) { bd = d; best = s; } }
-    if (best) { u.slot = best.name; u.mode = 'relocate'; setPath(u, { x: best.x, z: best.z }, best.y); events.push({ t: state.t, type: 'change', by: u.name, slot: best.name }); }
+  const helps = u.role === 'support' && u.fall === 'aggr', calm = u.fall === 'save';
+  if (u.mode !== 'move') {
+    const n = dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; }
+    if ((u.role === 'anchor' || bomb.defuser) && bombNade(u) || u.role === 'support' && calm && screenMate(u) || infoNade(u)) return;
+    const c = !byHand(u) && !(u.role === 'anchor' && calm) && u.nades.find(n => !n.thrown && !n.from && n.target && farFrom(n.target, u) <= nadeRange(n.type)
+      && units.some(c => c.side === 'atk' && c.alive && (calledRight(u, c) || heardBy(u, c)) && farFrom(c, n.target) < tune.t_nade_trigger));
+    if (c) { u.face = Math.atan2(c.target.x - u.x, c.target.z - u.z); throwNade(u, c); anim(u, 'idle'); return; }
   }
-  // the attack got to the plant (or started the defuse): every defender, any style, goes to the bomb (user rule 2026-12-17)
-  if (!state.plantAlarm && (state.defRule !== 'hold' || bomb.defuser) && (bomb.defuser || units.some(c => c.side === 'atk' && c.alive && Math.hypot(c.x - bomb.x, c.z - bomb.z) < tune.plant_alert_radius && Math.abs(c.y - bomb.y) < 1.5))) { state.plantAlarm = true; events.push({ t: state.t, type: 'plant_alarm' }); }
-  if (state.plantAlarm && !u.retook && (u.fall === 'back' || bomb.defuser || state.recall)) { u.retook = true; u.mode = 'retake'; u.hidden = false; u.knife = false; setPath(u, bomb.node); } // told to stand: only a defuse or the captain moves him
+  if (u.role !== 'lurk' && u.mode === 'lurk' || !helps && u.mode === 'aid') toPlace(u); // his role or tactic was changed in a pause
+  // the attack got to the plant (or started the defuse): every defender drops what he does and defends the bomb (the person's rule, 2026-12-27)
+  if (!state.plantAlarm && (bomb.defuser || units.some(c => c.side === 'atk' && c.alive && onPlant(c)))) { state.plantAlarm = true; events.push({ t: state.t, type: 'plant_alarm' }); }
+  if (state.plantAlarm && !u.retook) {
+    Object.assign(u, { creep: false, retook: true, hidden: false, opened: true, knife: false });
+    if (!(u.mode === 'hold' && farFrom(u, bomb) < tune.guard_from && levelSee(u, bomb) && los({ x: u.x, y: u.y + 1.6, z: u.z }, { x: bomb.x, y: bomb.y + 1.1, z: bomb.z }))) { u.mode = 'retake'; setPath(u, bomb.node); } // who has the bomb before him defends it from his cover
+  }
+  if (isLurking(u)) return thinkLurk(u, dt);
+  if (helps && !u.retook && (u.mode === 'hold' || u.mode === 'aid') && aid(u, dt)) return;
   if (u.path && u.pi < u.path.length) { u.crouch = false; followPath(u, dt, 'run'); return; }
-  if (u.mode === 'move' || u.mode === 'relocate') { u.mode = 'hold'; u.knife = false; if (u.style === 'rat' && !u.spotted) u.hidden = true; }
-  { const k = calls('def').sort((a, b) => b.t - a.t)[0]; if (k) u.face = Math.atan2(k.x - u.x, k.z - u.z); } // turned to where the last enemy was called
-  u.crouch = true; // defenders sit in their spots (the person's rule); "Убийство" stands only to shoot
-  anim(u, u.crouch ? 'crouch_idle' : 'idle');
+  if (u.mode === 'move' || u.mode === 'relocate') { u.mode = 'hold'; u.knife = false; u.quietT = tune.hide_again; }
+  u.quietT += dt;
+  if (u.mode === 'hold' && !u.retook) {
+    if (u.role === 'anchor' && calm && u.kills > u.killsSeen && u.quietT >= tune.change_wait) { u.killsSeen = u.kills; if (!calls('def').some(k => farFrom(k, u) < tune.change_clear) && fallBack(u)) return; } // one down and nobody else near: another cover
+    if (u.role === 'anchor' && !calm && betterPlace(u)) return;
+    if (u.hides && !u.hidden && u.quietT >= tune.hide_again && !bomb.defuser) { u.hidden = true; u.spotted = u.opened = false; }
+  }
+  const aimed = u.role === 'sniper' && snipeFace(u), k = !aimed && calls('def').sort((a, b) => b.t - a.t)[0]; if (k) u.face = Math.atan2(k.x - u.x, k.z - u.z); // turned to where the last enemy was called
+  u.crouch = true; // defenders sit in their spots (the person's rule) and stand up only to shoot
+  anim(u, 'crouch_idle');
 }
-/** "Отступать": off to the nearest free hiding place that the enemies in sight neither see nor stand closer to. False when there is none: he stays and fights. */
+/** Off to the nearest free hiding place that the enemies in sight neither see nor stand closer to. False when there is none: he stays and fights. */
 function fallBack(u) {
   if (u.mode !== 'hold' || bomb.planter === u && !bomb.planted || bomb.defuser || u.retook || state.t - u.fellAt < tune.fall_pause) return false;
   const foes = units.filter(e => e.alive && e.side !== u.side && los(eye(u), eye(e)));
@@ -2546,15 +2733,6 @@ function followPath(u, dt, clip) {
   anim(u, clip);
 }
 function anim(u, clip) { u.clip = clip; }
-/** "Rotate on noise" (ТЗ 5.4): on the first noise, defenders who are not on Control run to the free spot nearest to it. */
-function rotateOnNoise() {
-  const c = state.contact.def; if (state.defRule !== 'rotate' || state.rotated || !c) return;
-  state.rotated = true; events.push({ t: state.t, type: 'rotate' });
-  for (const u of units) {
-    if (u.side !== 'def' || !u.alive || u.fall === 'stand' || u.style === 'stay' || u.target || Math.hypot(u.x - c.x, u.z - c.z) > tune.rotate_range) continue;
-    const s = freeSlotNear(c, u); if (s) { u.slot = s.name; u.mode = 'relocate'; setPath(u, { x: s.x, z: s.z }, s.y); }
-  }
-}
 function freeSlotNear(c, u) {
   let best = null, bd = 1e9;
   for (const s of slots) { if (units.some(t => t !== u && t.alive && t.side === 'def' && t.slot === s.name)) continue; const d = Math.hypot(s.x - c.x, s.z - c.z) + Math.abs(s.y - c.y) * 3; if (d < bd) { bd = d; best = s; } }
@@ -2573,7 +2751,7 @@ function runCalls() {
     if (p.human || state.callUsed[p.side]) continue;
     const left = bombLeft(), mine = units.filter(u => u.alive && u.side === p.side).length;
     if (p.side === 'atk' && left < 14 && !bomb.defuser && mine) callCaptain('atk', 'push');
-    if (p.side === 'def' && state.rotated === false && state.contact.def && mine >= 3 && units.filter(u => u.alive && u.side === 'atk').length <= 2) callCaptain('def', 'retake');
+    if (p.side === 'def' && state.contact.def && mine >= 3 && units.filter(u => u.alive && u.side === 'atk').length <= 2) callCaptain('def', 'retake');
   }
   for (const c of state.calls) {
     if (c.done || state.t < c.at) continue; c.done = true;
@@ -2583,7 +2761,7 @@ function runCalls() {
     if (c.side === 'def' && c.type === 'retake') state.plantAlarm = state.recall = true;
     if (c.side === 'def' && c.type === 'collapse') { const at = state.contact.def || { x: bomb.x, y: bomb.y, z: bomb.z };
       for (const u of mine) { const s = freeSlotNear(at, u); if (s) { u.slot = s.name; u.mode = 'relocate'; u.hidden = false; u.retook = true; setPath(u, { x: s.x, z: s.z }, s.y); } } }
-    if (c.side === 'def' && c.type === 'save') for (const u of mine) { u.style = 'rat'; u.hidden = true; u.spotted = false; u.hear = 'sit'; u.retook = true; }
+    if (c.side === 'def' && c.type === 'save') for (const u of mine) { u.style = 'rat'; u.opened = false; u.hidden = true; u.spotted = false; u.hear = 'sit'; u.retook = true; }
     events.push({ t: state.t, type: 'call_done', side: c.side, call: c.type });
   }
 }
@@ -3071,7 +3249,7 @@ function topbarHTML() {
   const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1}${match.round >= tune.half_rounds ? ' · 2-я пол.' : ''}</small></div>`;
   const st = '<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
-  const mode = p.side === 'atk' ? `<span class="lab">Тактика</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : `<span class="lab">Правило</span>${sel3(RULES, 'rule', p.rule)}`;
+  const mode = p.side === 'atk' ? `<span class="lab">Тактика</span>${sel3(TEMPOS, 'tempo', p.tempo)}` : '';
   if (live) return ''; // the fight and the pause: all of it is in the row on top
   const chips = buffChips(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
@@ -3120,17 +3298,17 @@ function dockHTML() {
   const p = me(), atk = p.side === 'atk';
   const pz = paused();
   const cards = p.squad.map((f, i) => {
-    const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), un = pz ? unitOf(p.k, i) : null, dead = un && !un.alive;
+    const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), un = pz ? unitOf(p.k, i) : null, dead = un && !un.alive, role = roleOf(f), free = !atk && (role === 'lurk' || role === 'sniper');
     return `${nadeCells(p, f, i, un, pz)}<div class="fcard ${i === sel ? 'sel' : ''} ${dead ? 'dead' : ''}" style="--c:${f.color}" data-f="${i}">
       <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? 'направление' : 'позиция'}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b>${ovrTag(f)}<span class="cost">${un ? (dead ? 'погиб' : '♥ ' + un.hp) : costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
       <div class="gear"><button class="wbtn" ${pz ? '' : `data-wpick="${i}"`} data-gdrag="w:${p.k}:${i}" aria-pressed="${!pz && wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
         <button class="abtn" ${pz ? 'disabled' : `data-armor="${i}"`} title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button></div>
-      <div class="seg st">${rolesOf(p.side).map(([id, n, sh, d]) => `<button data-stance="${i}:${id}" aria-pressed="${f.stance === id}" title="${esc(n + ': ' + d)}">${sh}</button>`).join('')}</div>
-      <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" style="--zc:${zn.color}">${zn.name}${pz ? '' : `<small>${Math.round(etaZone(p, f, zn.id))} с</small>`}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? esc(s.label) : 'Позиция: на карте'}</button>`}</div>
-      <div class="seg ord">${(atk ? HAZARDS : FALLS).map(([id, n, d]) => `<button data-order="${i}:${id}" aria-pressed="${(atk ? f.haz : f.fall) === id}" title="${esc(d)}">${n}</button>`).join('')}</div>
+      <div class="seg st">${rolesOf(p.side, f).map(([id, n, sh, d]) => `<button data-stance="${i}:${id}" aria-pressed="${role === id}" title="${esc(n + ': ' + d)}">${sh}</button>`).join('')}</div>
+      <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" style="--zc:${zn.color}">${zn.name}${pz ? '' : `<small>${Math.round(etaZone(p, f, zn.id))} с</small>`}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? `${esc(s.label)} <small>${s.fits.map(q => FIT[q]).join(' · ')}</small>` : 'Позиция: на карте'}</button>`}</div>
+      <div class="seg ord">${(atk ? HAZARDS : TACTS).map(([id, n, d]) => `<button data-order="${i}:${id}" aria-pressed="${!free && (atk ? f.haz : f.fall) === id}" ${free ? 'disabled' : ''} title="${esc(atk ? d : free ? 'На эту роль тактика не влияет' : TACT_SAY[role][id])}">${n}</button>`).join('')}</div>
       <div class="eta ${un || (atk ? f.zone : f.slot) ? '' : 'no'}" title="Условное время без боя: бег, шаг и проверка нычек по роли и тактике">${etaLine(p, f, un).replace('до плента ', '<i>до плента </i>')}</div>
     </div>`; }).join('');
-  if (pz) return `<div class="cards">${cards}</div><div class="gocol"><div class="mode"><span class="lab">${atk ? 'Тактика' : 'Правило'}</span><div class="seg" role="group">${(atk ? TEMPOS : RULES).map(([id, n, d]) => `<button data-${atk ? 'tempo' : 'rule'}="${id}" aria-pressed="${(atk ? p.tempo : p.rule) === id}" title="${esc(d)}">${n}</button>`).join('')}</div></div><button class="big go" data-pause="${p.k}">В БОЙ</button></div>`;
+  if (pz) return `<div class="cards">${cards}</div><div class="gocol">${atk ? `<div class="mode"><span class="lab">Тактика</span><div class="seg" role="group">${TEMPOS.map(([id, n, d]) => `<button data-tempo="${id}" aria-pressed="${p.tempo === id}" title="${esc(d)}">${n}</button>`).join('')}</div></div>` : ''}<button class="big go" data-pause="${p.k}">В БОЙ</button></div>`;
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}" class="${k === 'full' && state.planLeft < tune.freeze_time - 8 && !spentOf(p) ? 'nudge' : ''}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><div class="gocol"><button data-step="buy" title="Вернуться к закупке">← Закуп</button><button class="big go" data-ready>ГОТОВ</button></div>`;
 }
@@ -3199,18 +3377,25 @@ function callsHTML() {
 function fillMissing() {
   const zs = ['long', 'short', 'mid'], spots = MAPDATA.spots_first;
   state.fighters.forEach((f, i) => { if (placed(f)) return;
-    if (f.side === 'atk') f.zone = zs[i % 3]; else f.slot = spots.find(s => !state.fighters.some(g => g.slot === s)); });
+    if (f.side === 'atk') f.zone = zs[i % 3]; else { const free = spots.filter(s => !state.fighters.some(g => g.slot === s)), role = roleOf(f); f.slot = free.find(s => slots.find(q => q.name === s).fits.includes(role)) || free[0]; } }); // a place that suits his role first
 }
-/** The squad view: the camera close on the spawn (attack) or over the plant (defence), fighters in sight. */
+/** The nearest camera that looks along dir (from the target to the camera, length 1) and still has every point, with pad metres round it, in the open part of the screen. */
+function fitView(pts, dir, pad) {
+  const r = openRect(), th = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), tw = th * cam.aspect * r.width / innerWidth, tv = th * r.height / innerHeight;
+  const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), up = new THREE.Vector3().crossVectors(dir, right), v = new THREE.Vector3();
+  let x1 = -1e9, x0 = 1e9, y1 = -1e9, y0 = 1e9, floor = 0;
+  for (const p of pts) { v.set(p.x, p.y, p.z); const a = v.dot(right), b = v.dot(up), c = v.dot(dir); floor += p.y / pts.length; x1 = Math.max(x1, a + tw * c); x0 = Math.min(x0, a - tw * c); y1 = Math.max(y1, b + tv * c); y0 = Math.min(y0, b - tv * c); }
+  const d = Math.max((x1 - x0 + 2 * pad) / (2 * tw), (y1 - y0 + 2 * pad) / (2 * tv)), at = new THREE.Vector3().addScaledVector(right, (x1 + x0) / 2).addScaledVector(up, (y1 + y0) / 2).addScaledVector(dir, d);
+  const dist = Math.max(1, (at.y - floor) / dir.y); return { at, target: at.clone().addScaledVector(dir, -dist), dist }; // the target lies on the floor, so turning and sliding by hand feel right
+}
+const headToFoot = pts => pts.flatMap(p => [{ x: p.x, y: p.y, z: p.z }, { x: p.x, y: p.y + 1.9, z: p.z }]);
+/** The squad view for the purchase and the plan: as close as the five fit (the person's rule, 2026-12-27), over the spawn (attack) or the plant (defence). */
 function frameSquad() {
   holdView();
-  const pts = startPts(state.side);
-  const c = pts.reduce((a, p) => ({ x: a.x + p.x / 5, y: a.y + p.y / 5, z: a.z + p.z / 5 }), { x: 0, y: 0, z: 0 });
-  const W = Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) + 5, D = Math.max(...pts.map(p => p.z)) - Math.min(...pts.map(p => p.z)) + 3;
-  const r = openRect(), tw = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * r.width / innerWidth, th = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * r.height / innerHeight;
-  const d = Math.min(45, Math.max(7, W / 2 / tw, (D + 2) / 2 / th)); // close enough that the five fill the open part of the screen
-  const atk = state.side === 'atk', up = atk ? 0.96 : 0.5, back = atk ? 0.27 : 0.86; // the attack starts right behind a 4.8 m wall: look down over it steeply
-  controls.target.set(c.x, c.y + 0.9, c.z); cam.position.set(c.x + d * 0.08, c.y + 0.9 + d * up, c.z + d * back);
+  const atk = state.side === 'atk', dir = (atk ? new THREE.Vector3(0, 0.93, 0.37) : new THREE.Vector3(0.09, 0.5, 0.86)).normalize(); // the attack starts right behind a 4.8 m wall: look down over it steeply
+  const v = fitView(headToFoot(buyPts(state.side)), dir, tune.squad_pad);
+  if (v.dist < 13) { v.at.copy(v.target).addScaledVector(dir, 13); }
+  controls.target.copy(v.target); cam.position.copy(v.at);
   for (const u of units) u.view.wrap.rotation.y = 1.25; // face the camera
   applyView();
 }
@@ -3344,7 +3529,7 @@ function buildUI() {
     $('#avatars').innerHTML = [mine, foes].filter(t => t.length && byHand(t[0]) && (match.mode !== 'net' || t === mine)).map(t => `<div class="arow ntray">${t.map(nadeBtns).join('')}</div>`).join('');
   } else $('#avatars').innerHTML = '';
   $('#right').innerHTML = ''; if (statsOpen) drawStats();
-  $('#foot').innerHTML = live ? `${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button>${(match.mode === 'hotseat' ? [0, 1] : [my().k]).map(k => `<button data-pause="${k}" ${state.pauseLeft[k] < 0.05 || state.phase !== 'live' ? 'disabled' : ''} title="${k ? 'O' : 'P'}: бой стоит, можно бросать гранаты, меняться оружием и менять тактику">Пауза${match.mode === 'hotseat' ? ' ' + (k + 1) : ''} · ${state.pauseLeft[k].toFixed(1)} с</button>`).join('')}${match.mode === 'net' ? '' : `<button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button>`}</div>` : '';
+  $('#foot').innerHTML = live ? `${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button><button data-words aria-pressed="${wordsOn}" title="L: текст боя: кто в кого попал, куда, на сколько и из чего">Текст</button>${(match.mode === 'hotseat' ? [0, 1] : [my().k]).map(k => `<button data-pause="${k}" ${state.pauseLeft[k] < 0.05 || state.phase !== 'live' ? 'disabled' : ''} title="${k ? 'O' : 'P'}: бой стоит, можно бросать гранаты, меняться оружием и менять тактику">Пауза${match.mode === 'hotseat' ? ' ' + (k + 1) : ''} · ${state.pauseLeft[k].toFixed(1)} с</button>`).join('')}${match.mode === 'net' ? '' : `<button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button>`}</div>` : '';
   setHint(); applyView();
 }
 const placed = f => f.side === 'def' ? !!f.slot : !!f.zone;
@@ -3368,10 +3553,30 @@ function drawStats() {
       return `<tr class="${u && !u.alive ? 'dead' : ''}"><th style="--c:${f.color}">${esc(f.name)} ${ovrTag(f)}</th><td>${s.kills}</td><td>${s.deaths}</td><td>${Math.round(s.dmg)}</td><td class="adr">${Math.round(s.dmg / n)}</td><td>${s.kills ? Math.round(s.heads / s.kills * 100) + '%' : '—'}</td>${own ? `<td>${Math.max(0.03, tune.react_base - b.bReact - permOf(foe, 'fearreact') * tune.buff_fear_react).toFixed(2).replace('.', ',')} с</td><td>${f.card.aim}${(v => v ? ' +' + pc(v) : '')(b.bAcc + permOf(foe, 'fearaim') * tune.buff_fear_aim)}</td><td>${pc(tune.headshot_chance + b.bHead + permOf(foe, 'fearcrit') * tune.buff_fear_head)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`; };
   $('#stats').innerHTML = `<div class="sbox">${sq(mine)}${sq(foeOf(mine))}<p>За весь матч. Число у имени — рейтинг игрока. Точность — с его карточки; реакция, крит и прибавка к точности — уже с вашими картами усилений. Карты усилений соперника скрыты.</p><button data-stats>Закрыть</button></div>`;
 }
-/** The last five deaths; the replay asks for those up to its own second. */
-function renderFeed(until = Infinity) {
-  setHTML($('#feed'), state.kills.filter(k => k.t <= until).slice(-5).map(k => `<div><b class="${k.byAtk ? 'atk' : 'def'}">${esc(k.by || '✹')}</b> ${esc(k.what)}${k.head ? ' ⦿' : ''} <b class="${k.whoAtk ? 'atk' : 'def'}">${esc(k.who)}</b></div>`).join(''));
+// ---- The fight in words (the person's rule, 2026-12-27): who hit whom, where, for how much and with what, as it happens ----
+let wordsOn = store.get('words') !== 'off';
+const HIT_WITH = { HE: 'осколочная', 'Огонь': 'огонь', 'Заряд': 'взрыв бомбы' };
+const hitWith = what => HIT_WITH[what] || what;
+/** One line for one shooter's burst into one man: hits close together add up. */
+function wordLines(hits) {
+  const out = [];
+  for (const h of hits) {
+    const l = out.slice(-6).reverse().find(l => !l.dead && l.by === h.by && l.byAtk === h.byAtk && l.who === h.who && l.whoAtk === h.whoAtk && l.what === h.what && h.t - l.t < tune.words_join);
+    const to = l || { ...h, dmg: 0, heads: 0, bodies: 0, dead: false }; if (!l) out.push(to);
+    to.t = h.t; to.dmg += h.dmg; to.dead = h.dead; if (h.head) to.heads++; else to.bodies++;
+  }
+  return out;
 }
+const nameTag = (name, atk) => `<b class="${atk ? 'atk' : 'def'}">${esc(name || 'Бомба')}</b>`;
+/** Right under the cards: the fight in words, or with it switched off the last five deaths. The replay asks for its own second. */
+function renderFeed(until = Infinity) {
+  const el = $('#feed'); el.classList.toggle('words', wordsOn);
+  if (!wordsOn) return setHTML(el, state.kills.filter(k => k.t <= until).slice(-5).map(k => `<div>${nameTag(k.by || '✹', k.byAtk)} ${esc(hitWith(k.what))}${k.head ? ' ⦿' : ''} ${nameTag(k.who, k.whoAtk)}</div>`).join(''));
+  const hits = state.hits.filter(h => h.t <= until), sum = atk => hits.reduce((n, h) => n + (h.byAtk === atk && h.by && h.whoAtk !== atk ? h.dmg : 0), 0), own = state.side === 'atk', side = atk => `<b class="${atk ? 'atk' : 'def'}">${atk ? 'Атака' : 'Защита'} ${sum(atk)}</b>`;
+  const parts = l => HIT_WITH[l.what] ? '' : ' · ' + [l.heads && 'голова' + (l.heads > 1 ? ' ×' + l.heads : ''), l.bodies && 'тело' + (l.bodies > 1 ? ' ×' + l.bodies : '')].filter(Boolean).join(', ');
+  setHTML(el, `<div class="wsum">Урон: ${side(own)} : ${side(!own)}</div>` + wordLines(hits).slice(PHONE.matches ? -4 : -7).map(l => `<div class="${l.dead ? 'dead' : ''}">${nameTag(l.by, l.byAtk)} → ${nameTag(l.who, l.whoAtk)} <em>−${l.dmg}</em><small>${esc(hitWith(l.what))}${parts(l)}</small>${l.dead ? '<i>убит</i>' : ''}</div>`).join(''));
+}
+function setWords(on) { wordsOn = on; store.set('words', on ? 'on' : 'off'); renderFeed(REPLAY.on ? REPLAY.t : Infinity); if (scene === 'play') buildUI(); }
 let toastT = null;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
 /** After a round: verdict, score, money for both, and the review of everyone's routes on the map (ТЗ 7.2). */
@@ -3434,10 +3639,11 @@ function onClick(e) {
   if (d.pause !== undefined) { askPause(+d.pause); return; }
   if (d.speed) { simSpeed = +d.speed; buildUI(); return; }
   if (d.fol !== undefined) { const i = +d.fol; followIdx = follow && followIdx === i ? -1 : i; follow = true; buildUI(); return; }
+  if ('words' in d) { setWords(!wordsOn); return; }
   if ('cam' in d) { follow = !follow; followIdx = -1; buildUI(); return; }
   if (paused()) {
     const two = (t, c) => { const [i, v] = t.split(':'); sel = +i; give({ c, i: +i, v }); };
-    if (d.tempo) give({ c: 'tempo', v: d.tempo }); else if (d.rule) give({ c: 'rule', v: d.rule });
+    if (d.tempo) give({ c: 'tempo', v: d.tempo });
     else if (d.stance) two(d.stance, 'stance'); else if (d.order) two(d.order, 'order'); else if (d.zone) two(d.zone, 'zone');
     else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите силуэт на карте: туда перейдёт ${me().squad[sel].name}`); buildUI(); }
     else return;
@@ -3450,7 +3656,6 @@ function onClick(e) {
   if ('unpick' in d) { draftPick = null; buildUI(); return; }
   if (d.preset) { const kept = applyPreset(p, d.preset); gunFor = -1; if (kept.length) toast(`Не тронул, купили сами: ${kept.map(f => f.name).join(', ')}`); }
   else if (d.tempo) p.tempo = d.tempo;
-  else if (d.rule) p.rule = d.rule;
   else if ('ghosts' in d) match.showGhosts = !match.showGhosts;
   else if ('timeout' in d) { if (!p.timeout) { p.timeout = true; state.planLeft += tune.timeout_bonus; toast(`ТАЙМ-АУТ: ${p.name}, +${tune.timeout_bonus} с`); events.push({ type: 'timeout', k: p.k }); } }
   else if (d.step) { planStep = d.step; showStep(false); return; }
@@ -3461,7 +3666,7 @@ function onClick(e) {
   else if (d.wbuy) { const [i, id] = d.wbuy.split(':'), f = p.squad[+i], to = planStep === 'buy' && f.weapon === id ? f.own.weapon : id; sel = +i; if (kept(f.own.weapon === id && f.weapon === id)) { /* nothing to give back */ } else if (setGear(p, f, 'weapon', to)) handBuy(f, to !== f.own.weapon); else toast('Не хватает денег: ' + W(id).name); gunShow = f.weapon; wpick = -1; }
   else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; if (kept(f.own.armor && f.armor)) { /* nothing to give back */ } else if (setGear(p, f, 'armor', f.armor ? 0 : 1)) handBuy(f, f.armor); else toast('Не хватает денег: броня'); }
   else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (kept(f.own.util[t] && f.util[t])) { /* nothing to give back */ } else if (setNade(p, f, t, !f.util[t])) handBuy(f, f.util[t]); else toast('Не хватает денег: ' + nadeOn(p.side, t).name); }
-  else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
+  else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; if (v === 'sniper' && snipePlace(p, p.squad[+i])) toast(`${p.squad[+i].name} встал на место для АВП`); tone(660, 0.05, 'triangle', 0.1); }
   else if (d.order) { const [i, v] = d.order.split(':'); p.squad[+i][p.side === 'atk' ? 'haz' : 'fall'] = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
   else if (d.zone) { const [i, z] = d.zone.split(':'), f = p.squad[+i]; f.zone = z; sel = +i; tone(700, 0.07, 'triangle', 0.15); }
   else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите силуэт на карте: туда встанет ${p.squad[sel].name}`); }
@@ -3526,7 +3731,7 @@ function obey(k, c) {
   if (c.c === 'swap') return aFighter(c.i) && aFighter(c.j) && (c.kind === 'w' || NADES.includes(c.t)) && swapGear(k, c.i, c.j, c.kind, c.t);
   if (c.c === 'spot') { const s = slots.find(q => q.name === c.v); if (!s || p.side !== 'def' || !u || !u.alive) return false; orderSpot(u, s); }
   else if (c.c === 'zone') { if (!MAPDATA.zones.some(z => z.id === c.v) || p.side !== 'atk' || !u || !u.alive) return false; orderZone(u, c.v); }
-  else if (c.c === 'tempo' && TEMPOS.some(q => q[0] === c.v)) p.tempo = c.v; else if (c.c === 'rule' && RULES.some(q => q[0] === c.v)) p.rule = c.v;
+  else if (c.c === 'tempo' && TEMPOS.some(q => q[0] === c.v)) p.tempo = c.v;
   else if (c.c === 'stance' && u && typeof c.v === 'string') p.squad[c.i].stance = c.v; else if (c.c === 'order' && u && typeof c.v === 'string') p.squad[c.i][p.side === 'atk' ? 'haz' : 'fall'] = c.v;
   else return false;
   reorder(p); if (mineNow) { drawOrders(); buildUI(); } return true;
@@ -3586,10 +3791,9 @@ function drawOrders() {
 }
 /** A new role, tactic or rule for fighters already on the move. */
 function reorder(p) {
-  if (p.side === 'def') state.defRule = p.rule;
   for (const u of units) { if (u.owner !== p.k || !u.alive) continue;
     const L = legacy(u.ref, p); u.stance = u.ref.stance; u.fall = u.ref.fall; u.haz = u.ref.haz; const was = u.role, looked = u.looks;
-    for (const key of ['role', 'looks', 'peek', 'move', 'check', 'task', 'style', 'hear']) u[key] = L[key];
+    for (const key of ['role', 'looks', 'peek', 'move', 'check', 'task', 'style', 'hear', 'hides']) u[key] = L[key];
     if (was !== u.role && u.side === 'atk') { u.pushing = false; u.killsSeen = u.kills; if (u.mode === 'follow') { u.mode = 'route'; u.path = joinLine(u, u.zone).path; u.pi = 1; } u.lead = null; }
     if (u.pushing && u.side === 'atk') { u.move = 'run'; u.looks = 'none'; u.check = u.peek = false; }
     if (u.looks === 'none') u.checking = null;
@@ -3605,8 +3809,8 @@ function orderZone(u, z) {
 /** Send a defender to a spot; the teammate who held it takes his. */
 function orderSpot(u, s) {
   if (bomb.planter === u && !bomb.planted) { toast(`${u.name} идёт закладывать бомбу`); return; }
-  const move = (d, name) => { d.slot = d.ref.slot = name; const t = slots.find(q => q.name === name); if (!t) return; d.mode = 'relocate'; d.retook = true; d.hidden = false; setPath(d, { x: t.x, z: t.z }, t.y); };
-  const mate = units.find(d => d !== u && d.owner === u.owner && d.alive && d.slot === s.name), old = u.slot; move(u, s.name); if (mate) move(mate, old);
+  const move = (d, name) => { d.slot = d.ref.slot = name; const t = slots.find(q => q.name === name); if (!t) return; d.mode = 'relocate'; d.retook = true; d.hidden = false; d.creep = false; setPath(d, { x: t.x, z: t.z }, t.y); };
+  const mate = units.find(d => d !== u && d.owner === u.owner && d.alive && d.slot === s.name), old = u.slot; move(u, s.name); if (mate) { const free = old || (freeSlotNear(mate, mate) || {}).name; if (free) move(mate, free); }
   tone(700, 0.07, 'triangle', 0.15);
 }
 addEventListener('pointerdown', e => {
@@ -3773,7 +3977,7 @@ async function netOpen(code) {
 /** This device's plan is ready: send it, and start as soon as the other one is here. */
 function netPlanned() {
   const p = my(), r = match.round;
-  if (match.sentPlan !== r) { match.sentPlan = r; NET.sendPlan(r, { buff: p.buff, tempo: p.tempo, rule: p.rule, cards: p.cards.map(CARDS.check), squad: p.squad.map(f => Object.fromEntries(NET_PLAN.map(k => [k, f[k]]))) }); }
+  if (match.sentPlan !== r) { match.sentPlan = r; NET.sendPlan(r, { buff: p.buff, tempo: p.tempo, cards: p.cards.map(CARDS.check), squad: p.squad.map(f => Object.fromEntries(NET_PLAN.map(k => [k, f[k]]))) }); }
   const d = NET.planOf(r); if (!d) return netWait('<h1>План готов</h1><p>Ждём, когда соперник закончит свой.</p><div class="row"><button data-menu>Выйти из матча</button></div>');
   if (!netTake(foeOf(p), d)) return netStop('От соперника пришёл непонятный план, матч остановлен.');
   NET.begin(r); goPlay();
@@ -3784,7 +3988,7 @@ function netTake(p, d) {
   if (!d || !d.buff || !BUFF(d.buff.id) || !Array.isArray(d.squad) || d.squad.length !== 5) return false;
   if (!p.seated) { const five = Array.isArray(d.cards) && d.cards.length === 5 ? d.cards.map(CARDS.check) : []; if (five.length !== 5 || !five.every(Boolean)) return false; p.cards = five; p.seated = true; seatCards(p); } // his players come with his first plan and stay for the match
   const pick = BUFF(d.buff.id).pick; if (pick && !aFighter(d.buff.f) || !p.hand.includes(d.buff.id) || !takeBuff(p, d.buff.id, pick ? d.buff.f : null)) return false;
-  if (!TEMPOS.some(q => q[0] === d.tempo) || !RULES.some(q => q[0] === d.rule)) return false; p.tempo = d.tempo; p.rule = d.rule;
+  if (!TEMPOS.some(q => q[0] === d.tempo)) return false; p.tempo = d.tempo;
   const had = p.squad.map(f => JSON.stringify([f.own.weapon])).sort().join();
   for (const [i, f] of p.squad.entries()) { const q = d.squad[i]; if (!q || !q.own || !gun(q.weapon) || !gun(q.own.weapon) || ![0, 1].includes(q.armor) || atk && !MAPDATA.zones.some(z => z.id === q.zone) || !atk && !slots.some(s => s.name === q.slot)) return false;
     for (const k of NET_PLAN) f[k] = q[k];
@@ -3803,24 +4007,29 @@ function showStep(frame = true) {
 function goPlay() {
   const p1 = my(); state.planner = p1.k; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; wpick = -1; updateFire(0); squadLook(false);
+  pull = { t: 0, k: 0, from: cam.position.clone(), target: controls.target.clone(), lens: lensAt };
   scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); setHTML($('#feed'), '');
   const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
 }
 const simFast = () => simSpeed > 2;
 let follow = true, followIdx = -1; // live camera: the whole team (or fighter followIdx) until the player moves it
-controls.addEventListener('start', () => { REPLAY.fly = null; REPLAY.follow = false; if (scene === 'play') { follow = false; buildUI(); } });
+controls.addEventListener('start', () => { pull = null; REPLAY.fly = null; REPLAY.follow = false; if (scene === 'play') { follow = false; buildUI(); } });
 const camOff = new THREE.Vector3(0, 55, 18), camGoal = new THREE.Vector3();
 function followCam(dt) {
   if (!follow) return; const am = aim && aimUnit();
-  if (am) { // aiming: the thrower in the middle, his whole circle in sight
+  if (am) { pull = null; // aiming: the thrower in the middle, his whole circle in sight
     const R0 = nadeRange(am.n.type) * 2.3, H = Math.max(55, fitDist(R0, R0)), k = Math.min(1, dt * 4); camGoal.set(am.u.x, am.u.y, am.u.z);
     controls.target.lerp(camGoal, k); cam.position.lerp(camGoal.clone().addScaledVector(camOff, H / 55), k); return;
   }
   const side = match.spectate ? 'atk' : state.side, team = units.filter(u => u.side === side);
-  const a = followIdx >= 0 && team[followIdx] && team[followIdx].alive ? [team[followIdx]] : team.filter(u => u.alive); if (!a.length) return;
-  camGoal.set(0, 0, 0); for (const u of a) camGoal.add(new THREE.Vector3(u.x, u.y, u.z)); camGoal.multiplyScalar(1 / a.length);
-  const k = Math.min(1, dt * 1.5), near = a.length === 1 ? 0.55 : 1;
-  controls.target.lerp(camGoal, k); cam.position.lerp(camGoal.clone().addScaledVector(camOff, near * (document.body.classList.contains('m') ? Math.max(1, fitDist(50, 40) / 55) : 1)), k);
+  const one = followIdx >= 0 && team[followIdx] && team[followIdx].alive, a = one ? [team[followIdx]] : team.filter(u => u.alive); if (!a.length) return;
+  const dir = camGoal.copy(camOff).normalize(), v = fitView(headToFoot(a), dir, one ? 1 : tune.fight_pad), near = one || a.length === 1 ? 30 : tune.fight_near; // the whole living squad in sight, never closer than this
+  if (v.dist < near) v.at.copy(v.target).addScaledVector(dir, near);
+  if (pull) { // drawing back from the squad: slow, quick, slow
+    pull.t += dt; const q = Math.min(1, pull.t / tune.cam_pull), k = pull.k = q * q * (3 - 2 * q);
+    controls.target.lerpVectors(pull.target, v.target, k); cam.position.lerpVectors(pull.from, v.at, k); if (q >= 1) pull = null; applyView(); return;
+  }
+  const k = Math.min(1, dt * 1.5); controls.target.lerp(v.target, k); cam.position.lerp(v.at, k);
 }
 let uiTimer = 0;
 const DIGITS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
@@ -3830,7 +4039,7 @@ const scenes = {
       $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
         <p>Матч до ${tune.wins_needed} побед, после ${tune.half_rounds} раундов стороны меняются. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
         <p>Раунд начинается с карт: открываются три из колоды бафов, у вас и у соперника одинаковые. Каждый тайно оставляет одну. После раунда есть повтор и три момента, которые его решили.</p>
-        <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Раш, Контроль, Поддержка, Люркер, у защиты Штурм, Контроль, Поддержка) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
+        <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Раш, Контроль, Поддержка, у защиты Якорь, Поддержка, Люркер, а с M24 ещё Снайпер) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Ваш состав · рейтинг ${CARDS.mean(CARDS.squad(club))}</h3><p>${CARDS.squad(club).map(c => `${esc(c.name)} <b>${CARDS.rating(c)}</b>`).join(' · ')}</p><div class="row"><button data-club="open">Карточки игроков</button></div>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button>${NET.can ? '<button data-net="new">Онлайн: открыть комнату</button><button data-net="join">Войти по коду</button>' : '<button disabled title="Нужен сервер: пробная версия уже собрана">Онлайн по ссылке — скоро</button>'}</div>
@@ -3878,6 +4087,7 @@ const scenes = {
       for (let k = 0; k < (net ? NET.behind ? 3 : 1 : simSpeed) && scene === 'play' && (net || !stopped()); k++) {
         if (net) { if (!NET.step(match.mine)) break; if (scene !== 'play') return; if (stopped()) { rest(); continue; } }
         simStep(dt); ran++; }
+      if (ran) renderFeed(); // also for the shot that ended the round
       if (scene !== 'play') return;
       const sd = stopped() ? 0 : dt * ran; syncUnits(sd); drawFx(sd); followCam(dt);
       if (aim && !aimUnit()) aim = null; if (aim || aimGfx.children.length) drawAim(aim || (gear && gear.moved) ? aimAt : null); // he runs, the circle runs with him
@@ -3903,9 +4113,9 @@ function keyCamera(dt) {
   const f = (down.has('KeyW') || down.has('ArrowUp')) - (down.has('KeyS') || down.has('ArrowDown'));
   const r = (down.has('KeyD') || down.has('ArrowRight')) - (down.has('KeyA') || down.has('ArrowLeft'));
   const turn = down.has('KeyE') - down.has('KeyQ');
-  if (!REPLAY.on && pressed('Space')) { follow = false; frameMap(); }
+  if (!REPLAY.on && pressed('Space')) { follow = false; pull = null; applyView(); frameMap(); }
   if (!f && !r && !turn) return;
-  follow = false;
+  follow = false; pull = null;
   cam.getWorldDirection(fwdV); fwdV.y = 0; fwdV.normalize(); rightV.crossVectors(fwdV, cam.up).normalize();
   const k = Math.min(30, cam.position.distanceTo(controls.target) * 0.4) * dt;
   panV.copy(fwdV).multiplyScalar(f * k).addScaledVector(rightV, r * k);
@@ -3915,6 +4125,7 @@ function keyCamera(dt) {
 }
 function step() {
   keyCamera(STEP);
+  if (pressed('KeyL') && (scene === 'play' || scene === 'results')) { setWords(!wordsOn); hit.delete('KeyL'); }
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
   scenes[scene].update(STEP); hit.clear(); musicStep(scene, scene === 'play' && bombLeft() < 10);
 }
@@ -3945,7 +4156,12 @@ function keepPace(now) {
   const r = renderer.getPixelRatio(), low = Math.min(1, devicePixelRatio); if (r > low) renderer.setPixelRatio(Math.max(low, r - 0.25)); else if (!pace.light) { pace.light = true; renderer.shadowMap.autoUpdate = false; }
 }
 let radarT = 0;
-function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); scenes[scene].draw(); placeMarks(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
+/** From high above a fighter is drawn a little larger, and his name keeps its size on the screen: the whole squad must be readable on the whole map. */
+function sizeFighters() {
+  for (const u of units) { const d = cam.position.distanceTo(u.view.wrap.position), k = THREE.MathUtils.clamp(d / 55, 1, 1.7), sp = u.view.label.sp, px = d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 2 / innerHeight, s = Math.max(0.2, px * (document.body.classList.contains('m') ? 78 : 112) / 4.6);
+    u.view.wrap.scale.setScalar(k); sp.scale.set(4.6 * s / k, 1.3 * s / k, 1); sp.position.y = 2 + 0.8 * s / k; }
+}
+function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); sizeFighters(); scenes[scene].draw(); placeMarks(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
 function frame(now) { if (now) keepPace(now); tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -3992,7 +4208,7 @@ async function boot() {
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
   worldSkin(mapRoot); await mapLook(mapRoot);
-  slots = MAPDATA.spots.map(({ id, label, x, y, z }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
+  slots = MAPDATA.spots.map(({ id, label, x, y, z, fits }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, fits, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
