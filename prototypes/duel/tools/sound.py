@@ -29,10 +29,10 @@ def band(x, lo, hi):
     f = np.fft.rfftfreq(len(x), 1 / SR); k = 1 / (1 + (lo / np.maximum(f, 1)) ** 8) / (1 + (f / hi) ** 8)
     return np.fft.irfft(np.fft.rfft(x) * k, len(x))
 
-def radio(x, hiss=0.03, on=0.09, off=0.16):
+def radio(x, hiss=0.014, on=0.09, off=0.16):
     """A voice over a walkie-talkie: the key clicks, a narrow overdriven voice in static, a burst of static when the key is let go."""
-    rng = np.random.default_rng(7); v = band(x[:, 0], 450, 2900); v = np.tanh(v / v.std() * 0.9) * 0.62   # overdriven, every phrase equally loud
-    v = band(v, 380, 3300); a, b = int(on * SR), int(off * SR); y = np.zeros(a + len(v) + b); y[a:a + len(v)] = v
+    rng = np.random.default_rng(7); v = band(x[:, 0], 320, 3600); v = np.tanh(v / v.std() * 0.45) * 0.62   # overdriven, every phrase equally loud
+    v = band(v, 300, 3700); a, b = int(on * SR), int(off * SR); y = np.zeros(a + len(v) + b); y[a:a + len(v)] = v
     n = band(rng.standard_normal(len(y)), 500, 4200); n /= n.std(); lev = np.full(len(y), hiss)
     lev[:int(0.035 * SR)] = 0.2; lev[-b:] = 0.24 * np.linspace(1, 0.35, b)                                       # squelch at both ends
     y += n * lev
