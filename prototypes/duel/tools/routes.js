@@ -5,7 +5,7 @@
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?render=cheap&manual=1&fighters=old'); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 60000 });
+  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?render=cheap&manual=1&fighters=old&scene=title'); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 60000 });
   let bad = 0;
   for (const tempo of ['aggr', 'save']) {
     const r = await p.evaluate(tempo => {

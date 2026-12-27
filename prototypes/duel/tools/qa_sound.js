@@ -6,7 +6,7 @@ const { chromium, devices } = require('playwright'), path = require('path');
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'] });
   const p = await (await b.newContext(phone ? devices['iPhone 13'] : { viewport: { width: 900, height: 600 } })).newPage(), logs = [];
   p.on('pageerror', e => logs.push('PAGEERROR ' + e.message)); p.on('console', m => { if (m.type() === 'error') logs.push(m.text()); });
-  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html')); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 });
+  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?scene=title'); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 });
   await p.click(`[data-newmatch="bot:${side}"]`); await p.waitForTimeout(2500);
   const state0 = await p.evaluate(() => ({ ctx: audio.ac.state, takes: Object.fromEntries(Object.entries(SND.buf).map(([k, v]) => [k, v.filter(Boolean).length + '/' + SOUND[k].length])), log: SND.log.slice() }));
   console.log('after the first click', JSON.stringify(state0));

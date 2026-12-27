@@ -5,7 +5,7 @@ const { chromium } = require('playwright'), potrace = require('potrace'), fs = r
 const root = path.join(__dirname, '..');
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage();
-  await p.goto('file://' + path.join(root, 'index.html')); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 });
+  await p.goto('file://' + path.join(root, 'index.html') + '?scene=title'); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 });
   const shots = await p.evaluate(() => {
     window.requestAnimationFrame = () => 0; const out = {}, r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1);
     for (const [id, g] of Object.entries(gunModels)) { // side view, black on white, 1200 px long

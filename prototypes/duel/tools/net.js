@@ -10,7 +10,7 @@ const { chromium } = require('playwright'), path = require('path');
     const room = (code, mine) => { const ch = new BroadcastChannel('room' + code), on = {}; ch.onmessage = e => { const m = e.data; if (m.j) (on.join || (() => 0))({ id: 'x' }); else if (m.l) (on.leave || (() => 0))({ id: 'x' }); else on.message(m.m, 'x', 0); }; if (!mine) setTimeout(() => ch.postMessage({ j: 1 }), 50); return { code, on: (t, f) => { on[t] = f; }, send: m => ch.postMessage({ m }), leave: () => ch.postMessage({ l: 1 }), invite: async () => ({ link: '#' }) }; };
     window.patch = { getLaunch: async () => null, rooms: { create: async () => room('ABC123', true), join: async c => room(c, false) } };
   }, patch);
-  const url = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?render=' + (process.env.SHOTS ? 'full' : 'cheap') + '&manual=1' + (patch ? '' : '&net=' + encodeURIComponent(via));
+  const url = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?render=' + (process.env.SHOTS ? 'full' : 'cheap') + '&manual=1&scene=title' + (patch ? '' : '&net=' + encodeURIComponent(via));
   const [A, B] = await Promise.all([0, 1].map(async i => { const p = await ctx.newPage(); p.on('pageerror', e => logs.push('page ' + i + ': ' + e.message)); await p.goto(url); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 60000, polling: 100 }); return p; }));
   const both = (f, a) => Promise.all([A, B].map((p, i) => p.evaluate(f, a === undefined ? i : a)));
   // two unequal squads, one with a made card: both pages must fight with the same ten players

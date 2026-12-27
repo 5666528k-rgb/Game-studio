@@ -36,6 +36,10 @@ window.CONFIG = {
   replay_combo: { value: 4, min: 1, max: 10, step: 0.5 },        // s between two kills of one enemy that make one moment
   replay_gun_gap: { value: 1500, min: 0, max: 5000, step: 100 }, // $ by which the enemy's gun must be dearer to be named as the reason
   dossier_plant: { value: 12, min: 4, max: 30, step: 1 },        // m around the bomb that the dossier calls the plant and no line
+  // ---- The lesson the game opens with (learn.js): two against two, three rounds; the numbers are mine ----
+  learn_bank_first: { value: 4200, min: 1600, max: 20000, step: 100 }, // $ of a squad of two in its first round: SMGs and a little more
+  learn_bank: { value: 9600, min: 1600, max: 20000, step: 100 },       // $ at the least in the next two: rifles, armour, grenades
+  learn_rival: { value: 45, min: 1, max: 99, step: 1 },                // mean rating the lesson's bot is picked near: weaker than the player's 60
   // ---- Economy: one bank per squad (amounts are per fighter and paid x5 into the bank) ----
   start_money: { value: 800, min: 800, max: 16000, step: 50 }, // $ per fighter at the start of each half
   max_bank: { value: 80000, min: 10000, max: 200000, step: 1000 },

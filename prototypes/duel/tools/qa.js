@@ -3,7 +3,7 @@
 // Usage: node tools/qa.js <out-dir> [desk|phone|upright] [bot|hotseat]
 const { chromium, devices } = require('playwright');
 const path = require('path');
-const URL = 'file://' + path.resolve(__dirname, '..', 'index.html');
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?scene=title';
 const O = (process.argv[2] || '/tmp/qa') + '/';
 (async () => {
   const mode = process.argv[3] || 'desk', how = process.argv[4] || 'bot';

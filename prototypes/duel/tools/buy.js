@@ -4,7 +4,7 @@
 const { chromium } = require('playwright'), path = require('path');
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 1440, height: 860 } }), errs = []; p.on('pageerror', e => errs.push(e.message));
-  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?render=cheap&manual=1&fighters=old'); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 60000 });
+  await p.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '?render=cheap&manual=1&fighters=old&scene=title'); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 60000 });
   const out = await p.evaluate(() => {
     const noGun = 'kit', res = [], show = f => W(f.weapon).name + (f.armor ? '+бр' : '') + NADES.filter(t => f.util[t]).map(t => ' ' + t).join('');
     const fail = [], edge = f => (f.side === 'atk' ? [0, 4] : [1, 4]).includes(f.i), want = (name, ok) => { if (!ok) fail.push(name); }, press = sel => { document.querySelector(sel).click(); };

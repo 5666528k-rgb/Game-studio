@@ -670,7 +670,7 @@ body.m #overlay.review .verdict.sm,body.m #overlay.review h2.sc{display:inline-b
 #overlay.club .box{width:min(980px,96vw);max-width:none}
 .clubhead{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}.clubhead h1{flex:1 1 auto;margin:0}.coins b{font:700 24px var(--num);color:var(--y)}
 #overlay.club h2{font-size:17px;margin:10px 0 6px}#overlay.club .say{min-height:20px;margin:8px 0 4px;color:#9fe08f;font-weight:600;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}#overlay .bad,#overlay.club .say.bad{color:#ff9c8c}
-.pfive{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;margin-top:8px}.pcell{display:flex;flex-direction:column;gap:4px}.pcell .row{margin:0;flex-wrap:nowrap}.pcell .row button{flex:1 1 auto;padding:0 2px;font-size:12px}
+.pfive{display:grid;grid-template-columns:repeat(var(--fn,5),minmax(0,1fr));gap:8px}.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px;margin-top:8px}.pcell{display:flex;flex-direction:column;gap:4px}.pcell .row{margin:0;flex-wrap:nowrap}.pcell .row button{flex:1 1 auto;padding:0 2px;font-size:12px}
 #overlay .pcard{appearance:none;display:flex;flex-direction:column;gap:3px;width:100%;min-height:0;padding:8px;text-align:center;color:#fff;border:2px solid var(--t1);border-image:none;border-radius:10px 10px 16px 16px;background:linear-gradient(165deg,color-mix(in srgb,var(--t1) 60%,#241709),color-mix(in srgb,var(--t2) 55%,#150d06) 60%,#150d06);text-shadow:0 1px 2px #000;font-weight:400}
 #overlay button.pcard{cursor:pointer}#overlay button.pcard:hover{filter:brightness(1.12);background:linear-gradient(165deg,color-mix(in srgb,var(--t1) 60%,#241709),color-mix(in srgb,var(--t2) 55%,#150d06) 60%,#150d06)}#overlay .pcard[aria-pressed=true]{outline:3px solid var(--c);outline-offset:2px}
 .pcard .top{display:flex;align-items:flex-start;gap:4px}.pcard .top>b{font:700 30px/1 var(--num)}.pcard .pic{flex:1;height:74px;background:var(--img) center 10%/contain no-repeat}
@@ -686,7 +686,7 @@ body.m #overlay.club .box{padding:20px 16px}
 /* The buy screen (the person's ask, 2026-12-24, after the CS2 trial's): one flat dark panel, a column per fighter, a row per item, blue when bought */
 #buy{--row:#2b333d;--on:#3c6ea8;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:4;width:min(1160px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow:auto;scrollbar-width:none;padding:12px;background:#101418ee;border:1px solid #ffffff30;border-radius:8px;color:#e8edf2;font-family:Arial,Helvetica,sans-serif}
 #buy[hidden]{display:none}
-#buy .cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#buy .cols{display:grid;grid-template-columns:repeat(var(--fn,5),minmax(0,1fr));gap:10px}
 #buy .col{display:flex;flex-direction:column;gap:4px;padding:8px;background:#1c232b;border:1px solid transparent;border-top:3px solid var(--c);border-radius:6px;min-width:0}
 #buy .col.sel{background:#232d38}#buy .col.drop{border-color:#fff}
 #buy .names{display:none}
@@ -722,7 +722,7 @@ body.buying #radar,body.buying #hint{display:none}
 /* a phone held upright: the names and prices once at the left, five narrow columns of pictures */
 @media (max-width:760px) and (orientation:portrait){
   #buy{width:calc(100vw - 8px);padding:6px;bottom:max(4px,env(safe-area-inset-bottom))}
-  #buy .cols{--h:clamp(28px,calc((100dvh - 282px)/var(--n) - 3px),44px);grid-template-columns:82px repeat(5,minmax(0,1fr));gap:3px}
+  #buy .cols{--h:clamp(28px,calc((100dvh - 282px)/var(--n) - 3px),44px);grid-template-columns:82px repeat(var(--fn,5),minmax(0,1fr));gap:3px}
   #buy .col{padding:3px 2px;gap:3px}
   #buy .names{display:flex;padding:3px 0;background:none}
   #buy .bh{flex-direction:column;gap:2px;height:52px;justify-content:center}#buy .bh b{font-size:11.5px;max-width:100%}#buy .bh .sum{margin:0;font-size:12px;height:14px}#buy .bh .ovr{font-size:11px}
@@ -731,7 +731,7 @@ body.buying #radar,body.buying #hint{display:none}
   #buy .ware{display:flex;flex-direction:column;justify-content:center;gap:0;height:var(--h);padding:0 5px}#buy .ware>i{width:100%;height:22px;flex:0 1 auto;min-height:0}#buy .ware>span,#buy .ware:not(.own) em{display:none}#buy .ware.own em{font-size:10px;line-height:1}
   #buy .nm{display:flex;flex-direction:column;justify-content:center;height:var(--h);padding:0 3px;font-size:13px;line-height:1.15;border:1px solid transparent}#buy .nm em{font-style:normal;font-size:12px;color:#ffd75a}
   #buy .rl{font-size:11px;line-height:12px;height:24px;margin:0;text-align:center}#buy .rl span{display:none}#buy .rl i,#buy .rl em{display:block}#buy .rl em::before{content:none}#buy .names .rl{text-align:left}#buy .acts button[data-step=roles]{font-size:0}#buy .acts button[data-step=roles]::after{content:'Роли';font-size:14px}
-  #buy.roles .cols{grid-template-columns:repeat(5,minmax(0,1fr))}#buy .rb{min-height:44px;font-size:12.5px;padding:0}#buy .rb span{display:none}#buy .rb i{display:inline}#buy .tac{flex-direction:column}#buy .tac .rb{flex:none;font-size:11px;letter-spacing:-.03em;padding:0}#buy .col .say{display:none}#buy .say.one{display:block;min-height:88px;padding:0 6px;font-size:14px}
+  #buy.roles .cols{grid-template-columns:repeat(var(--fn,5),minmax(0,1fr))}#buy .rb{min-height:44px;font-size:12.5px;padding:0}#buy .rb span{display:none}#buy .rb i{display:inline}#buy .tac{flex-direction:column}#buy .tac .rb{flex:none;font-size:11px;letter-spacing:-.03em;padding:0}#buy .col .say{display:none}#buy .say.one{display:block;min-height:88px;padding:0 6px;font-size:14px}
   #buy .acts{gap:4px;margin-top:6px}#buy .acts button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px}
   body.buying #topbar{left:4px;right:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;width:auto;max-width:none;box-sizing:border-box;padding:6px 8px}
   body.buying #topbar .bt{order:-1;flex:1 1 100%}body.buying #topbar .bt b{font-size:19px}body.buying #topbar .bt small{display:block;font-size:11px;white-space:normal}body.buying #topbar .bl .score small{display:none}
@@ -744,6 +744,50 @@ body.buying #radar,body.buying #hint{display:none}
   #buy .rl{display:none}#buy.roles{flex-wrap:wrap;height:auto}#buy.roles .cols{flex:1 1 70%}#buy .rb{min-height:36px;font-size:12.5px}#buy .tac .rb{font-size:11.5px}#buy .col .say{display:none}#buy .say.one{display:block;order:3;flex:1 1 100%;min-height:52px;margin:0 6px}
   #buy .acts{flex-direction:column;margin:0;gap:4px}#buy .acts button{flex:1;padding:0 8px;font-size:13px;min-height:36px}
   body.buying #topbar{padding:3px 10px;top:4px}body.buying #topbar .bt b{font-size:16px}body.buying #topbar .bt small,body.buying #topbar .bl .score small{display:none}body.buying #topbar button{min-height:28px}
+}
+/* ---- The lesson (the person's rule, 2026-12-27): a bar on top with "Пропустить" at the right, the helper, a ring round what he speaks of ---- */
+body.learn{--fn:2;--lb:calc(44px + env(safe-area-inset-top))}
+#lbar{position:fixed;inset:0 0 auto;z-index:9;height:var(--lb);padding:env(safe-area-inset-top) max(8px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));display:flex;align-items:center;justify-content:space-between;gap:12px;background:#101418;border-bottom:1px solid #ffffff20;font-family:Arial,Helvetica,sans-serif;color:#e8edf2}
+#lbar[hidden],#coach[hidden],#lring[hidden]{display:none}
+#lwhat{display:flex;align-items:baseline;gap:12px;white-space:nowrap;overflow:hidden}#lwhat b{font-size:17px}#lwhat span{font-size:14px;color:#b8c4d0}
+#lbar button,#coach button{min-height:36px;padding:0 16px;font:600 14px Arial,Helvetica,sans-serif;color:#e8edf2;background:#2b333d;border:1px solid #ffffff30;border-radius:4px}#lbar button{flex:none}
+#lbar button:hover,#coach button:hover:not(:disabled){background:#4a5766}
+#coach{position:fixed;z-index:7;top:calc(max(var(--lt,0px),var(--lb)) + 10px);left:max(12px,env(safe-area-inset-left));width:360px;display:grid;grid-template-columns:52px 1fr;gap:12px;padding:12px;background:#101418f5;border:1px solid #ffd75a80;border-radius:8px;color:#e8edf2;font:400 15px/1.42 Arial,Helvetica,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+.lface{width:52px;height:52px;border-radius:6px;background:var(--img) center 14%/cover no-repeat,linear-gradient(#3b434f,#1c2129)}
+#coach p{margin:0;overflow-wrap:break-word}#coach p b{color:#ffd75a}
+.lnav{display:flex;align-items:center;gap:6px;margin-top:10px}.lnav small{margin-right:auto;color:#93a1b0;font-size:12.5px}
+#coach .lgo{background:#2f7d3b}#coach .lgo:hover:not(:disabled){background:#3fa34e}
+.lopts{display:grid;gap:5px;margin:8px 0}#coach .lopts button{padding:7px 10px;text-align:left;line-height:1.25;font-weight:400}#coach .lopts button:disabled{opacity:1}
+#coach .lopts .ok{background:#2f7d3b}#coach .lopts .no{background:#8a3328}#coach .lopts .off{opacity:.5!important}
+#lring{position:fixed;z-index:8;pointer-events:none;border:3px solid #ffd75a;border-radius:9px;animation:lring 1.3s ease-in-out infinite}
+@keyframes lring{50%{border-color:#ffd75a60}}@media (prefers-reduced-motion:reduce){#lring{animation:none}}
+body.learn #topbar{top:calc(var(--lb) + 6px)}body.learn.rowtop #topbar{top:calc(var(--lb) + 82px)}body.learn #squads{padding-top:calc(var(--lb) + 4px)}
+body.learn.buying #topbar .score b{white-space:nowrap}body.learn.buying #topbar .score small,body.learn #topbar [data-dossier],body.learn #topbar [data-stats],body.learn #squads [data-stats]{display:none}
+body.learn #draft{padding-top:calc(var(--lb) + 8px)}body.learn #draft .deck,body.learn #draft .same{display:none}
+body.learn #overlay.review .kd,body.learn #overlay.review .meta{display:none}
+body.learn.lres #foot,body.learn.lres #hint,body.learn.drafting #radar,body.learn.lres #radar,body.learn.lres #feed{display:none}
+body.learn:not(.m) #radar{left:auto;right:10px}body.learn:not(.m) #feed{right:200px}
+@media (min-width:761px),(orientation:landscape){
+  body.learn #buy{width:min(660px,calc(100vw - 396px))}body.learn:not(.m) #buy{max-height:calc(100dvh - 150px)}
+  body.learn #overlay.review{place-items:end;padding-right:max(20px,calc((100vw - 1240px)/2))}body.learn #overlay.review .box{max-width:min(760px,calc(100vw - 400px));max-height:calc(100dvh - var(--lb) - 20px)}
+  body.learn #draft{padding-left:384px}
+}
+@media (max-width:1140px) and (min-width:761px),(orientation:landscape) and (max-width:1140px){body.learn #buy{left:auto;right:12px;transform:none}}
+@media (orientation:portrait) and (max-width:760px){
+  #lwhat{gap:8px}#lwhat b{font-size:15px}#lwhat span{font-size:12px}
+  #coach{left:6px;right:6px;width:auto;grid-template-columns:40px 1fr;gap:9px;padding:9px;font-size:14px;line-height:1.35}.lface{width:40px;height:40px}.lnav{margin-top:7px}
+  body.learn #buy .cols{--h:clamp(28px,calc((100dvh - var(--ch) - 205px)/var(--n) - 3px),44px)}
+  body.learn #overlay.review .box{max-height:calc(100dvh - var(--ch) - 10px)}body.learn.lres #squads{display:none}
+  body.learn #draft{padding-top:calc(var(--ch) + 8px);justify-content:flex-start}
+}
+@media (orientation:landscape) and (max-height:520px){
+  body.learn{--lb:calc(36px + env(safe-area-inset-top))}#lbar button{min-height:30px}
+  #coach{width:min(272px,36vw);grid-template-columns:1fr;font-size:13px;line-height:1.3;padding:9px;max-height:calc(100dvh - var(--lb) - 12px);overflow:auto}.lface{display:none}.lnav{margin-top:6px}#coach button{padding:0 11px}
+  #coach{top:calc(var(--lb) + 6px)}
+  body.m.learn.planning:not(.buying) #topbar,body.m.learn.paused #topbar{top:calc(var(--lb) + 2px);left:calc(min(272px,36vw) + 22px + env(safe-area-inset-left));right:6px;max-width:none;transform:none;width:max-content;margin:0 auto}
+  body.learn #buy{width:auto;left:calc(min(272px,36vw) + 22px + env(safe-area-inset-left));right:max(6px,env(safe-area-inset-right));height:calc(100dvh - var(--lb) - 50px)}body.learn.buying #topbar{left:calc(min(272px,36vw) + 22px + env(safe-area-inset-left));right:6px;width:auto;margin:0}
+  body.learn #overlay.review{padding-right:max(8px,env(safe-area-inset-right))}body.learn #overlay.review .box{max-width:calc(64vw - 40px)}body.learn.lres #squads{display:none}
+  body.learn #draft{padding-left:calc(min(272px,36vw) + 22px)}
 }
 </style>
 </head>
@@ -767,6 +811,9 @@ body.buying #radar,body.buying #hint{display:none}
 <div id="dossier" hidden></div>
 <div id="replay" hidden></div>
 <div id="feed"></div>
+<div id="lbar" hidden><div id="lwhat"></div><button data-learn="skip">Пропустить</button></div>
+<div id="coach" role="status" hidden></div>
+<div id="lring" hidden></div>
 <canvas id="radar" hidden aria-label="Радар"></canvas>
 <div id="ghost"></div>
 <div id="nmarks" hidden></div>
@@ -783,6 +830,7 @@ body.buying #radar,body.buying #hint{display:none}
 <script src="routes.js"></script>
 <script src="replay.js"></script>
 <script src="dossier.js"></script>
+<script src="learn.js"></script>
 <script src="assets/nav.js"></script>
 <script src="assets/map.glb.js"></script>
 <script src="assets/skin.js"></script>
@@ -1474,29 +1522,29 @@ function newFighter(i, side) {
     fall: i === 1 || i === (side === 'atk' ? 0 : 2) ? 'aggr' : 'save' };
 }
 /** One of the two players: a side, a bank shared by the squad, a loss streak, and whether the attack runs through smoke and fire. */
-function newPlayer(k, side, human) {
-  const p = { k, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, haz: 'go', timeout: false, ghosts: [], past: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
-  p.cards = k ? rivalCards(human) : CARDS.squad(club).map(c => ({ ...c })); // the five of the whole match: a change in the club counts from the next one
-  newHalf(p, side); return p;
+function newPlayer(k, side, human, size = 5) {
+  const p = { k, size, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, haz: 'go', timeout: false, ghosts: [], past: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
+  p.cards = k ? rivalCards(human, size < 5 ? tune.learn_rival : 0) : CARDS.squad(club).map(c => ({ ...c })); // the five of the whole match: a change in the club counts from the next one
+  p.cards.length = size; newHalf(p, side); return p;
 }
 /** The other squad's cards: at one screen as strong as the first squad, the bot goes only part of the way after the player's rating. */
-function rivalCards(human) {
+function rivalCards(human, target = 0) { // target: the mean rating wanted instead (the lesson's weaker bot)
   const mine = CARDS.squad(club), r = CARDS.mean(mine); let a = (seed * 48271 + 11) % 2147483647 || 1;
-  return CARDS.rival(human ? r : 60 + (r - 60) * tune.card_bot_follow, mine, () => (a = a * 16807 % 2147483647) / 2147483647).map(c => ({ ...c }));
+  return CARDS.rival(target || (human ? r : 60 + (r - 60) * tune.card_bot_follow), mine, () => (a = a * 16807 % 2147483647) / 2147483647).map(c => ({ ...c }));
 }
 /** Sit the players on the fighters: name and numbers come from the card. */
 function seatCards(p) { p.squad.forEach((f, i) => { f.card = p.cards[i]; f.name = f.card.name; }); }
 function newHalf(p, side) {
-  p.side = side; p.bank = tune.start_money * 5; p.loss = 0; p.timeout = false; p.ghosts = []; p.past = [];
+  p.side = side; p.bank = tune.start_money * p.size; p.loss = 0; p.timeout = false; p.ghosts = []; p.past = [];
   const gifts = p.squad.map(f => f.gift); // a weapon from a card stays until its fighter dies, also over the change of sides
-  p.squad = [0, 1, 2, 3, 4].map(i => newFighter(i, side)); seatCards(p);
+  p.squad = Array.from({ length: p.size }, (_, i) => newFighter(i, side)); seatCards(p);
   p.squad.forEach((f, i) => { if (gifts[i]) giveGun(f, gifts[i]); });
   if (!p.human) p.squad.forEach((f, i) => f.color = (side === 'atk' ? TEAM_COL : DEF_COL)[i]);
 }
-/** A new match: 'bot' (player 1 against the bot) or 'hotseat' (two players at one screen). */
-function newMatch(mode = 'bot', side = 'atk', roll = CONFIG.seed) {
+/** A new match: 'bot' (player 1 against the bot) or 'hotseat' (two players at one screen); size: fighters in a squad, two in the lesson. */
+function newMatch(mode = 'bot', side = 'atk', roll = CONFIG.seed, size = 5) {
   seed = Number(params.get('seed')) || roll;
-  const p1 = newPlayer(0, side, true), p2 = newPlayer(1, side === 'atk' ? 'def' : 'atk', mode === 'hotseat');
+  const p1 = newPlayer(0, side, true, size), p2 = newPlayer(1, side === 'atk' ? 'def' : 'atk', mode === 'hotseat', size);
   match = { mode, players: [p1, p2], round: 0, seed, spectate: mode === 'hotseat', over: false, showGhosts: true };
   state = { t: 0, phase: 'plan', side: p1.side, fighters: p1.squad, result: null, round: 0, kills: [], hits: [], seedUsed: seed, planner: 0 };
 }
@@ -1524,6 +1572,7 @@ function dealBuffs(p) {
   p.deck = BUFFS.map(b => b.id);
   for (let i = p.deck.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [p.deck[i], p.deck[j]] = [p.deck[j], p.deck[i]]; }
   p.hand = p.deck.splice(0, tune.buff_choices);
+  if (match.learn) { p.hand = [...LEARN_HANDS[match.round]]; p.deck = p.deck.filter(id => !p.hand.includes(id)); }
 }
 /** Put a card's weapon into a fighter's hands: his own from now on, until he dies. */
 function giveGun(f, gift) { f.gift = gift; f.weapon = gift.weapon; f.own.weapon = gift.weapon; }
@@ -1540,12 +1589,13 @@ function takeBuff(p, id, i = null) {
 }
 /** Who a card for one fighter suits best: a weapon goes to the cheapest gun, luck and the killer to the dearest. */
 function buffTarget(p, b) {
-  if (b.pick === 'foe') { const q = foeOf(p); return [0, 1, 2, 3, 4].reduce((m, i) => stripWorth(q, i) > stripWorth(q, m) ? i : m, 0); }
+  if (b.pick === 'foe') { const q = foeOf(p); return q.squad.map(f => f.i).reduce((m, i) => stripWorth(q, i) > stripWorth(q, m) ? i : m, 0); }
   if (b.id === 'support') return p.stats.reduce((m, s, i) => s.deaths > p.stats[m].deaths ? i : m, 0); // whoever has died most
-  const by = [...p.squad].sort((x, y) => W(x.weapon).price - W(y.weapon).price); return (b.weapon ? by[0] : by[4]).i;
+  const by = [...p.squad].sort((x, y) => W(x.weapon).price - W(y.weapon).price); return (b.weapon ? by[0] : by[by.length - 1]).i;
 }
 /** The bot (or a player who pressed READY without choosing) takes the card worth most to it, with some chance in it. */
 function autoBuff(p) {
+  if (!p.hand.length) return; // the lesson's first round has no cards
   const rand = deckRand(p, 1);
   const worth = b => (b.id === 'dispel' ? Math.min(10, stripWorth(foeOf(p), buffTarget(p, b))) : b.bot) + rand() * 4 - (b.weapon && W(p.squad[buffTarget(p, b)].weapon).price >= W(b.weapon).price ? 6 : 0) - (b.lasts === 'match' ? match.round / 3 : 0);
   const best = p.hand.map(BUFF).map(b => [worth(b), b]).sort((x, y) => y[0] - x[0])[0][1];
@@ -1606,8 +1656,8 @@ const aimNades = f => { for (const t of NADES) if (!(f.util[t] && f.nadeSet && f
 const sells = (f, w) => f.own.weapon === w.id || !w.card && (!w.side || w.side === f.side);
 /** The two fighters at the edges of the start, the pair standing farthest apart: they carry the smokes, the fire and the eco's heavy pistols. */
 const edgePairs = {};
-const onEdge = f => (edgePairs[f.side] ||= (() => {
-  const pts = startPts(f.side); let best = [0, 4], bd = 0;
+const onEdge = f => match.learn ? f.i === 0 : (edgePairs[f.side] ||= (() => {
+  const pts = startPts(f.side); let best = [0, 4], bd = 0; // in a squad of two the first one stands at an edge
   pts.forEach((a, i) => pts.forEach((b, j) => { const d = i < j ? Math.hypot(a.x - b.x, a.z - b.z) : 0; if (d > bd + 0.01) { bd = d; best = [i, j]; } })); return best;
 })()).includes(f.i);
 /** Did the player himself buy something for this fighter this round? The one-click buys leave him alone. */
@@ -1629,7 +1679,7 @@ function applyPreset(p, kind) {
 }
 /** What the other player can afford, as an estimate only (ТЗ 6.4). */
 function forecast(p) {
-  const worth = p.bank + p.squad.reduce((s, f) => s + W(f.own.weapon).price + ARMORY.armor[f.own.armor].price, 0);
+  const worth = (p.bank + p.squad.reduce((s, f) => s + W(f.own.weapon).price + ARMORY.armor[f.own.armor].price, 0)) * 5 / p.size;
   return worth >= 19000 ? 'ФУЛЛ' : worth >= 8000 ? 'ФОРС?' : 'ЭКО?';
 }
 /** Where a grenade goes by default: the entrance to the plant on the fighter's way (attack), the approaches (defence). */
@@ -1668,6 +1718,7 @@ function snipePlace(p, f) {
 }
 /** The bot's plan: a buy from its bank, then places, roles and tactics, with some chance in each. */
 function botPlan(p) {
+  if (match.learn) return learnBot(p);
   if (!p.buff) autoBuff(p);
   const pistolRound = match.round % tune.half_rounds === 0;
   const kind = pistolRound ? 'force' : p.bank >= 19000 ? 'full' : p.bank >= 11000 || p.loss >= 3 && rng() < 0.5 ? 'force' : rng() < 0.2 ? 'force' : 'eco';
@@ -2851,8 +2902,8 @@ function settle(winner, how) {
   const win = sideOwner(winner), lose = foeOf(win), out = { [win.k]: [], [lose.k]: [] };
   win.score++;
   const add = (p, n, why) => { if (!n) return; p.bank = Math.min(tune.max_bank, p.bank + n); out[p.k].push([why, n]); };
-  add(win, (how === 'obj' ? tune.win_obj : tune.win_elim) * 5, 'победа');
-  add(lose, Math.min(tune.loss_max, tune.loss_base + tune.loss_step * lose.loss) * 5, 'бонус за поражение' + (lose.loss ? ' (серия ' + (lose.loss + 1) + ')' : ''));
+  add(win, (how === 'obj' ? tune.win_obj : tune.win_elim) * win.size, 'победа');
+  add(lose, Math.min(tune.loss_max, tune.loss_base + tune.loss_step * lose.loss) * lose.size, 'бонус за поражение' + (lose.loss ? ' (серия ' + (lose.loss + 1) + ')' : ''));
   for (const p of match.players) { const kills = state.kills.filter(k => k.owner === p.k); add(p, kills.reduce((s, k) => s + (k.wid ? W(k.wid).kill : 0), 0), 'фраги ×' + kills.length); }
   lose.loss = Math.min(4, lose.loss + 1); win.loss = Math.max(0, win.loss - 1);
   for (const u of units) {
@@ -3304,7 +3355,7 @@ function drawSquads(on, fight) {
   const el = $('#squads'); el.hidden = !on; if (!on) return;
   const two = match.mode === 'hotseat', mine = fight ? my() : me(), team = match.spectate ? 'atk' : state.side;
   const row = p => p.squad.map((f, i) => squadCard(f, i, fight ? unitOf(p.k, i) : null, p === mine || two && fight, fight && p.side === team)).join('');
-  const [p1, p2] = pair(), left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : 5, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
+  const [p1, p2] = pair(), left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : p.size, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
   setHTML($('#sqA'), row(p1)); setHTML($('#sqB'), row(p2)); el.classList.toggle('short', !fight);
   setHTML($('#sqS'), `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? `<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button></div>` : ''}`);
   if (!fight) { $('#timer').className = ''; setHTML($('#timer'), `<small>раунд ${match.round + 1} из ${matchRounds()}</small>`); }
@@ -3314,7 +3365,7 @@ let topWas = 0, topAt = -1; addEventListener('resize', () => { topAt = -1; });
 /** Lower edge of what stands on top. In the fight it is asked every frame and measuring makes the browser lay the page out, so there it is measured five times a second. */
 function topEdge() {
   const now = performance.now(); if (scene === 'play' && topAt >= 0 && now - topAt < 200) return topWas;
-  topAt = scene === 'play' ? now : -1; return topWas = Math.max(0, ...['#squads', '#topbar'].map(q => $(q).hidden ? 0 : $(q).getBoundingClientRect().bottom));
+  topAt = scene === 'play' ? now : -1; return topWas = Math.max(learnTop(), ...['#squads', '#topbar'].map(q => $(q).hidden ? 0 : $(q).getBoundingClientRect().bottom));
 }
 /** The top bar (ТЗ 7.1): score, plan timer, the squad's bank, tempo or defence rule, the estimate of the other bank. */
 function topbarHTML() {
@@ -3480,7 +3531,7 @@ const headToFoot = pts => pts.flatMap(p => [{ x: p.x, y: p.y, z: p.z }, { x: p.x
 function frameSquad() {
   holdView();
   const atk = state.side === 'atk', dir = (atk ? new THREE.Vector3(0, 0.93, 0.37) : new THREE.Vector3(0.09, 0.5, 0.86)).normalize(); // the attack starts right behind a 4.8 m wall: look down over it steeply
-  const v = fitView(headToFoot(buyPts(state.side)), dir, tune.squad_pad);
+  const v = fitView(headToFoot(buyPts(state.side).slice(0, state.fighters.length)), dir, tune.squad_pad);
   if (v.dist < 13) { v.at.copy(v.target).addScaledVector(dir, 13); }
   controls.target.copy(v.target); cam.position.copy(v.at);
   for (const u of units) u.view.wrap.rotation.y = 1.25; // face the camera
@@ -3667,7 +3718,8 @@ function setWords(on) { wordsOn = on; store.set('words', on ? 'on' : 'off'); ren
 let toastT = null;
 function toast(txt) { const t = $('#toast'); t.textContent = txt; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
 /** Rounds in a match: each player attacks for one half and defends for the other. */
-const matchRounds = () => tune.half_rounds * 2;
+const matchRounds = () => match && match.learn ? LEARN_ROUNDS : tune.half_rounds * 2;
+const halfRounds = () => match.learn ? LEARN_HALF : tune.half_rounds;
 /** After a round: verdict, score, money for both, and the review of everyone's routes on the map (ТЗ 7.2). */
 function showResults() {
   const r = state.result, [p1, p2] = pair(), wp = sideOwner(r.winner), solo = match.mode !== 'hotseat', won = wp === my();
@@ -3675,17 +3727,18 @@ function showResults() {
   const lead = p1.score === p2.score ? null : p1.score > p2.score ? p1 : p2, mine = lead === my(); // whose match it is: not always his who took the last round
   const head = solo ? (won ? 'РАУНД ВАШ' : 'РАУНД ПРОИГРАН') : 'РАУНД: ' + wp.name.toUpperCase();
   const money = p => (r.money[p.k] || []).map(([w, n]) => `+${fmt$(n)} ${w}`).join(', ') || '—';
-  const half = !match.over && match.round + 1 === tune.half_rounds;
-  if (match.over && solo && !match.paid) { match.paid = !lead ? tune.card_draw : mine ? tune.card_win : tune.card_loss; club.coins += match.paid; saveClub(); }
-  $('#obox').innerHTML = `${match.over ? `<h1 class="verdict" style="color:${!lead ? '#ffd75a' : mine || !solo ? '#5fd36a' : '#ff5a4a'}">${!lead ? 'НИЧЬЯ' : solo ? (mine ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(lead.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
+  const half = !match.over && match.round + 1 === halfRounds();
+  if (match.learn) learnRoundEnd();
+  if (match.over && solo && !match.paid && !match.learn) { match.paid = !lead ? tune.card_draw : mine ? tune.card_win : tune.card_loss; club.coins += match.paid; saveClub(); }
+  $('#obox').innerHTML = `${match.over && !match.learn ? `<h1 class="verdict" style="color:${!lead ? '#ffd75a' : mine || !solo ? '#5fd36a' : '#ff5a4a'}">${!lead ? 'НИЧЬЯ' : solo ? (mine ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(lead.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
     <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
     ${whyHTML()}
     <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff && p === my() && solo ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
     <div class="kd">${match.players.map(p => `<span class="${p.side}">Убийства/смерти за матч</span> ${p.squad.map((f, i) => `${esc(f.name)} <b>${p.stats[i].kills}/${p.stats[i].deaths}</b>`).join(' · ')}`).join('<br>')}</div>
-    <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * 5) + '.' : ''}</p>
+    <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * p1.size) + '.' : ''}</p>
     ${match.paid ? `<p><b>+${match.paid} жетонов</b> за матч, всего ${club.coins}. На них покупают карточки игроков.</p>` : ''}
-    <div class="row">${match.over ? match.mode === 'net' ? '<button class="go" data-menu>В меню</button><button data-replay>Повтор раунда</button>' : `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-replay>Повтор раунда</button><button data-club="open">Карточки игроков</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>`}</div>`;
+    <div class="row">${match.over && match.learn ? '<button class="go" data-newmatch="bot:atk">Играть 5 на 5</button><button data-learn="start">Пройти ещё раз</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>' : match.over ? match.mode === 'net' ? '<button class="go" data-menu>В меню</button><button data-replay>Повтор раунда</button>' : `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-replay>Повтор раунда</button><button data-club="open">Карточки игроков</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>`}</div>`;
   $('#toast').hidden = true; // it would lie over the verdict
   $('#overlay').className = 'review'; $('#overlay').hidden = false; buildUI();
 }
@@ -3694,10 +3747,10 @@ function nextRound() {
   $('#overlay').hidden = true; $('#overlay').className = '';
   if (match.over) return toTitle();
   match.round++;
-  if (match.round === tune.half_rounds) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
+  if (match.round === halfRounds()) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
   if (match.mode === 'net') netColours(); goPlan();
 }
-function toTitle() { replayOff(); showDossier(false); if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#buy').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; setHTML($('#feed'), ''); setScene('title'); }
+function toTitle() { replayOff(); if (match) match.learn = false; showDossier(false); if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#buy').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; setHTML($('#feed'), ''); setScene('title'); }
 // clicks
 let suppressClick = false;
 // Some touch browsers drop the click of the first tap after a drag: then the release of the finger counts as the click.
@@ -3712,6 +3765,7 @@ function onClick(e) {
   if (!b) { if (e.target.closest('#dossier,#replay') || planStep === 'buff') return; const c = e.target.closest('#dock [data-f],#buy [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
+  if (d.learn) { if (!swapFighters.busy) learnClick(d.learn); return; }
   if (d.looks) { swapFighters(d.looks); return; }
   if (swapFighters.busy) return;
   if (d.club) return clubClick(d.club);
@@ -3796,7 +3850,7 @@ function slotAt(p) {
   return best;
 }
 /** The next fighter after the selected one who has no zone or spot yet (or simply the next one). */
-function nextUnplaced() { for (let k = 1; k <= 5; k++) { const i = (sel + k) % 5; if (!placed(state.fighters[i])) return i; } return (sel + 1) % 5; }
+function nextUnplaced() { const n = state.fighters.length; for (let k = 1; k <= n; k++) { const i = (sel + k) % n; if (!placed(state.fighters[i])) return i; } return (sel + 1) % n; }
 function putOnSlot(i, s) {
   for (const f of state.fighters) if (f.slot === s.name) f.slot = null; // one fighter per spot
   state.fighters[i].slot = s.name; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'slot', f: i, slot: s.name });
@@ -4014,6 +4068,7 @@ function goPlan() {
   clearReview(); overlay.visible = spawnSheet.visible = true;
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
   placeHens();
+  if (match.learn) learnRound();
   for (const p of match.players) dealBuffs(p);
   for (const p of match.players) if (!p.human) botPlan(p);
   match.queue = match.mode === 'net' ? [match.mine] : match.players.filter(p => p.human).map(p => p.k);
@@ -4022,7 +4077,7 @@ function goPlan() {
 function nextPlanner() {
   showDossier(false);
   const k = match.queue.shift(); if (k === undefined) return match.mode === 'net' ? netPlanned() : goPlay();
-  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1; planStep = p.buff ? 'roles' : 'buff'; draftPick = null; panelOpen = true;
+  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; wpick = -1; planStep = p.buff || !p.hand.length ? 'roles' : 'buff'; draftPick = null; panelOpen = true;
   state.planLeft = tune.freeze_time || Infinity; state.planT = 0; state.foeReady = match.mode === 'hotseat' && match.queue.length === 0 && match.players.every(q => q.human);
   state.botReadyAt = match.players.some(q => !q.human) ? tune.bot_ready_min + fxr() * Math.max(0, tune.bot_ready_max - tune.bot_ready_min) : null;
   slotGfx.visible = false; planUnits(); drawPlan();
@@ -4132,6 +4187,7 @@ const scenes = {
         <p>Раунд начинается с карт: открываются три из колоды бафов, у вас и у соперника одинаковые. Каждый тайно оставляет одну. После раунда есть повтор и три момента, которые его решили.</p>
         <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Энтри, Поддержка, Люркер, у защиты Якорь, Поддержка, Люркер, а с M24 ещё Снайпер) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
         <h3>Ваш состав · рейтинг ${CARDS.mean(CARDS.squad(club))}</h3><p>${CARDS.squad(club).map(c => `${esc(c.name)} <b>${CARDS.rating(c)}</b>`).join(' · ')}</p><div class="row"><button data-club="open">Карточки игроков</button></div>
+        <h3>Впервые здесь?</h3><div class="row"><button data-learn="start">Обучение 2 на 2, три раунда</button></div>
         <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
         <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button>${NET.can ? '<button data-net="new">Онлайн: открыть комнату</button><button data-net="join">Войти по коду</button>' : '<button disabled title="Нужен сервер: пробная версия уже собрана">Онлайн по ссылке — скоро</button>'}</div>
         <h3>Вид бойцов</h3><div class="row"><button data-looks="new" aria-pressed="${looks === 'new'}">${looks === 'new' ? '✓ ' : ''}Новые, по три на сторону</button><button data-looks="old" aria-pressed="${looks === 'old'}">${looks === 'old' ? '✓ ' : ''}Прежние, легче</button></div><p class="tag" id="looksay">${esc(looksNote)}</p>
@@ -4153,7 +4209,7 @@ const scenes = {
         for (const u of units) u.view.mixer.update(dt); return;
       }
       if (pressed('Enter')) { if (planStep === 'roles' || planStep === 'buy') { planStep = planStep === 'roles' ? 'buy' : 'plan'; showStep(false); } else ready(); return; }
-      DIGITS.forEach((c, i) => { if (pressed(c)) { sel = i; drawPlan(); buildUI(); } });
+      DIGITS.forEach((c, i) => { if (pressed(c) && me().squad[i]) { sel = i; drawPlan(); buildUI(); } });
       if (tune.freeze_time) {
         const before = Math.ceil(state.planLeft); state.planLeft -= dt; state.planT += dt;
         if (state.botReadyAt !== null && !state.foeReady && state.planT >= state.botReadyAt) { state.foeReady = true; buildUI(); }
@@ -4218,7 +4274,7 @@ function step() {
   keyCamera(STEP);
   if (pressed('KeyL') && (scene === 'play' || scene === 'results')) { setWords(!wordsOn); hit.delete('KeyL'); }
   if (pressed('KeyM')) { setMuted(!muted); hit.delete('KeyM'); }
-  scenes[scene].update(STEP); hit.clear(); musicStep(scene, scene === 'play' && bombLeft() < 10);
+  const hold = learnStep(); if (hold) { hit.delete('KeyP'); hit.delete('Escape'); syncUnits(0); followCam(STEP); } else scenes[scene].update(STEP); hit.clear(); musicStep(scene, scene === 'play' && bombLeft() < 10);
 }
 let last, acc = 0;
 function tick() {
@@ -4252,7 +4308,7 @@ function sizeFighters() {
   for (const u of units) { const d = cam.position.distanceTo(u.view.wrap.position), k = THREE.MathUtils.clamp(d / 55, 1, 1.7), sp = u.view.label.sp, px = d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 2 / innerHeight, s = Math.max(0.2, px * (document.body.classList.contains('m') ? 78 : 112) / 4.6);
     u.view.wrap.scale.setScalar(k); sp.scale.set(4.6 * s / k, 1.3 * s / k, 1); sp.position.y = 2 + 0.8 * s / k; }
 }
-function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); sizeFighters(); scenes[scene].draw(); placeMarks(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
+function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); sizeFighters(); learnDraw(); scenes[scene].draw(); placeMarks(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
 function frame(now) { if (now) keepPace(now); tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -4306,9 +4362,9 @@ async function boot() {
   ktx.workerPool.dispose(); // the unpackers' memory goes back; they start again if the fighters are changed
   $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
   for (const b of BUFFS) new Image().src = cardArt(b.id); // ready before the first cards turn over
-  const want = params.get('scene') || 'title';
-  if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else setScene(scenes[want] ? want : 'title');
-  if (NET.can) NET.waiting().then(code => { if (code && scene === 'title') netOpen(code); }).catch(() => {}); // opened by an invitation
+  const want = params.get('scene') || (store.get('learned') ? 'title' : 'learn'); // the game opens with the lesson until it is played or passed by (the person's rule, 2026-12-27)
+  if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else if (want === 'learn') learnStart(); else setScene(scenes[want] ? want : 'title');
+  if (NET.can) NET.waiting().then(code => { if (!code || scene !== 'title' && !match.learn) return; if (match.learn) toTitle(); netOpen(code); }).catch(() => {}); // opened by an invitation
   last = clock.now();
   if (params.get('manual') === '1') drawFrame();
   else { requestAnimationFrame(frame); setInterval(timer, 50); }
