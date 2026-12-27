@@ -38,7 +38,7 @@ AREAS = [
     ('ramp_long', box(32.2, -70.8, 41.4, -58.5), lambda x, z: pw(z, ALONG), 'cobble'),
     ('pit', box(32.2, -19.9, 40.7, -4.8), lambda x, z: pw(z, [(-19.9, 0), (-18, -0.9), (-10, -3.8), (-5, -4.6)]), 'cobble'),
     ('ledge', box(40.7, -19.9, 45.4, -7.6), lambda x, z: 1.4 / 5 * min(5, max(0, math.ceil((z + 19.6) / 2 * 5))) , 'tile'),
-    ('alcove_short', box(12.9, -42.2, 22.7, -39), lambda x, z: lerp(x, 15, 0, 22, 0.6), 'sand'),
+    ('kerbs', unary_union([box(-6.51, -39.0, -5.69, -19.4), box(31.79, -19.7, 32.21, -5.1)]), flat(0.0), 'sand'),           # under the kerbs that part two floors (LOW): no wall there, a man looks over
     ('ground', unary_union([
         box(25.9, -58.8, 41, -51.3), box(31.3, -58.8, 41, -19.7),                                                        # Long and the crossing
         Polygon([(40.9, -58), (45.8, -58), (45.8, -45.6), (42.7, -45.6), (41, -42.5), (40.9, -42.5)]),                     # the car's niche
@@ -75,7 +75,6 @@ CRATES = [
     ('painted', -2.85, -51.65, 1.95, 1.95, 0, DN, 0.05), ('painted', -9.05, -62.85, 1.45, 1.49, 8, -2.65, -1.35), ('painted', -9.05, -62.75, 1.4, 1.4, 3, -1.35, -0.44),
     ('wood', -7.75, -36.2, 2.45, 2.65, 0, DN, -1.5), ('wood', -8.55, -35.45, 0.83, 0.81, 2, -1.5, -0.76), ('wood', -7.45, -36.7, 1.6, 1.6, 0, -1.5, -0.74),       # by the middle doors
     ('painted', 11.88, -35.3, 2.06, 1.98, 0, 0, 1.89),                                                                   # short
-    ('fruit', 21.95, -39.75, 1.1, 1.2, 3, 0.5, 2.1), ('fruit', 16.45, -41.85, 0.58, 0.55, 0, 0.1, 1.2),
     ('wood', 23.75, -29.95, 1.86, 1.9, 1, 0, 0.93), ('painted', 19.89, -29.4, 2.01, 2.04, 0, 1.9, 3.82),                    # the blue room; the second stands on the skip
     ('painted', 17.54, -16.2, 2.11, 2.65, 0, 0, 2.85), ('painted', 18.55, -16.5, 1.85, 2.75, 0, 0, 1.92),                   # between the long doors
     ('wood', 44.6, -25.75, 1.65, 0.86, 0, 0, 1.63), ('fruit', 48.3, -25.4, 1.2, 1.25, 3, 0, 1.56),                         # the lower niche
@@ -88,7 +87,13 @@ SKIP = (20.54, -29.22, 4.6, 3.0, 1.9)                                           
 # low walls: name, x0, z0, x1, z1, bottom, top
 LOW = [('SiteCurb_South', 13.0, -61.35, 26.35, -60.95, UP, 3.2), ('SiteCurb_Corner', 25.95, -61.0, 26.35, -58.6, UP, 3.2), ('SiteCurb_Edge', 25.95, -58.95, 32.45, -58.55, UP, 3.2),
        ('SiteCurb_Long', 32.05, -71.2, 32.45, -58.6, UP, 3.2), ('SiteCurb_Catwalk', 13.05, -61.3, 13.45, -51.5, UP, 3.2),
-       ('PitParapet_West', 31.8, -19.4, 32.25, -5.0, 0, 0.8), ('PitParapet_East', 40.5, -19.4, 40.9, -7.6, 0, 2.0)]
+       ('MidKerb', -6.5, -39.0, -5.8, -19.4, -0.3, 0.8),                                          # Short looks over it down into the middle
+       ('PitParapet_West', 31.75, -19.7, 32.25, -5.0, -0.3, 0.8), ('PitParapet_East', 40.5, -19.4, 40.9, -7.6, 0, 2.0)]
+# The outer walls stand WALL_H over the floor beside them, but on Dust 2 some are lower, and in two places there is none: there our map
+# ends, and a kerb marks it. Box, height of the wall's top.
+WALL_TOPS = [((-16, -61.9, -14.9, -53), DN + 0.8), ((-14, -18.2, -12.9, -5), 0.8),                                          # open to the west: the middle and the attack's side of it
+             ((-16, -69, -7, -61.9), 2.4), ((25, -80, 41, -78.1), 6.5), ((45.7, -57.4, 47, -46.2), 3.2),                     # north of the middle, the fence behind Goose, the car's niche
+             ((47.5, -27, 50, -19), 3.0), ((19.6, -5.9, 21, 10), 3.2), ((11, -26.3, 13.1, -20.4), 3.2), ((13.5, -32, 18, -30.9), 3.2)] # the lower niche, the attack's yard, the blue room west and north
 # door pairs: hinge x, hinge x, z
 DOORS = [('mid', -13.1, -8.2, -41.6, DN, 3.0), ('long_in', 14.2, 18.2, -18.9, 0, 3.0), ('long_out', 14.2, 18.2, -7.5, 0, 3.0)]
 def crate_poly(x, z, w, d, turn, grow=0.0): return G(rotate(box(x - w / 2 - grow, z - d / 2 - grow, x + w / 2 + grow, z + d / 2 + grow), turn, origin=(x, z)))

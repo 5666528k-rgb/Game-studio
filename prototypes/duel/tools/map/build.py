@@ -18,7 +18,7 @@ MAP, WALL = col_mat('map_paint', (.6, .5, .36)), col_mat('sandstone', (.62, .5, 
 M = {'painted': col_mat('crate_green', (.25, .4, .25)), 'wood': col_mat('crate', (.5, .36, .2)), 'fruit': col_mat('crate_ply', (.6, .45, .28)), 'barrel': col_mat('barrel_rust', (.33, .17, .08)),
      'skip': col_mat('container_blue', (.1, .22, .4)), 'car': col_mat('car_paint_faded', (.2, .33, .36)), 'car2': col_mat('car_paint_ochre', (.62, .4, .1)), 'dark': col_mat('car_trim', (.08, .08, .08)), 'door': col_mat('door_planks', (.45, .32, .18)), 'frame': col_mat('door_frame', (.62, .5, .36))}
 UV = lambda x, z: (x / L.W, 1 - z / L.H_)
-def tris(g): return [list(t.exterior.coords)[:3] for t in shapely.constrained_delaunay_triangles(g).geoms] if not g.is_empty else []
+def tris(g): return [list(t.exterior.coords)[:3] for t in shapely.constrained_delaunay_triangles(g).geoms if t.geom_type == 'Polygon'] if not g.is_empty else []
 def rings(g):
     for p in getattr(g, 'geoms', [g]):
         if p.geom_type != 'Polygon': continue
@@ -79,13 +79,16 @@ def top(x, z):
         m, sm = near_floor(x, z), L.G(box(L.BRIDGE[0] - 1, L.BRIDGE[1] - 1, L.BRIDGE[2] + 1, L.BRIDGE[3] + 1)).contains(shapely.Point(x, z))
         topc[k] = (L.UP if sm else m) + L.WALL_H
     return topc[k]
-W, seg = [], shapely.segmentize(wall, 3.0)
-for t in tris(seg): W.append(([(x, top(x, z), z) for x, z in t], [UV(x, z) for x, z in t], 0))
-for r in rings(seg):
-    c, acc = list(r.coords), 0.0
-    for (xa, za), (xb, zb) in zip(c[:-1], c[1:]):
-        n = math.hypot(xb - xa, zb - za); ta, tb = top(xa, za), top(xb, zb); u, v = acc / 3, (acc + n) / 3; acc += n
-        W.append(([(xa, LOW, za), (xb, LOW, zb), (xb, tb, zb), (xa, ta, za)], [(u, LOW / 3), (v, LOW / 3), (v, tb / 3), (u, ta / 3)], 1))
+W, parts, rest = [], [], wall             # the low stretches (WALL_TOPS) are cut out and built to their own height
+for b, y in L.WALL_TOPS: g = L.G(box(*b)); parts.append((rest.intersection(g), lambda x, z, y=y: y)); rest = rest.difference(g)
+for g, top_at in parts + [(rest, top)]:
+    assert not g.is_empty; seg = shapely.segmentize(g, 3.0)
+    for t in tris(seg): W.append(([(x, top_at(x, z), z) for x, z in t], [UV(x, z) for x, z in t], 0))
+    for r in rings(seg):
+        c, acc = list(r.coords), 0.0
+        for (xa, za), (xb, zb) in zip(c[:-1], c[1:]):
+            n = math.hypot(xb - xa, zb - za); ta, tb = top_at(xa, za), top_at(xb, zb); u, v = acc / 3, (acc + n) / 3; acc += n
+            W.append(([(xa, LOW, za), (xb, LOW, zb), (xb, tb, zb), (xa, ta, za)], [(u, LOW / 3), (v, LOW / 3), (v, tb / 3), (u, ta / 3)], 1))
 ob = surface('Walls', W, [MAP, WALL]); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
 
