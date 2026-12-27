@@ -141,7 +141,7 @@ window.CONFIG = {
   support_gap: { value: 2.5, min: 1, max: 10, step: 0.5 },     // m a Support keeps behind the one he follows
   support_peek: { value: 0.8, min: 0.3, max: 5, step: 0.1 },   // m behind him while the first looks into a spot, comes out on one or fights: both step out together
   support_catch: { value: 1.15, min: 1, max: 2, step: 0.05 },  // x the first one's speed while the Support catches up with him
-  past_rounds: { value: 2, min: 1, max: 5, step: 1 },          // "Дефолт" checks the spots held by the enemy in this many last rounds
+  past_rounds: { value: 1, min: 1, max: 5, step: 1 },          // the calm Entry checks the hiding places held by the enemy in this many last rounds (the person's word, 2026-12-27: only the last one)
   shot_alert: { value: 3, min: 0, max: 10, step: 0.5 },        // s after being shot at, or after taking a dead man's place, that even "Без чека" looks into the called spots
 // ---- The defence's Lurker (the person's rule, 2026-12-27: he does not sit, he comes from behind): the numbers are mine ----
   lurk_think: { value: 0.8, min: 0.2, max: 3, step: 0.1 },     // s between two looks at where the attack is and how to get round it
@@ -172,6 +172,14 @@ window.CONFIG = {
   aid_quiet: { value: 4, min: 1, max: 15, step: 0.5 },         // s without news before he goes back into a hiding place
   guard_from: { value: 20, min: 0, max: 50, step: 1 },         // m: a defender who sees the bomb from his place this near defends it from there
   react_snipe: { value: 0.12, min: 0.03, max: 1, step: 0.01 }, // s: the Sniper's reaction on the way he was aiming at
+  // ---- The attack's Entry, Support and Sniper, and a man on fire (the person's rules, 2026-12-27): the numbers are mine ----
+  support_lag: { value: 8, min: 0, max: 40, step: 1 },         // m he may fall behind his place after the Entry for a look into a hiding place
+  lurk_short: { value: 40, min: 0, max: 80, step: 1 },         // m from the bomb where the attack's Lurker goes at a quiet walk until an enemy is known
+  lurk_late: { value: 24, min: 5, max: 60, step: 1 },          // s of the round after which he runs again
+  plant_smoke: { value: 14, min: 3, max: 30, step: 1 },        // m from the bomb: the Entry throws the smoke he has carried onto it
+  burn_cry: { value: 1.2, min: 0.3, max: 5, step: 0.1 },       // s between two screams of a burning fighter
+  burn_hear: { value: 45, min: 5, max: 120, step: 5 },         // m: enemies this near hear him and know where he is
+  burn_fresh: { value: 3, min: 0.5, max: 10, step: 0.5 },      // s after a scream that every attacker near turns aside for him
   // ---- The camera and the fight in words (the person's rules, 2026-12-27) ----
   squad_pad: { value: 0.7, min: 0, max: 5, step: 0.1 },        // m round the five in the purchase and the plan
   fight_pad: { value: 4, min: 0, max: 20, step: 0.5 },         // m round the living squad in the fight

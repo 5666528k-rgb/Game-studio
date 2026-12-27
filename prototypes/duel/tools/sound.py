@@ -48,6 +48,7 @@ s['run'] = steps(load(SRC / 'steps_run.mp3'), 8, 0.24)
 s['walk'] = steps(load(SRC / 'steps_walk.mp3'), 5, 0.32)
 s['die_atk'] = [trim(load(SRC / f'death_a{k}.mp3')) for k in (1, 2, 3)]
 s['die_def'] = [trim(load(SRC / f'death_b{k}.mp3')) for k in (1, 2, 3)]
+s['burn'] = [trim(load(SRC / f'burn{k}.mp3')) for k in (1, 2, 3)]
 s['head'] = [trim(load(SRC / f'head{k}.mp3')) for k in (1, 2)]
 for name, f in dict(body='body', rifle='shot_rifle2', smg='shot_smg2', pistol='shot_pistol2', shotgun='shot_shotgun', sniper='shot_sniper', he='boom_he', bomb='boom_bomb', flash='flash', smoke='smoke', fire='fire', throw='throw').items():
     s[name] = [trim(load(SRC / (f + '.mp3')))]

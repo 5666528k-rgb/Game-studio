@@ -45,6 +45,8 @@ function deathSound(e) {
   playSound(e.side === 'atk' ? 'die_atk' : 'die_def', 0.95, { at: e, wait: 0.07, reach: 80, floor: 0.5, gap: 0.05 });
   playSound('body', 0.6, { at: e, wait: 0.38, reach: 60, floor: 0.15 });
 }
+/** A man on fire screams, heard from anywhere on the map. */
+function burnSound(u) { playSound('burn', 0.95, { at: u, reach: 90, floor: 0.55, gap: 0.4, rate: u.side === 'atk' ? 1.04 : 0.95 }); }
 /** One footstep; running is louder and carries farther than walking. */
 function stepSound(u) { const run = u.gait === 'run'; playSound(run ? 'run' : 'walk', run ? 0.34 : 0.16, { at: u, reach: run ? 40 : 26, gap: 0.02 }); }
 /** A grenade or the bomb: k is 'he', 'bomb', 'flash', 'smoke', 'fire' or 'throw'. */

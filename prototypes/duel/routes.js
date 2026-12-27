@@ -225,11 +225,14 @@ function planNades(p, ban = new Set()) {
   const lines = p.squad.map(f => f.zone ? planLine(p, planLead(p, f, f.zone)) : null);
   for (const f of p.squad) for (const t of NADES) if (f.util[t] && f.nadeSet[t] && lines[f.i]) { const s = f.utilTarget[t] ? pinSpot(lines[f.i], t, f.utilTarget[t], f.nadeFrom[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t], -99) : null; if (s === null) f.nadeSet[t] = false; else add(f, t, { target: f.utilTarget[t], s }); }
   for (const f of p.squad) { const path = lines[f.i]; if (!path) continue;
+    const role = roleOf(f), burns = role === 'entry' && f.fall === 'save';
     for (const t of NADES) { if (!f.util[t] || f.nadeSet[t]) continue; let target = null, s = null, spot = null, key = null;
-      if (t === 'he' || t === 'molotov') { // into a hiding place by the line: first where the enemy sat lately, then from the plant back
-        const sees = sightsOn(path), list = slots.filter(q => sees[q.name] > path.runLen && nearOn(path, q).off < 14 && !used.has('spot' + q.name) && !ban.has(f.i + t + q.name)).sort((a, b) => past.has(b.name) - past.has(a.name) || sees[b.name] - sees[a.name]);
+      if (role === 'lurk' || t === 'smoke' && role === 'entry' && f.fall === 'aggr') { f.utilTarget[t] = null; continue; } // the Lurker throws only what the player placed, the aggressive Entry carries his smoke to the bomb
+      if (t === 'he' || t === 'molotov' || t === 'flash' && burns) { // into a hiding place by the line: first where the enemy sat lately, then from the plant back
+        const sees = sightsOn(path), list = slots.filter(q => sees[q.name] > path.runLen && nearOn(path, q).off < 14 && !used.has('spot' + q.name) && !ban.has(f.i + t + q.name) && !(burns && past.has(q.name))).sort((a, b) => past.has(b.name) - past.has(a.name) || sees[b.name] - sees[a.name]);
         for (const q of list) { const at = { x: q.x, y: q.y, z: q.z }; s = throwSpot(path, t, at, planLead(p, f, f.zone) === f ? 0 : 3); if (s !== null) { target = at; spot = q.name; used.add('spot' + q.name); break; } }
-      } else for (const k of keyPoints(path, f, t)) { if (ban.has(f.i + t + Math.round(k))) continue; const c = pointAt(path, k), at = { x: c.x, y: c.y, z: c.z }; if (out.some(n => n.t === t && Math.hypot(n.target.x - at.x, n.target.z - at.z) < 8)) continue; s = throwSpot(path, t, at); if (s !== null) { target = at; key = Math.round(k); break; } }
+      }
+      if (!target && t !== 'he' && t !== 'molotov') for (const k of keyPoints(path, f, t)) { if (ban.has(f.i + t + Math.round(k))) continue; const c = pointAt(path, k), at = { x: c.x, y: c.y, z: c.z }; if (out.some(n => n.t === t && Math.hypot(n.target.x - at.x, n.target.z - at.z) < 8)) continue; s = throwSpot(path, t, at); if (s !== null) { target = at; key = Math.round(k); break; } }
       if (target) add(f, t, { target, s, spot, key }); else f.utilTarget[t] = null; } }
   const stops = {}; for (const n of out) (stops[n.i] = stops[n.i] || []).push(n);
   const run = rehearse(p, stops);
