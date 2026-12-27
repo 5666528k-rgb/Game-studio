@@ -160,7 +160,7 @@ window.CONFIG = {
   lurk_back: { value: 0.3, min: 0, max: 1, step: 0.05 },       // s later an attacker reacts to the Lurker who has got behind his back
   bot_lurk: { value: 0.5, min: 0, max: 1, step: 0.05 },        // how often the bot's defence sends one Lurker
   bot_near: { value: 15, min: 4, max: 60, step: 1 },           // m from the bomb: closer hiding places a bot takes gladly, farther ones less and less
-  look_turn: { value: 3, min: 1, max: 8, step: 0.5, label: 'Два направления у нычки: секунд на каждое' },
+  look_turn: { value: 3, min: 1, max: 8, step: 0.5 },           // s: a hiding place with two ways to look, so long at each
   bot_near_pow: { value: 2, min: 0, max: 6, step: 0.5 },       // how fast its liking falls with the distance
   // ---- The defence's Anchor, Support and Sniper (the person's rules, 2026-12-27): the numbers are mine ----
   fight_fresh: { value: 2, min: 0.5, max: 6, step: 0.5 },      // s after a shot that a fight is still going on
@@ -323,7 +323,7 @@ window.MAPDATA = {
   // The plant: round the painted crates of the upper floor. The bomb lies in its middle; defenders start on it.
   plant: { name: 'Плент', color: '#ff3b2f', area: [6.4, 2.6, 7.85, 3.8] },
   // Hiding places of the defence, only these. The names are of the circles the person drew on 2026-12-22, moved to the same places of
-  // the new map (2026-12-25), behind its own crates, cars and corners; N19 to N30 were added later. x, z in metres, y: the floor there.
+  // the new map (2026-12-25), behind its own crates, cars and corners; The places and their ways to look are the person's drawing (2026-12-27). look: degrees, 0 = down the map, 90 = right; on: he stands on a crate there. x, z in metres, y: the floor there.
   spots: [
     { id: 'N3', label: 'За ящиком', x: 40.6, z: 15.9, y: 2.4, fits: ['anchor'], look: [-65] },
     { id: 'N4', label: 'Двойной', x: 35.9, z: 9.6, y: 2.4, fits: ['anchor', 'sniper'], look: [-25] },
