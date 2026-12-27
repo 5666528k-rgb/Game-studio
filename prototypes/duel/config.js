@@ -137,7 +137,7 @@ window.CONFIG = {
   smoke_hit: { value: 0.6, min: 0.1, max: 1, step: 0.05 },     // x hit chance for a shooter who stands in smoke
   smoke_react: { value: 0.1, min: 0, max: 0.5, step: 0.01 },   // s slower to react while in smoke; first-look bonuses are lost too
   smoke_peek: { value: 0.1, min: 0, max: 0.5, step: 0.01 },    // s: whoever is outside sees the one in the smoke this much earlier
-  hazard_stop: { value: 1.2, min: 0.5, max: 5, step: 0.1 },    // m before smoke or fire where a fighter told to wait stops
+  hazard_stop: { value: 1.2, min: 0.5, max: 5, step: 0.1 },    // m before smoke where a fighter told to wait stops
   fall_range: { value: 20, min: 5, max: 60, step: 1 },         // m on foot: how far the next hiding place may be; he leaves when he is hit
   fall_pause: { value: 3, min: 0, max: 15, step: 0.5 },        // s before he may fall back again
   // ---- Roles and tactics (the person's rules, 2026-12-24) ----
@@ -175,6 +175,10 @@ window.CONFIG = {
   aid_quiet: { value: 4, min: 1, max: 15, step: 0.5 },         // s without news before he goes back into a hiding place
   guard_from: { value: 20, min: 0, max: 50, step: 1 },         // m: a defender who sees the bomb from his place this near defends it from there
   react_snipe: { value: 0.12, min: 0.03, max: 1, step: 0.01 }, // s: the Sniper's reaction on the way he was aiming at
+  // ---- Magazines (the person's rule, 2026-12-27; mag and load of each gun are in ARMORY): the numbers are mine ----
+  reload_low: { value: 0.35, min: 0, max: 0.9, step: 0.05 },   // share of the magazine: with this little left he fills up in a quiet moment
+  reload_quiet: { value: 1.2, min: 0, max: 6, step: 0.1 },     // s without shots from him or at him that make a quiet moment
+  reload_cover: { value: 8, min: 0, max: 25, step: 1 },        // m on foot he runs out of an enemy's sight with an empty gun
   // ---- The attack's Entry, Support and Sniper, and a man on fire (the person's rules, 2026-12-27): the numbers are mine ----
   support_lag: { value: 8, min: 0, max: 40, step: 1 },         // m he may fall behind his place after the Entry for a look into a hiding place
   lurk_short: { value: 40, min: 0, max: 80, step: 1 },         // m from the bomb where the attack's Lurker goes at a quiet walk until an enemy is known
@@ -221,6 +225,8 @@ window.CONFIG = {
   // fire bottle (both sides): fire on the ground
   fire_range_cells: { value: 6, min: 2, max: 20, step: 1 },
   fire_duration: { value: 7, min: 2, max: 15, step: 0.5 },       // s
+  fire_look: { value: 9, min: 1, max: 30, step: 1 },            // m of his way he watches for flames: nobody walks into them (the person's rule, 2026-12-27)
+  fire_edge: { value: 0.7, min: 0.3, max: 3, step: 0.1 },       // m before the flames where he stops when there is no quicker way round
   fire_radius: { value: 3, min: 1, max: 6, step: 0.1 },          // m
   // ---- Hens: only for the look, they change nothing in the round (where they live: MAPDATA.hens) ----
   hen_size: { value: 1.35, min: 0.8, max: 3, step: 0.05 },       // times a real hen (0.4 m), so they can be made out from above
@@ -266,13 +272,13 @@ window.CONFIG = {
 window.ARMORY = {
   tiers: [['pistol', 'Пистолеты'], ['smg', 'ПП и дробовики'], ['rifle', 'Винтовки'], ['sniper', 'Снайперская']],
   weapons: [
-    { id: 'p_std', name: 'M9', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 300, starter: true },
-    { id: 'p_heavy', name: 'M1911', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
-    { id: 'smg', name: 'PP-91', cls: 'smg', price: 1200, dmg: 28, pen: 0.6, rpm: 820, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 600 },
-    { id: 'shotgun', name: 'KS-23', cls: 'smg', price: 1100, dmg: 26, pen: 0.5, rpm: 68, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 900 },
-    { id: 'rifle_a', name: 'AK-47', cls: 'rifle', side: 'def', price: 2700, dmg: 36, pen: 0.775, rpm: 600, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
-    { id: 'rifle_b', name: 'M4A1', cls: 'rifle', side: 'atk', price: 3000, dmg: 34, pen: 0.7, rpm: 640, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
-    { id: 'sniper', name: 'M24', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100, card: true }, // card: not sold, only its buff card gives it (the person's rule)
+    { id: 'p_std', name: 'M9', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, mag: 15, load: 2.0, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 300, starter: true },
+    { id: 'p_heavy', name: 'M1911', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, mag: 7, load: 2.0, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
+    { id: 'smg', name: 'PP-91', cls: 'smg', price: 1200, dmg: 28, pen: 0.6, rpm: 820, mag: 30, load: 2.3, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 600 },
+    { id: 'shotgun', name: 'KS-23', cls: 'smg', price: 1100, dmg: 26, pen: 0.5, rpm: 68, mag: 3, load: 2.8, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 900 },
+    { id: 'rifle_a', name: 'AK-47', cls: 'rifle', side: 'def', price: 2700, dmg: 36, pen: 0.775, rpm: 600, mag: 30, load: 2.5, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
+    { id: 'rifle_b', name: 'M4A1', cls: 'rifle', side: 'atk', price: 3000, dmg: 34, pen: 0.7, rpm: 640, mag: 30, load: 2.5, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
+    { id: 'sniper', name: 'M24', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, mag: 5, load: 3.0, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100, card: true }, // card: not sold, only its buff card gives it (the person's rule)
   ],
   // how a weapon sits in the hands: length in metres (a little over life size, to read from above), the grip under the
   // slide and the forend for the left hand, both in the model's own units (x along the barrel from the centre, y up)

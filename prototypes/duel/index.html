@@ -573,7 +573,7 @@ body.m #avatars .ntray .ngrp{margin-bottom:18px}
 #ui div.sqc{background:none}.sqc.seen .pic{outline:2px solid #ff5040}
 .sqc .hp{display:block;position:relative;height:17px;margin-top:2px;background:rgba(10,11,14,.8)}.sqc .hp i{position:absolute;inset:0 auto 0 0;background:#f4f4f2}.sqc .hp b{position:absolute;left:5px;top:2px;font-size:14px;line-height:14px;color:#14161b;text-shadow:0 0 2px #fff,0 0 2px #fff}
 .sqc .inf{display:grid;justify-items:center;align-content:start;gap:4px;height:84px;padding-top:6px;filter:drop-shadow(0 1px 1px rgba(0,0,0,.85))}.sqc .inf svg{display:block;fill:currentColor;overflow:visible}
-.sqc .wo{font-size:18px;line-height:16px;letter-spacing:.01em}.sqc .gu{height:20px;width:84%;display:block}.sqc .gu svg{width:100%;height:100%}
+.sqc .wo{font-size:18px;line-height:16px;letter-spacing:.01em}.sqc .am{font:700 14px/14px var(--num);letter-spacing:.02em;color:#e9edf3;height:14px}.sqc .am.low{color:#ff6a5a}.sqc .am.load{color:#ffd84a}.sqc .gu{height:20px;width:84%;display:block}.sqc .gu svg{width:100%;height:100%}
 .sqc .nd{display:flex;gap:4px;height:16px}.sqc .nd svg{width:16px;height:16px}.sqc .ar{height:14px}.sqc .ar svg{height:14px;width:28px}
 .sqc.dead .pic{filter:grayscale(1) brightness(.5);opacity:.8}.sqc.dead .nm{opacity:.55}#ui .sqc.dead{background:none}
 #sqC{width:168px;flex:none;text-align:center;color:#fff}
@@ -602,7 +602,7 @@ body.buying:not(.m) #wpop{top:calc(var(--se) + 8px)}body:not(.m) #wpop{padding:1
 body.m #squads{--cw:calc((100vw - 96px)/10);gap:2px}body.m .sq{gap:1px}body.m #sqC{width:76px}
 body.m .sqc .nm{font-size:10.5px;height:13px;line-height:14px;padding:0;letter-spacing:-.01em}body.m .sqc .pic{height:max(30px,calc(var(--cw)*.6))}body.m .sqc .pic::after{border-width:2px}
 body.m .sqc .hp{height:12px;margin-top:1px}body.m .sqc .hp b{font-size:11px;line-height:11px;left:2px;top:1px}
-body.m .sqc .inf{height:auto;padding:3px 0 5px;gap:3px}body.m .sqc .wo{font-size:11.5px;line-height:10px;letter-spacing:-.02em}body.m .sqc .gu{height:12px;width:94%}body.m .sqc .nd{display:none}body.m .sqc .ar,body.m .sqc .ar svg{height:9px;width:18px}
+body.m .sqc .inf{height:auto;padding:3px 0 5px;gap:3px}body.m .sqc .wo{font-size:11.5px;line-height:10px;letter-spacing:-.02em}body.m .sqc .gu{height:12px;width:94%}body.m .sqc .nd{display:none}body.m .sqc .am{font-size:10.5px;line-height:10px;height:10px}body.m .sqc .ar,body.m .sqc .ar svg{height:9px;width:18px}
 body.m .sqc .pic i{font-size:10px;line-height:10px;min-width:12px;padding:1px 2px;right:2px;bottom:2px}
 body.m #squads #timer{padding:2px;font-size:20px;line-height:18px}body.m #squads #timer small{font-size:9.5px;line-height:10px;letter-spacing:0}
 body.m .scr small{font-size:9.5px;line-height:10px}body.m .scr b{font-size:21px;line-height:19px}body.m .scr i{font-size:12px;line-height:12px}body.m .scr span{padding:2px 1px 3px}
@@ -1020,7 +1020,8 @@ const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, 
 const gScore = new Float32Array(NX * NZ * 2), came = new Int32Array(NX * NZ * 2), closed = new Uint8Array(NX * NZ * 2);
 /** A* over the 0.5 m grid; steps up or down more than 0.65 m are walls (ledges). */
 /** Shortest way between two nav nodes; cost, when given, multiplies the price of a cell (1 = plain floor). */
-function astar(a, b, cost) {
+/** The way from node a to node b. cost: a multiplier per cell; dry: never through a burning patch, except out of the one he stands in. */
+function astar(a, b, cost, dry) {
   if (a < 0 || b < 0) return null;
   gScore.fill(Infinity); came.fill(-1); closed.fill(0);
   const heap = [], hp = []; // binary heap of node ids by priority
@@ -1039,6 +1040,7 @@ function astar(a, b, cost) {
         const nid = j * 2 + L; if (!nodeOk(nid) || closed[nid]) continue;
         if (bridgeCell[i] && bridgeCell[j] && L !== l) continue;
         if (Math.abs(nodeY(nid) - y) > 0.65) continue;
+        if (dry && inFlames(nodePos(nid)) && !inFlames(nodePos(cur))) continue;
         const ng = gScore[cur] + c * R * (cost ? cost[j] : 1);
         if (ng < gScore[nid]) { gScore[nid] = ng; came[nid] = cur; push(nid, ng + heur(nid)); }
       }
@@ -1048,22 +1050,22 @@ function astar(a, b, cost) {
   const out = []; for (let n = b; n >= 0; n = came[n]) { out.push(n); if (n === a) break; }
   return out.reverse().map(nodePos);
 }
-/** True when a straight walk from p to q stays on one continuous floor, off the catwalk. */
-function clearWalk(p, q) {
+/** True when a straight walk from p to q stays on one continuous floor, off the catwalk; dry: and out of the flames. */
+function clearWalk(p, q, dry) {
   const d = Math.hypot(q.x - p.x, q.z - p.z), n = Math.ceil(d / 0.2); let py = p.y;
   for (let k = 1; k <= n; k++) {
     const x = p.x + (q.x - p.x) * k / n, z = p.z + (q.z - p.z) * k / n, i = cellIdx(x, z);
     if (i < 0 || !walkable(i) || bridgeCell[i]) return false;
-    const y = NAV.h[i] / 10; if (Math.abs(y - py) > 0.35) return false; py = y;
+    const y = NAV.h[i] / 10; if (Math.abs(y - py) > 0.35 || dry && inFlames({ x, y, z })) return false; py = y;
   }
   return true;
 }
-function smooth(pts) {
+function smooth(pts, dry) {
   if (!pts || pts.length < 3) return pts;
   const out = [pts[0]]; let k = 0;
   while (k < pts.length - 1) {
     let j = pts.length - 1;
-    while (j > k + 1 && !clearWalk(pts[k], pts[j])) j--;
+    while (j > k + 1 && !clearWalk(pts[k], pts[j], dry)) j--;
     out.push(pts[j]); k = j;
   }
   return out;
@@ -1512,7 +1514,7 @@ const TACT_SAY = { atk: {
   support: { save: 'Бросает гранаты ближе к выходу атаки, закрывает своих дымом, слепит врага, когда начался бой. Себя не выдаёт, стреляет, только когда уверен', aggr: 'Бежит туда, где начался бой: сначала гранаты, потом сам. Если все враги на другой линии, заходит им в спину' },
 } };
 /** What the attackers do at smoke or fire on his way (the person's rule, 2026-12-22). */
-const HAZARDS = [['go', 'Сквозь дым', 'Бежит сквозь дым и огонь'], ['wait', 'Ждать', 'Ждёт перед дымом и огнём, пока развеется']];
+const HAZARDS = [['go', 'Сквозь дым', 'Бежит сквозь дым. В огонь не заходит никогда'], ['wait', 'Ждать', 'Ждёт перед дымом, пока развеется. В огонь не заходит никогда']];
 const CALLS = {
   atk: [['push', 'Дожать', 'Все бегут к заряду и обезвреживают'], ['save', 'Сейв', 'Все отходят назад и сохраняют оружие'], ['switch', 'Разворот', 'Появится вместе со второй точкой карты']],
   def: [['collapse', 'Стянуться', 'Все бегут к месту последнего контакта'], ['retake', 'Ретейк', 'Все к заряду'], ['save', 'Сейв', 'Все прячутся и не стреляют первыми']],
@@ -1875,6 +1877,45 @@ function startRound() {
 }
 const weaponOf = u => W(u.primary || u.pistol);
 const enemies = u => units.filter(e => e.alive && e.side !== u.side);
+// ---- Magazines (the person's rule, 2026-12-27): rounds are counted, spare ones are not ----
+/** Rounds left in the gun he holds. Another gun in his hands comes with a full magazine. */
+function rounds(u) { const w = weaponOf(u); if (u.magOf !== w.id) { u.magOf = w.id; u.mag = w.mag; u.reload = 0; } return u.mag; }
+function startReload(u) { if (u.reload > 0 || rounds(u) >= weaponOf(u).mag) return; u.reload = weaponOf(u).load; u.duckTried = false; u.burst = 0; if (u.side === state.side || u.seen) reloadSound(u); events.push({ t: state.t, type: 'reload', by: u.name, left: u.mag }); }
+/** Hands on the magazine: goes on while he runs, not while he throws, defuses or plants. In a quiet moment he fills up a gun that runs low. */
+function reloadStep(u, dt) {
+  rounds(u); if (u.defusing || u.planting || u.busy > 0) return;
+  if (u.reload > 0) { if ((u.reload -= dt) <= 0) { u.reload = 0; u.mag = weaponOf(u).mag; u.fireCd = 0; } }
+  else if (!u.target && !u.hidden && u.mag <= weaponOf(u).mag * tune.reload_low && state.t - Math.max(u.lastShot, u.shotT) > tune.reload_quiet) startReload(u);
+}
+/** The nearest place, a few steps away, where none of these enemies sees him. */
+function coverNear(u, foes) {
+  const open = p => foes.some(e => los(eye(e), { x: p.x, y: p.y + 1.6, z: p.z }));
+  const spots = []; for (const d of [1.5, 3, 4.5, 6]) for (let a = 0; a < 12; a++) spots.push(snap(u.x + Math.sin(a * Math.PI / 6) * d, u.z + Math.cos(a * Math.PI / 6) * d, u.y));
+  let best = null, tries = 0;
+  for (const c of new Set(spots)) { const p = nodePos(c); if (Math.abs(p.y - u.y) > 1.2 || farFrom(p, u) < 0.5 || inFlames(p) || open(p)) continue; const way = astar(snap(u.x, u.z, u.y), c), path = way && smooth(way), len = path ? pathLen(path) : 99; if (len <= tune.reload_cover && (!best || len < best.len)) best = { path, len }; if (++tries >= 6) break; }
+  return best && best.path;
+}
+/** What he was doing before he ran aside, and the return to it. */
+const wayBack = (u, path) => ({ path, mode: u.mode, back: u.path && u.pi < u.path.length ? u.path.slice(u.pi) : null, at: { x: u.x, y: u.y, z: u.z }, runLeft: u.runLeft });
+function goBack(u, d) {
+  u.path = null; if (d.back) { setPath(u, d.back[0], d.back[0].y); if (u.path) u.path = u.path.concat(d.back.slice(1)); }
+  else if (u.side === 'def' && d.mode === 'hold') { u.mode = 'relocate'; setPath(u, d.at, d.at.y); }
+}
+/** An empty gun before an enemy: he runs out of sight, or crouches where he is when there is nowhere to go. True while that is all he does. */
+function duckAway(u, vis, dt) {
+  if (u.duck && u.duck.path !== u.path) u.duck = null; // a call or an alarm has sent him elsewhere
+  if (!u.duck) {
+    if (!(u.reload > 0) || !vis.length || u.planting) return false;
+    if (!u.duckTried) { u.duckTried = true; const path = coverNear(u, vis);
+      if (path) { u.duck = wayBack(u, path); u.path = path; u.pi = 1; u.knife = false; events.push({ t: state.t, type: 'duck', by: u.name }); } }
+    if (!u.duck) { u.target = null; u.crouch = true; u.face = Math.atan2(vis[0].x - u.x, vis[0].z - u.z); anim(u, 'crouch_idle'); for (const e of vis) learn(u.side, e); return true; }
+  }
+  u.target = null; for (const e of vis) { noteContact(u.side, e, false); learn(u.side, e); }
+  if (u.pi < u.path.length) { u.crouch = false; const m = u.mode; followPath(u, dt, 'run'); u.mode = m; return true; }
+  if (u.reload > 0) { u.crouch = true; const e = calls(u.side).sort((a, b) => farFrom(a, u) - farFrom(b, u))[0]; if (e) u.face = Math.atan2(e.x - u.x, e.z - u.z); anim(u, 'crouch_idle'); return true; }
+  const d = u.duck; u.duck = null; u.crouch = false; u.runLeft = d.runLeft; goBack(u, d); // loaded: back to what he was doing
+  return false;
+}
 const eye = u => ({ x: u.x, y: u.y + (u.crouch || u.defusing ? 1.1 : 1.6), z: u.z });
 /** crouch, stand, walk or run: a fighter who has just stopped still shoots as a mover for a moment. */
 const stance = u => state.t - u.movedT < (u.gait === 'walk' ? tune.stop_walk : tune.stop_run) ? u.gait : u.crouch || u.defusing ? 'crouch' : 'stand';
@@ -1957,7 +1998,7 @@ function fire(u, e) {
   // behind low cover only the head shows: fewer hits, but every hit is in the head
   const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
   p = Math.max(p * tune.buff_aim_floor, p + u.bAcc);
-  u.burst++; u.lastShot = e.shotT = state.t;
+  u.burst++; u.lastShot = e.shotT = state.t; u.mag = rounds(u) - 1;
   shotSound(w, u);
   let hitAny = false;
   for (let k = 0; k < (w.pellets || 1); k++) {
@@ -2076,7 +2117,7 @@ function hurt(e, dmg, by, what, head) {
   if (e.hp <= 0) {
     recDeath(e, by, what, head);
     e.alive = false; e.defusing = false; e.help = null; if (e.loot) endLoot(e);
-    const gun = weaponOf(e).id; dropGun(e, gun, by && by !== e ? by : null); e.unarmed = !W(gun).starter;
+    const gun = weaponOf(e).id; dropGun(e, gun, by && by !== e ? by : null, rounds(e)); e.unarmed = !W(gun).starter;
     if (by && by.alive && by.side !== e.side && what !== 'HE' && los(eye(e), eye(by))) learn(e.side, by); // his last words: where it came from
     if (bomb.defuser === e) { bomb.defuser = null; bomb.progress = 0; }
     match.players[e.owner].stats[e.i].deaths++;
@@ -2100,12 +2141,12 @@ const taken = []; // pictures of guns an unseen enemy has carried off: the playe
 const drops = []; // guns on the ground: {id, x, y, z, killer, m, by: the fighter going for it}
 function clearDrops() { for (const d of [...drops, ...taken]) scene3.remove(d.m); drops.length = taken.length = 0; }
 /** Lay a weapon on the ground at a fighter's feet. The free pistol is worth nothing to anyone and stays with him. */
-function dropGun(u, id, killer) {
+function dropGun(u, id, killer, mag) {
   if (W(id).starter) return;
   const m = new THREE.Group(), src = gunHeld[id], a = u.face + 0.9;
   if (src) { const g = src.clone(), k = 1.35 * ARMORY.hold[id].len / src.userData.size.x; g.scale.multiplyScalar(k); g.rotation.x = -Math.PI / 2; m.add(g); } // a third larger than life, to be seen from above
   const ring = ringMesh(0.75, 0xffd84a, 0.07, 0.8); ring.position.y = 0.02; m.add(ring);
-  const d = { id, x: u.x, y: u.y, z: u.z, killer: killer || null, from: u, m, by: null };
+  const d = { id, x: u.x, y: u.y, z: u.z, killer: killer || null, from: u, mag, m, by: null };
   const q = nodePos(snap(u.x + Math.sin(a) * 1.1, u.z + Math.cos(a) * 1.1, u.y)), on = farFrom(q, u) < 1.6 && Math.abs(q.y - u.y) < 0.5 ? q : u; // beside the body, clear of its cross, never inside a wall
   m.position.set(on.x, on.y + 0.09, on.z); m.rotation.y = a; scene3.add(m); drops.push(d);
   m.visible = !u.alive || match.spectate || u.side === state.side || !!u.seen; // what an unseen enemy throws down shows once somebody looks there
@@ -2114,7 +2155,7 @@ function dropGun(u, id, killer) {
 const inView = d => units.some(u => u.alive && u.side === state.side && farFrom(u, d) < tune.sight_range && levelSee(u, d) && los(eye(u), { x: d.x, y: d.y + 0.5, z: d.z }));
 const betterGun = (u, d) => W(d.id).price - weaponOf(u).price >= tune.pickup_gain;
 /** Nothing more pressing: no enemy, no bomb work, no order to save himself, and the bomb leaves the time. */
-const freeToLoot = u => u.alive && !u.hidden && !u.target && !u.falling && !u.defusing && !u.planting && u.blind <= 0 && u.mode !== 'save' && !u.help && !bomb.defuser && bomb.planter !== u && (u.side === 'atk' ? canSpare(u) : !state.plantAlarm || u.retook && u.mode === 'hold');
+const freeToLoot = u => u.alive && !u.hidden && !u.target && !u.falling && !u.duck && !u.defusing && !u.planting && u.blind <= 0 && u.mode !== 'save' && !u.help && !bomb.defuser && bomb.planter !== u && (u.side === 'atk' ? canSpare(u) : !state.plantAlarm || u.retook && u.mode === 'hold');
 const inFlames = d => fires.some(f => Math.hypot(f.x - d.x, f.z - d.z) < tune.fire_radius + 0.3 && Math.abs(f.y - d.y) < 1.5);
 /** Five times a second: every free gun on the ground goes to the worst armed of those near enough, then to the nearest. */
 function lootStep() {
@@ -2148,11 +2189,11 @@ function goLoot(u, dt) {
   const d = u.loot;
   if (u.mode !== 'loot' || !drops.includes(d) || !freeToLoot(u) || inFlames(d) || !u.path) { endLoot(u); return false; }
   if (u.pi < u.path.length) { followPath(u, dt, 'run'); return true; }
-  const old = weaponOf(u).id, w = W(d.id), shown = match.spectate || u.side === state.side; drops.splice(drops.indexOf(d), 1);
+  const old = weaponOf(u).id, left = rounds(u), w = W(d.id), shown = match.spectate || u.side === state.side; drops.splice(drops.indexOf(d), 1);
   if (shown || inView(d) || !d.m.visible) scene3.remove(d.m); else taken.push(d);
   if (w.cls === 'pistol') { u.primary = null; u.pistol = w.id; } else u.primary = w.id;
   u.ref.weapon = w.id; if (u.role === 'sniper' && w.cls !== 'sniper') Object.assign(u, legacyRole(u)); u.ref.gift = null; u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(match.players[u.owner], u.ref)); // his from now on, also next round if he lives
-  dropGun(u, old); u.busy = tune.pickup_time; events.push({ t: state.t, type: 'pickup', by: u.name, side: u.side, gun: w.id, old });
+  rounds(u); u.mag = d.mag ?? w.mag; dropGun(u, old, null, left); u.busy = tune.pickup_time; events.push({ t: state.t, type: 'pickup', by: u.name, side: u.side, gun: w.id, old });
   if (shown) { toast(`${u.name} подобрал ${w.name}`); tone(740, 0.07, 'triangle', 0.15); }
   endLoot(u); anim(u, 'crouch_idle'); return true;
 }
@@ -2226,6 +2267,45 @@ function startFire(at, by) {
   events.push({ t: state.t, type: 'fire', by: by && by.name });
 }
 const inFire = u => fires.find(f => Math.hypot(u.x - f.x, u.z - f.z) < tune.fire_radius && Math.abs(u.y - f.y) < 1.5);
+// ---- Nobody goes into the flames (the person's rule, 2026-12-27): round them, or a wait at the edge ----
+/** The first burning place on his way within reach metres: {i: the point of the way behind it, d: metres to it}. */
+function fireAhead(u, reach) {
+  let a = u, gone = 0, out = !inFlames(u); const deep = !!inFire(u); // at the very edge only a step inwards counts
+  for (let i = u.pi; i < u.path.length && gone < reach; i++) { const b = u.path[i], d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(d / 0.25));
+    for (let k = 1; k <= n && gone + d * k / n <= reach; k++) { const q = k / n, burns = inFlames({ x: a.x + (b.x - a.x) * q, y: q < 0.5 ? a.y : b.y, z: a.z + (b.z - a.z) * q }); if (!burns) out = true; else if (out || !deep && inFire({ x: a.x + (b.x - a.x) * q, y: u.y, z: a.z + (b.z - a.z) * q })) return { i, d: gone + d * q }; }
+    gone += d; a = b; }
+  return null;
+}
+/** The nav node he stands on, or the nearest one beside him that is not in the flames; -1 when there is none. */
+function dryNode(u) {
+  let best = -1, bd = 9; for (const d of [0, 0.5, 1]) for (let a = 0; a < 8; a++) { const c = snap(u.x + Math.sin(a * Math.PI / 4) * d, u.z + Math.cos(a * Math.PI / 4) * d, u.y); if (c < 0) continue; const p = nodePos(c), far = farFrom(p, u); if (far < bd && Math.abs(p.y - u.y) < 0.7 && !inFlames(p)) { best = c; bd = far; } }
+  return best;
+}
+/** Before every step: he goes round a fire on his way if that is quicker than to let it burn out, otherwise he stops at its edge. True when he has to stand. */
+function fireStop(u) {
+  if (!fires.length) return false; const hit = fireAhead(u, tune.fire_look); if (!hit) return false;
+  if (state.t >= (u.fireT || 0)) { u.fireT = state.t + 0.5;
+    const past = u.path.findIndex((p, i) => i >= hit.i && !inFlames(p)), from = past < 0 ? -1 : dryNode(u), way = from < 0 ? null : astar(from, snap(u.path[past].x, u.path[past].z, u.path[past].y), null, true);
+    if (way) { const round = smooth(way, true), more = pathLen(round) - pathLen([u, ...u.path.slice(u.pi, past + 1)]), left = Math.max(...fires.map(f => tune.fire_duration - f.t));
+      if (more / moveSpeed(u) < left && clearWalk(u, round[0], !inFlames(u))) { const path = [...round, ...u.path.slice(past + 1)]; if (u.duck && u.duck.path === u.path) u.duck.path = path; u.path = path; u.pi = 1; const next = fireAhead(u, tune.fire_edge); return !!next; } } }
+  return hit.d < tune.fire_edge;
+}
+/** The quickest way out of the flames he stands in. */
+function fireExit(u) {
+  const spots = new Set(); for (const d of [1, 2, 3, 4, 5, 6.5]) for (let a = 0; a < 12; a++) spots.add(snap(u.x + Math.sin(a * Math.PI / 6) * d, u.z + Math.cos(a * Math.PI / 6) * d, u.y));
+  const near = [...spots].filter(c => c >= 0).map(c => ({ c, p: nodePos(c) })).filter(q => Math.abs(q.p.y - u.y) < 1.2 && !inFlames(q.p)).sort((a, b) => farFrom(a.p, u) - farFrom(b.p, u)).slice(0, 5);
+  let best = null; for (const { c } of near) { const way = astar(snap(u.x, u.z, u.y), c), path = way && smooth(way); if (path && path.length > 1 && (!best || pathLen(path) < pathLen(best))) best = path; } return best;
+}
+/** A fire has landed on him: he drops everything and runs out of it. Only a defuser who will finish alive stays. True while he runs. */
+function leaveFire(u, dt) {
+  if (u.fleeing) { if (u.path === u.fleeing.path && u.pi < u.path.length && inFlames(u)) { u.target = null; u.moving = false; followPath(u, dt, 'run'); return true; } const d = u.fleeing, own = u.path === d.path; u.fleeing = null; if (own) { u.runLeft = d.runLeft; goBack(u, d); } return false; }
+  if (!inFire(u) || u.falling) return false;
+  if (u.defusing && bomb.defuser === u && (defuseTime() - bomb.progress) * tune.fire_dps < u.hp) return false;
+  const path = fireExit(u); if (!path) return false;
+  if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; } if (u.planting) bomb.plantT = 0;
+  const old = u.duck; u.duck = null; u.fleeing = old && old.path === u.path ? { ...old, path } : wayBack(u, path);
+  Object.assign(u, { defusing: false, planting: false, hidden: false, crouch: false, knife: false, target: null, path, pi: 1 }); events.push({ t: state.t, type: 'flee_fire', by: u.name }); followPath(u, dt, 'run'); return true;
+}
 /** A burning fighter is heard: every enemy within hearing knows where he is and goes to finish him (the person's rule, 2026-12-27). */
 function burnCry(u) {
   burnSound(u, state.t - (u.burnT ?? -9) > tune.burn_cry * 2); u.burnT = state.t; events.push({ t: state.t, type: 'burn_cry', by: u.name }); const side = u.side === 'atk' ? 'def' : 'atk';
@@ -2474,8 +2554,9 @@ function simStep(dt) {
   if (!units.some(u => u.side === 'def' && u.alive)) return endRound('atk', 'Защита уничтожена', 'Все защитники погибли', 'elim');
 }
 function think(u, dt) {
-  u.moving = false;
+  u.moving = false; reloadStep(u, dt);
   if (u.busy > 0) { anim(u, 'idle'); return; }
+  if (leaveFire(u, dt)) return;
   let vis = visibleEnemies(u);
   if (u.hidden) { for (const e of vis) { noteContact(u.side, e, false); learn(u.side, e); } // he keeps quiet, but his mates hear from him
     if (bomb.defuser || u.spotted || opensUp(u, vis)) { u.hidden = false; u.opened = true; u.quietT = 0; } else vis = []; }
@@ -2486,6 +2567,7 @@ function think(u, dt) {
     u.falling = false; u.mode = 'hold'; u.crouch = true; u.hpMark = u.hp;
   }
   if (u.side === 'def' && u.mode === 'hold' && underNade(u) && fallBack(u)) { anim(u, 'run'); return; }
+  if (duckAway(u, vis, dt)) return;
   if (vis.length && guardsFirst(u, vis) && ownLook(u, dt)) return;
   if (vis.length) {
     if (u.planting) { u.planting = false; bomb.plantT = 0; } // he drops the bomb and fights
@@ -2502,7 +2584,8 @@ function think(u, dt) {
     u.react -= dt;
     if (u.react <= 0) {
       u.fireCd -= dt;
-      while (u.fireCd <= 0 && e.alive) { fire(u, e); u.fireCd += 60 / weaponOf(u).rpm; }
+      while (u.fireCd <= 0 && e.alive && rounds(u) > 0) { fire(u, e); u.fireCd += 60 / weaponOf(u).rpm; }
+      if (rounds(u) <= 0) startReload(u);
       anim(u, 'shoot');
     } else anim(u, u.crouch ? 'crouch_idle' : 'idle');
     return;
@@ -2628,11 +2711,13 @@ function followLead(u, dt) {
   const wait = () => { const s = u.checking && slots.find(s => s.name === u.checking); u.face = s ? Math.atan2(s.x - u.x, s.z - u.z) : L.face; anim(u, 'idle'); };
   const at = d => { const c = L.crumbs; let k = c.length - 1; while (k > 0 && c[k].d > d) k--; const a = c[k], b = c[k + 1] || L, q = Math.min(1, Math.max(0, (d - a.d) / ((b.d ?? L.odo) - a.d || 1))); return { x: a.x + (b.x - a.x) * q, y: q < 0.5 ? a.y : b.y, z: a.z + (b.z - a.z) * q }; };
   if (goal <= 0) return wait();
+  const burns = d => fires.length > 0 && L.crumbs.some(c => c.d >= d && c.d <= goal && inFlames(c)); // a fire on the trail: he finds his own way round it
+  if (u.onTrail !== null && u.onTrail !== undefined && burns(u.onTrail)) u.onTrail = null;
   if (u.onTrail !== null && u.onTrail !== undefined && farFrom(u, at(u.onTrail)) > 1.5) u.onTrail = null; // a gun or a fight took him aside
   u.pace = pace * tune.support_catch;
   if (u.onTrail === null || u.onTrail === undefined) { // to the trail: straight to the place behind him
     const g = at(goal), close = L.crumbs.filter(c => c.d <= goal).reduce((b, c) => farFrom(c, u) + Math.abs(c.y - u.y) * 3 < b.f ? { c, f: farFrom(c, u) + Math.abs(c.y - u.y) * 3 } : b, { c: null, f: 0.6 });
-    if (close.c) u.onTrail = close.c.d;
+    if (close.c && !burns(close.c.d)) u.onTrail = close.c.d;
     else { if (!u.path || u.pi >= u.path.length || !(state.t < u.joinT)) { u.joinT = state.t + 0.7; setPath(u, { x: g.x, z: g.z }, g.y); }
       if (u.haz === 'wait' && u.path && hazardAhead(u)) { anim(u, 'crouch_idle'); return; }
       if (u.path && u.pi < u.path.length) return followPath(u, dt, clip); return wait(); }
@@ -2842,21 +2927,23 @@ function fallBack(u) {
   }
   u.path = null; u.fellAt = state.t; return false;
 }
-/** Smoke or fire right in front of a fighter on his way, unless he is already in one or the bomb leaves no time to wait. */
+/** Smoke right in front of a fighter on his way, unless he is already in it or the bomb leaves no time to wait. */
 function hazardAhead(u) {
-  if (inSmoke(u) || inFire(u)) return null; let a = u, left = tune.hazard_stop;
-  const hit = p => smokes.find(s => s.r > 0.5 && Math.hypot(s.x - p.x, s.z - p.z) < s.r && Math.abs(s.y - u.y) < 3) || fires.find(f => Math.hypot(f.x - p.x, f.z - p.z) < tune.fire_radius + 0.3 && Math.abs(f.y - u.y) < 1.5);
+  if (inSmoke(u)) return null; let a = u, left = tune.hazard_stop;
+  const hit = p => smokes.find(s => s.r > 0.5 && Math.hypot(s.x - p.x, s.z - p.z) < s.r && Math.abs(s.y - u.y) < 3);
   for (let i = u.pi; i < u.path.length && left > 0; i++) { const b = u.path[i], d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(Math.min(d, left) / 0.4));
     for (let k = 1; k <= n; k++) { const q = Math.min(1, Math.min(d, left) * k / n / (d || 1)), h = hit({ x: a.x + (b.x - a.x) * q, z: a.z + (b.z - a.z) * q });
-      if (h) return bombLeft() - ((h.m && fires.includes(h) ? tune.fire_duration : tune.smoke_duration) - h.t) > distToBomb(u) / moveSpeed(u) + defuseTime() + 1 ? h : null; }
+      if (h) return bombLeft() - (tune.smoke_duration - h.t) > distToBomb(u) / moveSpeed(u) + defuseTime() + 1 ? h : null; }
     left -= d; a = b; }
   return null;
 }
 function followPath(u, dt, clip) {
+  if (fireStop(u)) { const p = u.path[u.pi]; u.face = Math.atan2(p.x - u.x, p.z - u.z); anim(u, 'idle'); return; }
   let step = moveSpeed(u) * dt;
   while (step > 0 && u.pi < u.path.length) {
     const p = u.path[u.pi], dx = p.x - u.x, dz = p.z - u.z, d = Math.hypot(dx, dz);
     if (d < 1e-4) { u.pi++; continue; }
+    if (fires.length && !inFire(u) && inFire({ x: u.x + dx * Math.min(1, step / d), y: u.y, z: u.z + dz * Math.min(1, step / d) })) { u.fireT = 0; anim(u, 'idle'); return; } // whatever has sent him: not one step into the flames
     u.face = Math.atan2(dx, dz); u.moving = true; u.movedT = state.t; u.gait = clip === 'run' ? 'run' : 'walk';
     u.runLeft -= Math.min(d, step);
     if (u.knife && (u.knifeLeft -= Math.min(d, step)) <= 0) u.knife = false;
@@ -3329,7 +3416,7 @@ function showGun(R, id, yaw, pitch = 0.18) {
 }
 const wImg = wIcon; // flat silhouettes in every list (the person's ask, 2026-12-23); the big turning model stays in the shop
 let gunShow = null, gunFor = -1; // weapon id turning in the shop, and whose shop it is
-addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-gshow]'); if (!b || b.dataset.gshow === gunShow) return; gunShow = b.dataset.gshow; const w = W(gunShow), f = me().squad[wpick], cap = document.querySelector('#wpop .gcap'); if (cap && f) cap.innerHTML = `<b>${esc(w.name)}</b><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · ${w.card ? 'с карты' : w.price && !w.starter ? fmt$(price(f.side, w.price)) : 'бесплатно'}</small>`; });
+addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-gshow]'); if (!b || b.dataset.gshow === gunShow) return; gunShow = b.dataset.gshow; const w = W(gunShow), f = me().squad[wpick], cap = document.querySelector('#wpop .gcap'); if (cap && f) cap.innerHTML = `<b>${esc(w.name)}</b><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · магазин ${w.mag} · ${w.card ? 'с карты' : w.price && !w.starter ? fmt$(price(f.side, w.price)) : 'бесплатно'}</small>`; });
 /** Put the turning model into the shop's stage and spin it while the shop is open. */
 function gunStage(dt) {
   const st = document.querySelector('#wpop .gunstage'); if (!st || !gunShow) return;
@@ -3359,7 +3446,7 @@ function squadCard(f, i, u, open, tap) {
   const dead = u && !u.alive, w = u ? weaponOf(u) : W(f.weapon), has = NADES.filter(t => u ? nadeOf(u, t) : f.util[t]);
   const tip = open ? `${f.name}: ${w.name}` + (tap ? '. Нажмите, и камера пойдёт за ним' : '') : f.name + ': ' + (!u ? 'план неизвестен' : dead ? 'погиб' : u.seen ? 'виден, ' + placeName(u) : u.seenAt ? 'был: ' + placeName(u.seenAt) : 'не замечен');
   return `<${tap ? `button data-fol="${i}" aria-pressed="${follow && followIdx === i}"` : 'div'} class="sqc ${dead ? 'dead' : ''} ${!open && u && u.seen ? 'seen' : ''}" style="--c:${f.color}" title="${esc(tip)}"><b class="nm">${esc(f.name)}</b><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}">${u && open && u.kills ? `<i title="убийства">${u.kills}</i>` : ''}</span>${u && open ? `<span class="hp"><i style="width:${u.hp}%"></i><b>${Math.ceil(u.hp)}</b></span>
-    <span class="inf">${dead ? '' : `<b class="wo" title="стоимость снаряжения">${fmt$(gearWorth(f, u))}</b><span class="gu">${wIcon(w)}</span><span class="nd">${has.map(nadeImg).join('')}</span><span class="ar">${f.armor ? ICON.armor : ''}</span>`}</span>` : ''}</${tap ? 'button' : 'div'}>`;
+    <span class="inf">${dead ? '' : `<b class="wo" title="стоимость снаряжения">${fmt$(gearWorth(f, u))}</b><span class="gu">${wIcon(w)}</span><em class="am" data-am="${u.id}"></em><span class="nd">${has.map(nadeImg).join('')}</span><span class="ar">${f.armor ? ICON.armor : ''}</span>`}</span>` : ''}</${tap ? 'button' : 'div'}>`;
 }
 /** Rewrite a piece of the page only when it has changed: every rewrite makes the browser lay the page out again. */
 function setHTML(el, html) { if (el.htmlWas !== html) el.innerHTML = el.htmlWas = html; }
@@ -3369,7 +3456,8 @@ function drawSquads(on, fight) {
   const two = match.mode === 'hotseat', mine = fight ? my() : me(), team = match.spectate ? 'atk' : state.side;
   const row = p => p.squad.map((f, i) => squadCard(f, i, fight ? unitOf(p.k, i) : null, p === mine || two && fight, fight && p.side === team)).join('');
   const [p1, p2] = pair(), left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : p.size, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
-  setHTML($('#sqA'), row(p1)); setHTML($('#sqB'), row(p2)); el.classList.toggle('short', !fight);
+  setHTML($('#sqA'), row(p1)); setHTML($('#sqB'), row(p2));
+  for (const a of el.querySelectorAll('.am')) { const u = units.find(u => u.id === a.dataset.am); if (!u) continue; const load = u.reload > 0, t = load ? '···' : rounds(u) + '/' + weaponOf(u).mag, c = 'am' + (load ? ' load' : rounds(u) <= weaponOf(u).mag * tune.reload_low ? ' low' : ''); if (a.textContent !== t) a.textContent = t; if (a.className !== c) { a.className = c; a.title = load ? 'Перезаряжается' : 'Патроны в магазине'; } } // apart from the row: a shot must not redraw it el.classList.toggle('short', !fight);
   setHTML($('#sqS'), `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? `<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button></div>` : ''}`);
   if (!fight) { $('#timer').className = ''; setHTML($('#timer'), `<small>раунд ${match.round + 1} из ${matchRounds()}</small>`); }
 }
@@ -3385,7 +3473,7 @@ function topbarHTML() {
   const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1} из ${matchRounds()}</small></div>`;
   const st = '<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
-  const mode = p.side === 'atk' ? `<span class="lab">Дым и огонь</span>${sel3(HAZARDS, 'haz', p.haz)}` : '';
+  const mode = p.side === 'atk' ? `<span class="lab">Дым</span>${sel3(HAZARDS, 'haz', p.haz)}` : '';
   if (live) return ''; // the fight and the pause: all of it is in the row on top
   const chips = buffChips(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
@@ -3445,7 +3533,7 @@ function dockHTML() {
       <div class="seg ord">${TACTS.map(([id, n, d]) => `<button data-order="${i}:${id}" aria-pressed="${!free && f.fall === id}" ${free ? 'disabled' : ''} title="${esc(free ? 'На эту роль тактика не влияет' : TACT_SAY[p.side][role][id])}">${n}</button>`).join('')}</div>
       <div class="eta ${un || (atk ? f.zone : f.slot) ? '' : 'no'}" title="Условное время без боя: бег, шаг и проверка нычек по роли и тактике">${etaLine(p, f, un).replace('до плента ', '<i>до плента </i>')}</div>
     </div>`; }).join('');
-  if (pz) return `<div class="cards">${cards}</div><div class="gocol">${atk ? `<div class="mode"><span class="lab">Дым и огонь</span><div class="seg" role="group">${HAZARDS.map(([id, n, d]) => `<button data-haz="${id}" aria-pressed="${p.haz === id}" title="${esc(d)}">${n}</button>`).join('')}</div></div>` : ''}<button class="big go" data-pause="${p.k}">В БОЙ</button></div>`;
+  if (pz) return `<div class="cards">${cards}</div><div class="gocol">${atk ? `<div class="mode"><span class="lab">Дым</span><div class="seg" role="group">${HAZARDS.map(([id, n, d]) => `<button data-haz="${id}" aria-pressed="${p.haz === id}" title="${esc(d)}">${n}</button>`).join('')}</div></div>` : ''}<button class="big go" data-pause="${p.k}">В БОЙ</button></div>`;
   return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}" class="${k === 'full' && state.planLeft < tune.freeze_time - 8 && !spentOf(p) ? 'nudge' : ''}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><div class="gocol"><button data-step="buy" title="Вернуться к закупке">← Закуп</button><button class="big go" data-ready>ГОТОВ</button></div>`;
 }
@@ -3514,9 +3602,9 @@ function wpopHTML() {
   const p = me(), f = p.squad[wpick]; if (!f) return '';
   if (gunFor !== wpick || !gunShow) { gunShow = f.weapon; gunFor = wpick; } const gw = W(gunShow);
   return `<div class="shead"><b>${esc(f.name)}: оружие · банк ${fmt$(bankLeft(p))}</b><button class="x" data-wpick="${wpick}" aria-label="Закрыть">✕</button></div>
-    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · ${gw.card ? 'с карты' : gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.filter(([cls]) => ARMORY.weapons.some(w => w.cls === cls && sells(f, w))).map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls && sells(f, w)).map(w => {
+    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · магазин ${gw.mag} · ${gw.card ? 'с карты' : gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.filter(([cls]) => ARMORY.weapons.some(w => w.cls === cls && sells(f, w))).map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls && sells(f, w)).map(w => {
     const own = f.own.weapon === w.id, cur = f.weapon === w.id, pr = own || w.starter ? 0 : price(f.side, w.price), old = f.weapon; f.weapon = w.id; const can = cur || bankLeft(p) >= 0; f.weapon = old;
-    return `<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" data-gshow="${w.id}" ${can ? '' : 'disabled'}><span class="gthumb">${wImg(w)}</span><span>${w.name}</span><span class="pr">${pr ? fmt$(pr) : '$0'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
+    return `<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" data-gshow="${w.id}" ${can ? '' : 'disabled'}><span class="gthumb">${wImg(w)}</span><span>${w.name}</span><span class="pr">${pr ? fmt$(pr) : '$0'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · ${w.mag} патр. · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
 }
 /** The live bar: the captain's call buttons for whoever may call (both in hotseat). */
 function callsHTML() {

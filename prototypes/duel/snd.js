@@ -52,6 +52,8 @@ function burnSound(u, first) {
 }
 /** The announcer, the same for both sides: 'plant20' at the start of the fight, 'planted' when the bomb is down. */
 function announce(k) { playSound(k, 1, { wait: k === 'plant20' ? 0.4 : 0.15, gap: 1, jitter: 0 }); }
+/** A magazine out, a new one in, the bolt. */
+function reloadSound(u) { playSound('reload', 0.45, { at: u, reach: 45, floor: 0.1, gap: 0.1 }); }
 /** One footstep; running is louder and carries farther than walking. */
 function stepSound(u) { const run = u.gait === 'run'; playSound(run ? 'run' : 'walk', run ? 0.34 : 0.16, { at: u, reach: run ? 40 : 26, gap: 0.02 }); }
 /** A grenade or the bomb: k is 'he', 'bomb', 'flash', 'smoke', 'fire' or 'throw'. */

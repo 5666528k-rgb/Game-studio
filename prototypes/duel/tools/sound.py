@@ -40,6 +40,15 @@ def radio(x, hiss=0.014, on=0.09, off=0.16):
     e = int(0.004 * SR); y[:e] *= np.linspace(0, 1, e); y[-e:] *= np.linspace(1, 0, e)
     return (y / np.abs(y).max() * 0.92)[:, None]
 
+def reload(at=(0.0, 0.62, 1.05, 1.17)):
+    """Made here, not recorded: a magazine drops out, a new one snaps in, the bolt goes back and home."""
+    rng = np.random.default_rng(11); y = np.zeros(int((at[-1] + 0.25) * SR))
+    for t0, (body, ring, dur, vol) in zip(at, ((900, 2600, 0.05, 0.5), (420, 1900, 0.08, 1.0), (1500, 3400, 0.05, 0.6), (700, 2900, 0.07, 0.9))):
+        n = int(dur * 3 * SR); t = np.arange(n) / SR; s = band(rng.standard_normal(n), body * 0.6, body * 5) * np.exp(-t / (dur * 0.22))
+        s = s / np.abs(s).max() + 0.35 * np.sin(2 * np.pi * ring * t) * np.exp(-t / (dur * 0.4)) + 0.25 * np.sin(2 * np.pi * body * t) * np.exp(-t / (dur * 0.3))
+        i = int(t0 * SR); y[i:i + n] += (vol * s)[:len(y) - i]
+    return (y / np.abs(y).max() * 0.85)[:, None]
+
 def steps(x, want, length):
     """The clearest separate footsteps in a long take."""
     a = np.abs(x).max(1); w = int(0.01 * SR); env = np.array([a[i:i + w].max() for i in range(0, len(a) - w, w)]); gap = int(length / 0.01)
@@ -70,6 +79,7 @@ s['head'] = [trim(load(SRC / f'head{k}.mp3')) for k in (1, 2)]
 for name, f in dict(body='body', rifle='shot_rifle2', smg='shot_smg2', pistol='shot_pistol2', shotgun='shot_shotgun', sniper='shot_sniper', he='boom_he', bomb='boom_bomb', flash='flash', smoke='smoke', fire='fire', throw='throw', ignite='ignite1', planted='voice_planted', plant20='voice_plant20').items():
     voice = f.startswith('voice'); x = trim(load(SRC / (f + '.mp3')), pre=0.06 if voice else 0.003) # a word starts softly
     s[name] = [radio(x) if voice else x]
+s['reload'] = [reload()]
 data = {k: [pack(x, '80k') for x in v] for k, v in s.items()}
 print({k: [round(len(x) / SR, 2) for x in v] for k, v in s.items()})
 for name, f in zip(('music_plan', 'music_battle'), sys.argv[2:4]):
