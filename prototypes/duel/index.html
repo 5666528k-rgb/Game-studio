@@ -2158,13 +2158,13 @@ function startFire(at, by) {
   const scorch = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.35, depthWrite: false }));
   scorch.rotation.x = -Math.PI / 2; scorch.position.y = 0.07; grp.add(scorch);
   scene3.add(grp); fires.push({ x: at.x, y: at.y, z: at.z, t: 0, by, m: grp, tongues, scorch, fx: FX.fire(at.x, at.y, at.z, r, tune.fire_duration) }); blastSound('fire', at);
-  if (by && by.side === 'atk') for (const q of slots) if (Math.hypot(q.x - at.x, q.z - at.z) < tune.fire_radius && Math.abs(q.y - at.y) < 1.5) state.cleared.add(q.name); // burnt out: whoever sits there screams
+  if (by && by.side === 'atk') for (const q of slots) if (Math.hypot(q.x - at.x, q.z - at.z) < tune.fire_radius && Math.abs(q.y - at.y) < 1.5) state.cleared.add(q.name); // burnt out: whoever sits there is heard burning
   events.push({ t: state.t, type: 'fire', by: by && by.name });
 }
 const inFire = u => fires.find(f => Math.hypot(u.x - f.x, u.z - f.z) < tune.fire_radius && Math.abs(u.y - f.y) < 1.5);
-/** A burning fighter screams: every enemy within hearing knows where he is and goes to finish him (the person's rule, 2026-12-27). */
+/** A burning fighter is heard: every enemy within hearing knows where he is and goes to finish him (the person's rule, 2026-12-27). */
 function burnCry(u) {
-  u.burnT = state.t; burnSound(u); events.push({ t: state.t, type: 'burn_cry', by: u.name }); const side = u.side === 'atk' ? 'def' : 'atk';
+  burnSound(u, state.t - (u.burnT ?? -9) > tune.burn_cry * 2); u.burnT = state.t; events.push({ t: state.t, type: 'burn_cry', by: u.name }); const side = u.side === 'atk' ? 'def' : 'atk';
   if (!units.some(e => e.alive && e.side === side && farFrom(e, u) < tune.burn_hear)) return;
   noteContact(side, u, true); learn(side, u); state.intel[side].get(u.id).burn = state.t;
 }
@@ -2340,7 +2340,7 @@ function plantStep(dt) {
   }
   if (u.planting && (bomb.plantT += dt) >= tune.plant_time) {
     bomb.planted = true; bomb.plantedAt = state.t; u.planting = false; events.push({ t: state.t, type: 'planted', by: u.name });
-    tone(880, 0.12, 'square', 0.12); toast(`Бомба заложена: ${tune.bomb_time} с до взрыва`);
+    announce('planted'); toast(`Бомба заложена: ${tune.bomb_time} с до взрыва`);
     if (!state.plantAlarm) { const s = slots.find(s => s.name === u.slot); if (s) { u.mode = 'relocate'; setPath(u, { x: s.x, z: s.z }, s.y); } } // back to his spot
   }
 }
@@ -4095,7 +4095,7 @@ function goPlay() {
   const p1 = my(); state.planner = p1.k; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; wpick = -1; updateFire(0); squadLook(false);
   pull = { t: 0, k: 0, from: cam.position.clone(), target: controls.target.clone(), lens: lensAt };
-  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); setHTML($('#feed'), '');
+  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); setHTML($('#feed'), ''); if (tune.plant_at === 20) announce('plant20'); // the words name the number
   const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
 }
 const simFast = () => simSpeed > 2;

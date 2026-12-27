@@ -1,6 +1,7 @@
 """Local tool (not part of the game): cuts, levels and packs the sounds into assets/sound.js.
 Usage: python3 tools/sound.py <folder with the ElevenLabs mp3 files> [plan-music-file battle-music-file]
 Needs ffmpeg and numpy. Effects become mono mp3; footsteps are cut one by one out of the long takes.
+The announcer (voice_*.mp3) is Kokoro-82M (Apache 2.0), voice am_onyx.
 Music is cut to a loop: the tail is laid over the head, so the end runs into the start without a gap."""
 import base64, json, pathlib, subprocess, sys
 import numpy as np
@@ -48,9 +49,9 @@ s['run'] = steps(load(SRC / 'steps_run.mp3'), 8, 0.24)
 s['walk'] = steps(load(SRC / 'steps_walk.mp3'), 5, 0.32)
 s['die_atk'] = [trim(load(SRC / f'death_a{k}.mp3')) for k in (1, 2, 3)]
 s['die_def'] = [trim(load(SRC / f'death_b{k}.mp3')) for k in (1, 2, 3)]
-s['burn'] = [trim(load(SRC / f'burn{k}.mp3')) for k in (1, 2, 3)]
+s['burn'] = [trim(load(SRC / f'cloth{k}.mp3')) for k in (1, 2)]
 s['head'] = [trim(load(SRC / f'head{k}.mp3')) for k in (1, 2)]
-for name, f in dict(body='body', rifle='shot_rifle2', smg='shot_smg2', pistol='shot_pistol2', shotgun='shot_shotgun', sniper='shot_sniper', he='boom_he', bomb='boom_bomb', flash='flash', smoke='smoke', fire='fire', throw='throw').items():
+for name, f in dict(body='body', rifle='shot_rifle2', smg='shot_smg2', pistol='shot_pistol2', shotgun='shot_shotgun', sniper='shot_sniper', he='boom_he', bomb='boom_bomb', flash='flash', smoke='smoke', fire='fire', throw='throw', ignite='ignite1', planted='voice_planted', plant20='voice_plant20').items():
     s[name] = [trim(load(SRC / (f + '.mp3')))]
 data = {k: [pack(x, '80k') for x in v] for k, v in s.items()}
 print({k: [round(len(x) / SR, 2) for x in v] for k, v in s.items()})

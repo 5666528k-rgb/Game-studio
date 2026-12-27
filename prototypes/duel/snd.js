@@ -21,14 +21,14 @@ function hearAt(at, reach, floor) {
 }
 /**
  * Play one take of a sound. at: place on the map; rate: pitch; wait: delay in seconds;
- * gap: the same sound is not started again sooner than this; reach/floor: see hearAt.
+ * jitter: how much the pitch may differ each time; gap: the same sound is not started again sooner than this; reach/floor: see hearAt.
  */
-function playSound(k, vol, { at = null, rate = 1, wait = 0, gap = 0.03, reach = 60, floor = 0 } = {}) {
+function playSound(k, vol, { at = null, rate = 1, wait = 0, gap = 0.03, reach = 60, floor = 0, jitter = 0.04 } = {}) {
   if (!audio || muted || simFast()) return false;
   const takes = (SND.buf[k] || []).filter(Boolean), ac = audio.ac, t = ac.currentTime; if (!takes.length || t - (SND.last[k] || -9) < gap) return false;
   const h = hearAt(at, reach, floor), v = vol * h.vol; if (v < 0.01) return false;
   let i = Math.floor(fxr() * takes.length); if (takes.length > 1 && i === SND.prev[k]) i = (i + 1) % takes.length; // never the same take twice in a row
-  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = takes[i]; s.playbackRate.value = rate * (0.96 + fxr() * 0.08); g.gain.value = v;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = takes[i]; s.playbackRate.value = rate * (1 + (fxr() * 2 - 1) * jitter); g.gain.value = v;
   if (ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = h.pan; s.connect(g).connect(p).connect(audio.out); } else s.connect(g).connect(audio.out);
   s.start(t + wait); SND.last[k] = t; SND.prev[k] = i; SND.log.push(k); if (SND.log.length > 400) SND.log.shift();
   return true;
@@ -45,8 +45,13 @@ function deathSound(e) {
   playSound(e.side === 'atk' ? 'die_atk' : 'die_def', 0.95, { at: e, wait: 0.07, reach: 80, floor: 0.5, gap: 0.05 });
   playSound('body', 0.6, { at: e, wait: 0.38, reach: 60, floor: 0.15 });
 }
-/** A man on fire screams, heard from anywhere on the map. */
-function burnSound(u) { playSound('burn', 0.95, { at: u, reach: 90, floor: 0.55, gap: 0.4, rate: u.side === 'atk' ? 1.04 : 0.95 }); }
+/** A man on fire: his clothes flare up, then sizzle and crackle while he burns; heard from anywhere on the map. first: he has only just caught fire. */
+function burnSound(u, first) {
+  if (first) playSound('ignite', 0.95, { at: u, reach: 90, floor: 0.55, gap: 0.2 });
+  playSound('burn', 0.9, { at: u, wait: first ? 0.35 : 0, reach: 90, floor: 0.5, gap: 0.4 });
+}
+/** The announcer, the same for both sides: 'plant20' at the start of the fight, 'planted' when the bomb is down. */
+function announce(k) { playSound(k, 1, { wait: k === 'plant20' ? 0.4 : 0.15, gap: 1, jitter: 0 }); }
 /** One footstep; running is louder and carries farther than walking. */
 function stepSound(u) { const run = u.gait === 'run'; playSound(run ? 'run' : 'walk', run ? 0.34 : 0.16, { at: u, reach: run ? 40 : 26, gap: 0.02 }); }
 /** A grenade or the bomb: k is 'he', 'bomb', 'flash', 'smoke', 'fire' or 'throw'. */

@@ -177,9 +177,9 @@ window.CONFIG = {
   lurk_short: { value: 40, min: 0, max: 80, step: 1 },         // m from the bomb where the attack's Lurker goes at a quiet walk until an enemy is known
   lurk_late: { value: 24, min: 5, max: 60, step: 1 },          // s of the round after which he runs again
   plant_smoke: { value: 14, min: 3, max: 30, step: 1 },        // m from the bomb: the Entry throws the smoke he has carried onto it
-  burn_cry: { value: 1.2, min: 0.3, max: 5, step: 0.1 },       // s between two screams of a burning fighter
+  burn_cry: { value: 1.2, min: 0.3, max: 5, step: 0.1 },       // s between two sounds of a burning fighter's clothes, each gives his place away
   burn_hear: { value: 45, min: 5, max: 120, step: 5 },         // m: enemies this near hear him and know where he is
-  burn_fresh: { value: 3, min: 0.5, max: 10, step: 0.5 },      // s after a scream that every attacker near turns aside for him
+  burn_fresh: { value: 3, min: 0.5, max: 10, step: 0.5 },      // s after such a sound that every attacker near turns aside for him
   // ---- The camera and the fight in words (the person's rules, 2026-12-27) ----
   squad_pad: { value: 0.7, min: 0, max: 5, step: 0.1 },        // m round the five in the purchase and the plan
   fight_pad: { value: 4, min: 0, max: 20, step: 0.5 },         // m round the living squad in the fight
