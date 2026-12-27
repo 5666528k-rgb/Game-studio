@@ -281,7 +281,7 @@ window.ARMORY = {
     p_heavy: { len: 0.34, grip: [-0.37, 0.26] },
     smg: { len: 0.46, grip: [-0.34, 0.19], fore: [0.3, -0.15] },
     shotgun: { len: 1.1, grip: [-0.33, 0.09], fore: [0.2, -0.02] },
-    rifle_a: { len: 0.98, grip: [-0.24, 0.04], fore: [0.22, 0.05] },
+    rifle_a: { len: 0.98, grip: [-0.47, 0.04], fore: [0.28, 0.15] },
     rifle_b: { len: 0.94, grip: [-0.28, -0.05], fore: [0.22, 0.04] },
     sniper: { len: 1.25, grip: [-0.52, -0.1], fore: [-0.05, -0.1] },
   },
