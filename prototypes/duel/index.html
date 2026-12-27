@@ -1746,7 +1746,7 @@ function botPlan(p) {
     for (const f of p.squad) if (isSniper(f) && f.stance === 'support') f.stance = 'sniper';
     p.haz = rng() < 0.65 ? 'go' : 'wait'; lurkZone(p);
   } else {
-    const free = slots.map(s => ({ ...s, w: 1 / (1 + (Math.hypot(s.x - bomb.x, s.z - bomb.z) / 15) ** 2) }));
+    const free = slots.map(s => ({ ...s, w: s.odds / (1 + (Math.hypot(s.x - bomb.x, s.z - bomb.z) / tune.bot_near) ** tune.bot_near_pow) }));
     for (const f of p.squad) {
       const tot = free.reduce((a, s) => a + s.w, 0); let r = rng() * tot, k = 0;
       while (k < free.length - 1 && (r -= free[k].w) > 0) k++;
@@ -4456,7 +4456,7 @@ async function boot() {
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
   worldSkin(mapRoot); await mapLook(mapRoot);
-  slots = MAPDATA.spots.map(({ id, label, x, y, z, fits }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, fits, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
+  slots = MAPDATA.spots.map(({ id, label, x, y, z, fits, odds = 1 }) => { const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, fits, odds, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');

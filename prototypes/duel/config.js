@@ -159,6 +159,8 @@ window.CONFIG = {
   lurk_quiet: { value: 14, min: 0, max: 40, step: 1 },         // m from his man where he goes on at a walk
   lurk_back: { value: 0.3, min: 0, max: 1, step: 0.05 },       // s later an attacker reacts to the Lurker who has got behind his back
   bot_lurk: { value: 0.5, min: 0, max: 1, step: 0.05 },        // how often the bot's defence sends one Lurker
+  bot_near: { value: 15, min: 4, max: 60, step: 1 },           // m from the bomb: closer hiding places a bot takes gladly, farther ones less and less
+  bot_near_pow: { value: 2, min: 0, max: 6, step: 0.5 },       // how fast its liking falls with the distance
   // ---- The defence's Anchor, Support and Sniper (the person's rules, 2026-12-27): the numbers are mine ----
   fight_fresh: { value: 2, min: 0.5, max: 6, step: 0.5 },      // s after a shot that a fight is still going on
   open_near: { value: 8, min: 2, max: 25, step: 1 },           // m: an enemy this close leaves a hidden defender no choice, he comes out first
@@ -319,7 +321,7 @@ window.MAPDATA = {
   // The plant: round the painted crates of the upper floor. The bomb lies in its middle; defenders start on it.
   plant: { name: 'Плент', color: '#ff3b2f', area: [6.4, 2.6, 7.85, 3.8] },
   // Hiding places of the defence, only these. The names are of the circles the person drew on 2026-12-22, moved to the same places of
-  // the new map (2026-12-25), behind its own crates, cars and corners. x, z in metres, y: the floor there.
+  // the new map (2026-12-25), behind its own crates, cars and corners; N19 to N30 were added later. x, z in metres, y: the floor there.
   spots: [
     { id: 'N1', label: 'Гусь', x: 54.6, z: 2.6, y: 3.2, fits: ['sniper'] },
     { id: 'N2', label: 'Угол шорта', x: 24.2, z: 10.0, y: 2.4, fits: ['sniper', 'anchor'] },
@@ -339,6 +341,19 @@ window.MAPDATA = {
     { id: 'N16', label: 'Двери лонга', x: 29.8, z: 62.2, y: 0, fits: ['support'] },
     { id: 'N17', label: 'Яма', x: 54.6, z: 72.8, y: -4.4, fits: ['support'] },
     { id: 'N18', label: 'Тупик', x: 41.2, z: 72.6, y: 0, fits: ['support'] },
+    // twelve more (the person's ask, 2026-12-27; the places are mine): each is seen by an attacker on his line only from close by. odds: how gladly a bot sits there (1 when left out)
+    { id: 'N19', label: 'Верх пандуса', x: 57.6, z: 11, y: 2.4, fits: ['anchor'], odds: 0.4 },
+    { id: 'N20', label: 'Край плента', x: 43, z: 4.2, y: 3.2, fits: ['anchor'], odds: 0.4 },
+    { id: 'N21', label: 'Пандус', x: 49.2, z: 15.8, y: 1, fits: ['support'], odds: 0.4 },
+    { id: 'N22', label: 'Под плентом', x: 36.2, z: 19.4, y: -1.2, fits: ['support', 'anchor'], odds: 0.4 },
+    { id: 'N23', label: 'За дверью лонга', x: 34.2, z: 67, y: 0, fits: ['support'], odds: 0.4 },
+    { id: 'N24', label: 'За синим', x: 32.8, z: 49.2, y: 0, fits: ['support'], odds: 0.4 },
+    { id: 'N25', label: 'Вход в тупик', x: 39.4, z: 59.2, y: 0, fits: ['support'], odds: 0.4 },
+    { id: 'N26', label: 'Арка шорта', x: 15.2, z: 39.2, y: 0, fits: ['support'], odds: 0.4 },
+    { id: 'N27', label: 'Стена шорта', x: 11, z: 52.6, y: 0, fits: ['support'], odds: 0.4 },
+    { id: 'N28', label: 'Проход мида', x: 10, z: 28, y: -3.2, fits: ['support'], odds: 0.4 },
+    { id: 'N29', label: 'Под шортом', x: 21.6, z: 15.2, y: -3.2, fits: ['support', 'anchor'], odds: 0.4 },
+    { id: 'N30', label: 'Угол мида', x: 7.2, z: 19.2, y: -3.2, fits: ['support'], odds: 0.4 },
   ],
   spots_first: ['N4', 'N2', 'N3', 'N12', 'N9', 'N5', 'N1'], // where fighters the player left without a place go, in this order
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
