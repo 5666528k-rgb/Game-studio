@@ -52,7 +52,7 @@ s['die_def'] = [trim(load(SRC / f'death_b{k}.mp3')) for k in (1, 2, 3)]
 s['burn'] = [trim(load(SRC / f'cloth{k}.mp3')) for k in (1, 2)]
 s['head'] = [trim(load(SRC / f'head{k}.mp3')) for k in (1, 2)]
 for name, f in dict(body='body', rifle='shot_rifle2', smg='shot_smg2', pistol='shot_pistol2', shotgun='shot_shotgun', sniper='shot_sniper', he='boom_he', bomb='boom_bomb', flash='flash', smoke='smoke', fire='fire', throw='throw', ignite='ignite1', planted='voice_planted', plant20='voice_plant20').items():
-    s[name] = [trim(load(SRC / (f + '.mp3')))]
+    s[name] = [trim(load(SRC / (f + '.mp3')), pre=0.06 if f.startswith('voice') else 0.003)] # a word starts softly
 data = {k: [pack(x, '80k') for x in v] for k, v in s.items()}
 print({k: [round(len(x) / SR, 2) for x in v] for k, v in s.items()})
 for name, f in zip(('music_plan', 'music_battle'), sys.argv[2:4]):
