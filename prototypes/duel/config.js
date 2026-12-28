@@ -160,7 +160,8 @@ window.CONFIG = {
   lurk_back: { value: 0.3, min: 0, max: 1, step: 0.05 },       // s later an attacker reacts to the Lurker who has got behind his back
   bot_lurk: { value: 0.5, min: 0, max: 1, step: 0.05 },        // how often the bot's defence sends one Lurker
   bot_near: { value: 15, min: 4, max: 60, step: 1 },           // m from the bomb: closer hiding places a bot takes gladly, farther ones less and less
-  look_turn: { value: 3, min: 1, max: 8, step: 0.5 },           // s: a hiding place with two ways to look, so long at each
+  look_turn: { value: 3, min: 1, max: 8, step: 0.5 },           // s: a hiding place with two ways to look, so long at each while nobody is known of
+  look_free: { value: 0.6, min: 0, max: 1.5, step: 0.05 },      // rad: this near to a drawn way he turns right at the place where the enemy will come out
   bot_near_pow: { value: 2, min: 0, max: 6, step: 0.5 },       // how fast its liking falls with the distance
   // ---- The defence's Anchor, Support and Sniper (the person's rules, 2026-12-27): the numbers are mine ----
   fight_fresh: { value: 2, min: 0.5, max: 6, step: 0.5 },      // s after a shot that a fight is still going on
@@ -327,36 +328,36 @@ window.MAPDATA = {
   spots: [
     { id: 'N3', label: 'За ящиком', x: 40.6, z: 15.9, y: 2.4, fits: ['anchor'], look: [-65] },
     { id: 'N4', label: 'Двойной', x: 35.9, z: 9.6, y: 2.4, fits: ['anchor', 'sniper'], look: [-25] },
-    { id: 'N6', label: 'Икс', x: 13.4, z: 22.2, y: -3.2, fits: ['support'], look: [-50] },
-    { id: 'N7', label: 'Верх лестницы', x: 28.2, z: 26.4, y: 2.4, fits: ['anchor'], look: [-21] },
-    { id: 'N8', label: 'Угол у машины', x: 60.6, z: 32.8, y: 0, fits: ['support'], look: [-67] },
-    { id: 'N9', label: 'Ящик шорта', x: 27.9, z: 42.2, y: 0, fits: ['support'], look: [-87] },
-    { id: 'N10', label: 'Двери мида', x: 3.8, z: 34.8, y: -3.2, fits: ['support'], look: [13] },
-    { id: 'N11', label: 'Под лестницей', x: 27.9, z: 35.4, y: 0, fits: ['support'], look: [-47] },
-    { id: 'N12', label: 'Угол лонга', x: 44.4, z: 26.3, y: 0, fits: ['anchor', 'support'], look: [59] },
+    { id: 'N6', label: 'Икс', x: 13.9, z: 21.8, y: -3.2, fits: ['support'], look: [-50] },
+    { id: 'N7', label: 'Верх лестницы', x: 28, z: 26.8, y: 2.4, fits: ['anchor'], look: [107, -18] },
+    { id: 'N8', label: 'Угол у машины', x: 60.4, z: 32.7, y: 0, fits: ['support'], look: [-73] },
+    { id: 'N9', label: 'Ящик шорта', x: 28.1, z: 44.1, y: 1.81, fits: ['support'], look: [-87], on: true },
+    { id: 'N10', label: 'Двери мида', x: 7.4, z: 36.8, y: -3.2, fits: ['support'], look: [-134] },
+    { id: 'N11', label: 'Под лестницей', x: 27.4, z: 35, y: 0, fits: ['support'], look: [-28] },
+    { id: 'N12', label: 'Угол лонга', x: 46.8, z: 26.4, y: 0, fits: ['anchor', 'support'], look: [36] },
     { id: 'N14', label: 'Ниша лонга', x: 62.4, z: 54.2, y: 0, fits: ['support'], look: [-80] },
-    { id: 'N17', label: 'Яма', x: 54.6, z: 72.8, y: -4.4, fits: ['support'], look: [-175] },
+    { id: 'N17', label: 'Яма', x: 54.7, z: 72.9, y: -4.3, fits: ['support'], look: [-175] },
     { id: 'N18', label: 'Тупик', x: 41.2, z: 72.6, y: 0, fits: ['support'], look: [-172] },
     { id: 'N20', label: 'Край плента', x: 43, z: 4.2, y: 3.2, fits: ['anchor'], look: [4] },
-    { id: 'N21', label: 'Пандус', x: 49.2, z: 15.8, y: 1, fits: ['support'], look: [12] },
-    { id: 'N25', label: 'Вход в тупик', x: 39.4, z: 59.2, y: 0, fits: ['support'], look: [-87] },
-    { id: 'N26', label: 'Арка шорта', x: 15.2, z: 39.2, y: 0, fits: ['support'], look: [-31] },
-    { id: 'N28', label: 'Проход мида', x: 10, z: 28, y: -3.2, fits: ['support'], look: [-86] },
+    { id: 'N21', label: 'Пандус', x: 49.2, z: 15.8, y: 1.2, fits: ['support'], look: [12] },
+    { id: 'N25', label: 'Вход в тупик', x: 38.7, z: 58.8, y: 0, fits: ['support'], look: [-87] },
+    { id: 'N26', label: 'Арка шорта', x: 13.4, z: 39.2, y: 0, fits: ['support'], look: [-1] },
+    { id: 'N28', label: 'Проход мида', x: 8.2, z: 27.9, y: -3.2, fits: ['support'], look: [-38] },
     { id: 'N31', label: 'У двойного', x: 29.5, z: 10.4, y: 2.4, fits: ['anchor'], look: [36] },
     { id: 'N32', label: 'За плентом', x: 44.6, z: 7.1, y: 2.9, fits: ['anchor', 'sniper'], look: [-41, 37] },
     { id: 'N33', label: 'За зелёным ящиком', x: 47, z: 14, y: 2.4, fits: ['anchor'], look: [-26, 63] },
-    { id: 'N34', label: 'На ящиках', x: 31, z: 20, y: 0.67, fits: ['anchor'], look: [-47, 62], on: true },
-    { id: 'N35', label: 'Угол под плентом', x: 41.3, z: 19.8, y: 0, fits: ['support'], look: [28] },
-    { id: 'N36', label: 'За зелёным на миде', x: 18.7, z: 19.9, y: -3.2, fits: ['support'], look: [-61] },
-    { id: 'N37', label: 'Дверь мида', x: 1.8, z: 36.8, y: -3.2, fits: ['support'], look: [84] },
-    { id: 'N38', label: 'За кузовом', x: 61.3, z: 26.3, y: 0, fits: ['anchor', 'sniper'], look: [-108, -26] },
-    { id: 'N39', label: 'Угол над синим', x: 49.9, z: 47.6, y: 0, fits: ['support'], look: [-44] },
-    { id: 'N40', label: 'Ящик у синего', x: 39.8, z: 50.1, y: 0.9, fits: ['support'], look: [-10], on: true },
-    { id: 'N41', label: 'Дверь лонга', x: 29.8, z: 59.3, y: 0, fits: ['support'], look: [102] },
+    { id: 'N34', label: 'На ящиках', x: 30.6, z: 19.3, y: 1.62, fits: ['anchor'], look: [-20, -55, 72], on: true },
+    { id: 'N35', label: 'Угол под плентом', x: 40.6, z: 19.9, y: 0, fits: ['support'], look: [28] },
+    { id: 'N36', label: 'За зелёным на миде', x: 18.7, z: 19.7, y: -3.2, fits: ['support'], look: [-47] },
+    { id: 'N37', label: 'Дверь мида', x: 1.7, z: 36.8, y: -3.2, fits: ['support'], look: [87] },
+    { id: 'N38', label: 'За кузовом', x: 61, z: 26.4, y: 0, fits: ['anchor', 'sniper'], look: [-91, -26] },
+    { id: 'N39', label: 'Угол над синим', x: 48.9, z: 47.9, y: 0, fits: ['support'], look: [-44] },
+    { id: 'N40', label: 'Ящик у синего', x: 39.9, z: 49.5, y: 0.91, fits: ['support'], look: [-10], on: true },
+    { id: 'N41', label: 'Дверь лонга', x: 30, z: 58.6, y: 0, fits: ['support'], look: [102] },
     { id: 'N42', label: 'Внутри дверей', x: 30.1, z: 70.6, y: 0, fits: ['support'], look: [95] },
-    { id: 'N43', label: 'Стена тупика', x: 41.8, z: 63.9, y: 0, fits: ['support'], look: [-172] },
-    { id: 'N44', label: 'Спуск в яму', x: 50.4, z: 63.8, y: -1.8, fits: ['support', 'sniper'], look: [-165] },
-    { id: 'N45', label: 'Лестница ямы', x: 58.8, z: 70.2, y: 1.4, fits: ['support', 'sniper'], look: [-133] },
+    { id: 'N43', label: 'Стена тупика', x: 41.4, z: 63.8, y: 0, fits: ['support'], look: [180] },
+    { id: 'N44', label: 'Спуск в яму', x: 49.3, z: 62.7, y: -1.4, fits: ['support', 'sniper'], look: [-118] },
+    { id: 'N45', label: 'Лестница ямы', x: 58.2, z: 70, y: 1.4, fits: ['support', 'sniper'], look: [-133] },
   ],
   spots_first: ['N4', 'N32', 'N33', 'N12', 'N9', 'N38', 'N3'], // where fighters the player left without a place go, in this order
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)

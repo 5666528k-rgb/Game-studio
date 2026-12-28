@@ -1925,7 +1925,7 @@ function segPointDist(a, b, p) {
   const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / L));
   return Math.hypot(a.x + dx * t - p.x, a.z + dz * t - p.z);
 }
-const underBridge = p => { const i = cellIdx(p.x, p.z); return i >= 0 && bridgeCell[i] && p.y < 0; };
+const underBridge = p => { const i = cellIdx(p.x, p.z); return i >= 0 && !!bridgeCell[i] && p.y < 0; }; // a plain yes or no: los compares two of them
 const inSmoke = u => smokes.find(s => s.r > 0.5 && Math.hypot(s.x - u.x, s.z - u.z) < s.r && Math.abs(s.y - u.y) < 3);
 /** A cloud hides what is behind it; into it or out of it one sees only smoke_depth metres of smoke. */
 function smokeBlocks(a, b, s) {
@@ -2883,7 +2883,16 @@ function snipeFace(u) {
   if (u.aimAt) u.face = Math.atan2(u.aimAt.x - u.x, u.aimAt.z - u.z); return !!u.aimAt;
 }
 /** Nobody is called: he looks the way the person drew for his hiding place (2026-12-27); where two ways are drawn, one after the other. */
-function lookOut(u) { const s = slots.find(s => s.name === u.slot); if (s) u.face = s.look[Math.floor(state.t / tune.look_turn) % s.look.length]; }
+function spotLook(u) { const s = slots.find(s => s.name === u.slot); if (s) u.face = s.look[Math.floor(state.t / tune.look_turn) % s.look.length]; }
+/** A hiding place with several ways to look (the person's rule, 2026-12-28): the news of an enemy picks the way. He looks where the known enemy nearest to the bomb will come into his sight. False when nobody is known of. */
+function spotAim(u) {
+  const s = slots.find(s => s.name === u.slot); if (!s || s.look.length < 2) return false;
+  if (state.t >= (u.lookT || 0)) { u.lookT = state.t + 0.5; u.lookAt = null;
+    const T = lurkThreats(lurkKnows(u)).filter(t => t.k).sort((a, b) => a.left - b.left)[0];
+    if (T) { const a = slotSee(s.name)[T.lane].findIndex((seen, a) => seen && a * 3 >= T.s), p = a < 0 ? T : lurkMap().lanes[T.lane].at[a], to = Math.atan2(p.x - u.x, p.z - u.z), off = l => Math.abs(Math.atan2(Math.sin(l - to), Math.cos(l - to)));
+      const way = s.look.reduce((b, l) => off(l) < off(b) ? l : b); u.lookAt = off(way) < tune.look_free || off(way) > 1.6 ? to : way; } } // near a drawn way: right at him; behind his back: he turns round
+  if (u.lookAt === null) return false; u.face = u.lookAt; return true;
+}
 /** The attack is on the plant: inside its area on the same floor, or this close to the bomb. */
 const onPlant = c => Math.abs(c.y - bomb.y) < 1.5 && (inArea(c.x, c.z, MAPDATA.plant.area) || farFrom(c, bomb) < tune.plant_alert_radius);
 /** A defender with no enemy in sight: get to the spot, hold it in his role, throw, change, defend the bomb. */
@@ -2915,8 +2924,8 @@ function thinkDef(u, dt) {
     if (u.role === 'anchor' && !calm && betterPlace(u)) return;
     if (u.hides && !u.hidden && u.quietT >= tune.hide_again && !bomb.defuser) { u.hidden = true; u.spotted = u.opened = false; }
   }
-  const aimed = u.role === 'sniper' && snipeFace(u), k = !aimed && calls('def').sort((a, b) => b.t - a.t)[0]; if (k) u.face = Math.atan2(k.x - u.x, k.z - u.z); // turned to where the last enemy was called
-  else if (!aimed && u.mode === 'hold' && !u.retook) lookOut(u);
+  const aimed = u.role === 'sniper' && snipeFace(u) || u.mode === 'hold' && !u.retook && spotAim(u), k = !aimed && calls('def').sort((a, b) => b.t - a.t)[0]; if (k) u.face = Math.atan2(k.x - u.x, k.z - u.z); // turned to where the last enemy was called
+  else if (!aimed && u.mode === 'hold' && !u.retook) spotLook(u);
   u.crouch = true; // defenders sit in their spots (the person's rule) and stand up only to shoot
   anim(u, 'crouch_idle');
 }
@@ -2955,7 +2964,7 @@ function followPath(u, dt, clip) {
     if (u.knife && (u.knifeLeft -= Math.min(d, step)) <= 0) u.knife = false;
     u.odo += Math.min(d, step);
     if (d <= step) { u.x = p.x; u.z = p.z; u.y = p.y; u.pi++; step -= d; }
-    else { u.x += dx / d * step; u.z += dz / d * step; step = 0; u.y = groundY(u.x, u.z, p.layer || (u.path[u.pi - 1] || {}).layer ? BR[5] : (bridgeCell[cellIdx(u.x, u.z)] ? BR[4] : u.y)); }
+    else { u.x += dx / d * step; u.z += dz / d * step; step = 0; u.y = groundY(u.x, u.z, p.layer || (u.path[u.pi - 1] || {}).layer ? BR[5] : (bridgeCell[cellIdx(u.x, u.z)] && p.layer !== undefined ? BR[4] : u.y)); }
   }
   if (u.pi >= u.path.length && u.mode === 'retake') u.mode = 'hold';
   const c = u.crumbs[u.crumbs.length - 1]; if (u.side === 'atk' && u.odo - c.d > 0.3) u.crumbs.push({ x: u.x, y: u.y, z: u.z, d: u.odo }); // the Support behind him walks in these steps
@@ -4463,6 +4472,8 @@ async function boot() {
   setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
   worldSkin(mapRoot); await mapLook(mapRoot);
   slots = MAPDATA.spots.map(({ id, label, x, y, z, fits, look = [0], on, odds = 1 }) => { look = look.map(a => a * Math.PI / 180); if (on) return { name: id, label, fits, odds, look, on, x, y, z }; const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, fits, odds, look, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
+  for (const s of slots) if (s.on) { EDGE[cellIdx(s.x, s.z)] = 1; // from the top of a crate he sees the floor below, and he is seen over it
+    for (let z = s.z - 1.5; z <= s.z + 1.5; z += R) for (let x = s.x - 1.5; x <= s.x + 1.5; x += R) { const i = cellIdx(x, z); if (i >= 0 && !SIGHT[i] && COVER[i] > 0 && COVER[i] < s.y + 0.2) SIGHT[i] = 1; } }
   buildSpotFigure();
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');

@@ -46,7 +46,7 @@ footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:gr
 </div>
 <footer>
   <div id="edit" hidden><div class="row" style="margin-bottom:8px"><span id="num"></span><input id="name" maxlength="24" aria-label="Название нычки" autocomplete="off"><button id="close">Готово</button></div>
-    <div class="row"><button data-fit="anchor">Якорь</button><button data-fit="support">Поддержка</button><button data-fit="sniper">АВП</button><button id="two">Два направления</button><button id="del" class="del">Удалить</button></div><div id="warn"></div></div>
+    <div class="row"><button data-fit="anchor">Якорь</button><button data-fit="support">Поддержка</button><button data-fit="sniper">АВП</button><button id="two">+ направление</button><button id="less">− направление</button><button id="del" class="del">Удалить</button></div><div id="warn"></div></div>
   <div id="main" class="row"><button id="add">Добавить</button><button id="undo">Отменить</button><button id="gone">Удалённые</button><button id="reset" title="Вернуть вашу разметку с картинки">К разметке</button><button id="copy">Копия</button><button id="done" class="go">Всё расставил</button></div>
 </footer>
 <script src="data.js"></script>
@@ -58,7 +58,7 @@ let spots = clone(window.START), sel = null, showGone = false, adding = false, r
 const view = { s: 8, x: 0, y: 0 };
 const ROLES = ['anchor', 'support', 'sniper'];
 /** Only well-formed spots come in from storage. */
-const clean = list => Array.isArray(list) ? list.filter(s => s && /^N\d+$/.test(s.id) && isFinite(s.x) && isFinite(s.z)).map(s => ({ id: s.id, name: String(s.name || '').slice(0, 24), fits: ROLES.filter(r => (s.fits || []).includes(r)), x: +s.x, z: +s.z, look: (Array.isArray(s.look) ? s.look : [0]).map(Number).filter(isFinite).slice(0, 2), ...(s.guess ? { guess: true } : {}), ...(s.off ? { off: true } : {}) })) : null;
+const clean = list => Array.isArray(list) ? list.filter(s => s && /^N\d+$/.test(s.id) && isFinite(s.x) && isFinite(s.z)).map(s => ({ id: s.id, name: String(s.name || '').slice(0, 24), fits: ROLES.filter(r => (s.fits || []).includes(r)), x: +s.x, z: +s.z, look: (Array.isArray(s.look) ? s.look : [0]).map(Number).filter(isFinite).slice(0, 3), ...(s.guess ? { guess: true } : {}), ...(s.off ? { off: true } : {}) })) : null;
 
 // ---- the picture ----
 const toX = x => view.x + (x - M.x0) * view.s, toY = z => view.y + (z - M.z0) * view.s;
@@ -92,7 +92,7 @@ function panel() {
   const n = spots.filter(s => s.off).length; $('gone').textContent = 'Удалённые ' + n; $('gone').setAttribute('aria-pressed', showGone); $('add').setAttribute('aria-pressed', adding); stage.classList.toggle('add', adding);
   if (!s) return; $('num').textContent = s.id.slice(1); if (document.activeElement !== $('name')) $('name').value = s.name;
   for (const b of document.querySelectorAll('[data-fit]')) b.setAttribute('aria-pressed', s.fits.includes(b.dataset.fit));
-  $('two').setAttribute('aria-pressed', s.look.length > 1); $('two').disabled = !!s.off; $('del').textContent = s.off ? 'Вернуть' : 'Удалить';
+  $('two').disabled = !!s.off || s.look.length > 2; $('less').hidden = !!s.off || s.look.length < 2; $('del').textContent = s.off ? 'Вернуть' : 'Удалить';
   const f = floorAt(s.x, s.z); $('warn').textContent = s.off ? 'Удалена: в игре этой нычки не будет.' : f === '1' ? (s.guess ? 'Направление здесь угадал я, на разметке линии не было. Поверните, если не так.' : '') : f === '2' ? 'Здесь ящик или бортик. На ящик боец встанет сверху.' : 'Здесь стена. Сдвиньте на пол, иначе поставлю на ближайшее место.';
 }
 const all = () => { panel(); reveal(); draw(); };
@@ -108,7 +108,7 @@ async function push() {
   try { await doc.set(pack()); say(finished ? 'Расстановка отправлена' : 'Сохранено'); } catch (e) { say('Не сохранилось. Нажмите «Копия»', true); }
   busy = false; if (again) { again = false; push(); }
 }
-function saved() { finished = false; keep(); clearTimeout(timer); timer = setTimeout(push, 500); all(); }
+function saved() { finished = false; keep(); clearTimeout(timer); timer = setTimeout(() => { timer = 0; push(); }, 500); all(); }
 const mark = () => { undo.push(JSON.stringify(spots)); if (undo.length > 100) undo.shift(); };
 let tipT = 0; const hint = (t, ms = 3500) => { $('tip').textContent = t; $('tip').hidden = false; clearTimeout(tipT); tipT = setTimeout(() => $('tip').hidden = true, ms); };
 
@@ -158,21 +158,24 @@ $('undo').onclick = () => { if (!undo.length) return; spots = JSON.parse(undo.po
 $('gone').onclick = () => { showGone = !showGone; if (showGone) hint('Серые удалены. Нажмите на серую, чтобы вернуть'); all(); };
 $('reset').onclick = () => { if (!ready) return; mark(); spots = clone(window.START); sel = null; saved(); hint('Вернул вашу разметку. «Отменить» вернёт как было'); };
 $('del').onclick = () => { const s = byId(sel); if (!s) return; mark(); if (s.off) delete s.off; else { s.off = true; sel = null; hint('Удалил. «Отменить» вернёт'); } saved(); };
-$('two').onclick = () => { const s = byId(sel); if (!s) return; mark(); if (s.look.length > 1) s.look.pop(); else s.look.push(((s.look[0] + 90 + 180) % 360) - 180); saved(); };
+$('two').onclick = () => { const s = byId(sel); if (!s || s.look.length > 2) return; mark(); const far = a => Math.min(...s.look.map(l => Math.abs(((a - l + 540) % 360) - 180))); let best = 0; for (let a = -180; a < 180; a += 15) if (far(a) > far(best)) best = a; s.look.push(best); saved(); hint('Потяните новый белый кружок туда, куда ещё смотрит боец'); };
+$('less').onclick = () => { const s = byId(sel); if (!s || s.look.length < 2) return; mark(); s.look.pop(); saved(); };
 for (const b of document.querySelectorAll('[data-fit]')) b.onclick = () => { const s = byId(sel); if (!s) return; mark(); s.fits = ROLES.filter(r => r === b.dataset.fit ? !s.fits.includes(r) : s.fits.includes(r)); saved(); };
 let named = null; $('name').onfocus = () => { named = null; }; $('name').oninput = () => { const s = byId(sel); if (!s) return; if (named !== sel) { mark(); named = sel; } s.name = $('name').value; saved(); };
 $('name').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
 $('copy').onclick = async () => { const t = 'Нычки ' + JSON.stringify(spots); try { await navigator.clipboard.writeText(t); hint('Скопировано. Вставьте это в чат'); } catch (e) { hint('Скопировать не получилось'); } };
-$('done').onclick = async () => { if (!ready) return; finished = true; keep(); clearTimeout(timer); await push(); if (doc && !$('save').classList.contains('bad')) hint('Готово. Напишите Claude в чат «расставил», и он поставит нычки в игру', 9000); };
+$('done').onclick = async () => { if (!ready) return; finished = true; keep(); clearTimeout(timer); timer = 0; await push(); if (doc && !$('save').classList.contains('bad')) hint('Готово. Напишите Claude в чат «расставил», и он поставит нычки в игру', 9000); };
 
 // ---- start: what was saved comes first ----
 function open(data, note, bad) { if (ready) return; const l = data && clean(data.spots); if (l && l.length) { spots = l; finished = !!data.done; } ready = true; say(note, bad); all(); }
+/** What was changed elsewhere (another device, Claude) comes in while nothing of one's own waits to be saved. */
+function follow(d) { if (d.onSnapshot) d.onSnapshot(snap => { if (!ready || act || busy || timer || !snap.exists) return; const v = snap.data(), l = clean(v.spots); if (!l || !l.length || JSON.stringify(l) === JSON.stringify(clean(spots))) return; undo.push(JSON.stringify(spots)); spots = l; finished = !!v.done; if (sel && !byId(sel)) sel = null; keep(); all(); }, () => {}); }
 const local = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
 new ResizeObserver(() => { if (!view.set || view.s <= minZoom() / 0.9 * 1.02) { fit(); view.set = true; } hold(); reveal(); draw(); }).observe(stage); all(); hint($('tip').textContent, 12000);
 (async () => {
   const late = setTimeout(() => open(local(), 'Сохраняю только здесь', true), 10000);
   try { const db = window.claude && window.claude.use ? await window.claude.use('db') : null; if (!db) throw 0;
-    const d = db.doc('plan/spots'), snap = await d.get(); if (ready) return; if (!snap.exists && snap.metadata && snap.metadata.fromCache) throw 0; doc = d; open(snap.exists ? snap.data() : null, snap.exists ? 'Сохранено' : 'Ваша разметка с картинки'); }
+    const d = db.doc('plan/spots'), snap = await d.get(); if (ready) return; if (!snap.exists && snap.metadata && snap.metadata.fromCache) throw 0; doc = d; follow(d); open(snap.exists ? snap.data() : null, snap.exists ? 'Сохранено' : 'Ваша разметка с картинки'); }
   catch (e) { open(local(), 'Сохраняю только здесь', true); }
   clearTimeout(late);
 })();
