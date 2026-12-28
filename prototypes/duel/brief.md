@@ -1,4 +1,4 @@
-# Game Brief: Dust: Autochess — тактическая дуэль 1 на 1
+# Game Brief: Autochess: Battle for Dust — тактическая дуэль 1 на 1
 
 ## In your words
 
