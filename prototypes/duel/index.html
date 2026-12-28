@@ -708,6 +708,7 @@ body.m #overlay.club .box{padding:20px 16px}
 #buy .rl i{display:none;font-style:normal}#buy .rl em{font-style:normal}#buy .rl em::before{content:' · '}
 #buy .rb{width:100%;min-height:38px;padding:0 6px;font-size:14px}#buy .rb i{display:none;font-style:normal}#buy .rb[aria-pressed=true]{background:var(--on);border-color:#fff}#buy .rb:disabled{opacity:.4}
 #buy .tac{display:flex;gap:4px;margin-top:4px}#buy .tac .rb{flex:1;font-size:13px;padding:0 2px}
+#buy .way{display:grid;grid-template-columns:repeat(auto-fit,minmax(43px,1fr));gap:4px}#buy .way .rb{min-height:34px;font-size:13px;padding:0 2px;border-bottom:3px solid var(--zc)}#buy .say b{color:#e8edf2}
 #buy .say{margin:6px 0 0;font:400 13px/1.35 Arial,Helvetica,sans-serif;color:#c9d3dd}#buy .say.one{display:none}
 #buy .acts button{min-height:40px;padding:0 20px;border-color:#ffffff30;font-size:15px}
 #buy .acts .to{background:#2f7d3b}#buy .acts .to:hover{background:#3fa34e}
@@ -732,6 +733,8 @@ body.buying #radar,body.buying #hint{display:none}
   #buy .nm{display:flex;flex-direction:column;justify-content:center;height:var(--h);padding:0 3px;font-size:13px;line-height:1.15;border:1px solid transparent}#buy .nm em{font-style:normal;font-size:12px;color:#ffd75a}
   #buy .rl{font-size:11px;line-height:12px;height:24px;margin:0;text-align:center}#buy .rl span{display:none}#buy .rl i,#buy .rl em{display:block}#buy .rl em::before{content:none}#buy .names .rl{text-align:left}#buy .acts button[data-step=roles]{font-size:0}#buy .acts button[data-step=roles]::after{content:'Роли';font-size:14px}
   #buy.roles .cols{grid-template-columns:repeat(var(--fn,5),minmax(0,1fr))}#buy .rb{min-height:44px;font-size:12.5px;padding:0}#buy .rb span{display:none}#buy .rb i{display:inline}#buy .tac{flex-direction:column}#buy .tac .rb{flex:none;font-size:11px;letter-spacing:-.03em;padding:0}#buy .col .say{display:none}#buy .say.one{display:block;min-height:88px;padding:0 6px;font-size:14px}
+  #buy.roles .nums{display:none}#buy.roles .bh{height:38px}
+  #buy.roles .rb{min-height:clamp(32px,calc((100dvh - 400px)/9),44px)}#buy.roles .tac,#buy.roles .way{gap:3px;margin-top:3px}#buy.roles .way{grid-template-columns:1fr}#buy.roles .way .rb{font-size:12px}#buy.roles .say.one{min-height:72px;max-height:72px;overflow:auto;font-size:13px}
   #buy .acts{gap:4px;margin-top:6px}#buy .acts button{flex:1 1 auto;min-height:44px;padding:0 6px;font-size:14px}
   body.buying #topbar{left:4px;right:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;width:auto;max-width:none;box-sizing:border-box;padding:6px 8px}
   body.buying #topbar .bt{order:-1;flex:1 1 100%}body.buying #topbar .bt b{font-size:19px}body.buying #topbar .bt small{display:block;font-size:11px;white-space:normal}body.buying #topbar .bl .score small{display:none}
@@ -741,6 +744,7 @@ body.buying #radar,body.buying #hint{display:none}
   #buy{display:flex;gap:6px;width:calc(100vw - max(8px,env(safe-area-inset-left)) - max(8px,env(safe-area-inset-right)));padding:5px;bottom:max(4px,env(safe-area-inset-bottom));height:calc(100dvh - 50px);max-height:none}#buy[hidden]{display:none}
   #buy .cols{flex:1;gap:4px}#buy .col{padding:3px 4px;gap:2px}#buy .nums{display:none}#buy .bh b,#buy .bh .sum{font-size:12px}
   #buy .ware{flex:1 1 0;min-height:20px;max-height:34px;height:auto;grid-template-columns:26px minmax(0,1fr) auto;font-size:11px;gap:4px;padding:0 4px}#buy .ware>i{height:16px}#buy .ware[data-util$=":he"]>span{font-size:0}#buy .ware[data-util$=":he"]>span::after{content:'ХЕ';font-size:11px}
+  #buy.roles .rb{min-height:30px;font-size:12px}#buy.roles .tac{margin:0;gap:3px}#buy.roles .way{gap:3px}#buy.roles .tac .rb{font-size:10.5px;letter-spacing:-.03em}
   #buy .rl{display:none}#buy.roles{flex-wrap:wrap;height:auto}#buy.roles .cols{flex:1 1 70%}#buy .rb{min-height:36px;font-size:12.5px}#buy .tac .rb{font-size:11.5px}#buy .col .say{display:none}#buy .say.one{display:block;order:3;flex:1 1 100%;min-height:52px;margin:0 6px}
   #buy .acts{flex-direction:column;margin:0;gap:4px}#buy .acts button{flex:1;padding:0 8px;font-size:13px;min-height:36px}
   body.buying #topbar{padding:3px 10px;top:4px}body.buying #topbar .bt b{font-size:16px}body.buying #topbar .bt small,body.buying #topbar .bl .score small{display:none}body.buying #topbar button{min-height:28px}
@@ -1160,7 +1164,7 @@ let heldRect = null; // before the fight the open part is measured once, when th
 const holdView = () => { heldRect = null; topAt = -1; const r = openRect(), m = document.body.classList.contains('m');
   if (m && innerWidth > innerHeight && document.body.classList.contains('buying')) { const t = topEdge(); heldRect = { left: 0, top: t, width: innerWidth, height: innerHeight * 0.55 - t }; return; } // a phone on its side: the purchase covers the map, so what counts is the gap the plan leaves
   heldRect = !m && !(state && state.side === 'def') ? { ...r, left: r.left + 184, width: r.width - 184 } : r; }; // on a computer the radar of the plan would cover the first fighter of the row
-function openRect() { if (heldRect && scene === 'plan' && state.phase === 'plan') return heldRect; const B = document.body.classList, t = topEdge(), bot = q => $(q).getBoundingClientRect().top; if (B.contains('buying') && !$('#buy').hidden) { const b = bot('#buy'); if (b - t > 60) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the buy screen: the squad stands above the panel
+function openRect() { if (heldRect && scene === 'plan' && state.phase === 'plan') return heldRect; const B = document.body.classList, t = topEdge(), bot = q => $(q).getBoundingClientRect().top; if (B.contains('buying') && !$('#buy').hidden) { const b = bot('#buy'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the buy screen: the squad stands above the panel
   if (scene === 'results' && REPLAY.on) { const b = bot('#replay'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // the replay: between the cards and its bar
   if (B.contains('planning') && !B.contains('buying') && !$('#dock').hidden) { const b = bot('#dock'); if (b - t > 40) return { left: 0, top: t, width: innerWidth, height: b - t }; } // planning: between the bar and the cards
   if (!B.contains('m') && scene === 'play' && $('#foot').firstChild) { const b = bot('#foot'), c = t + 44; if (b - c > 40) return { left: 0, top: c, width: innerWidth, height: b - c }; } // the fight on a computer: between the cards and the buttons
@@ -1175,12 +1179,24 @@ function applyView() {
   if (pull && scene === 'play') { const k = pull.k; x = pull.lens.x + (x - pull.lens.x) * k; y = pull.lens.y + (y - pull.lens.y) * k; }
   lensAt = { x, y }; if (x || y) cam.setViewOffset(w, h, x, y, w, h); else cam.clearViewOffset();
 }
+/** Whose end of the map lies near the player: the attack's start or, for the defence, the plant (the person's rule, 2026-12-28). */
+const fromT = () => !!state && !(match.spectate && scene !== 'plan') && (state.paused != null ? state.viewSide : state.side) === 'def'; // two players at one screen watch the fight from the attack's end
+const nearZ = () => fromT() ? -1 : 1; // where the camera stands from its target: +1 on the attack's side
+const toCamera = () => fromT() ? 1.25 + Math.PI : 1.25; // how a fighter turns to face the camera (the rifle stance stands side-on)
+let turned = null; const plantSide = []; // what stands behind the plant and hides it from that end: walls, their fittings, houses, palms
+/** Turn the things that depend on the end the player looks from. Only the picture: nobody can walk or see past those walls. */
+function faceSide() {
+  const t = fromT(); if (t === turned) return; turned = t; camOff.z = t ? -18 : 18;
+  for (const o of plantSide) o.visible = !t;
+  for (const [l, d] of [[plantLab, 3], [spawnLab, 2.6]]) if (l) l.position.z = l.userData.z - nearZ() * d; // the words stand beyond the place, away from the player
+}
 function frameMap() {
+  faceSide();
   const m = document.body.classList.contains('m'); if (scene === 'plan') { holdView(); applyView(); }
   if (state && state.phase === 'plan' && bomb && (state.side === 'def' || !m)) { // planning: every hiding place in the open part of the screen
-    const [x, z, w, d] = MAPDATA.plan_view, H = fitDist(w, d); controls.target.set(x, 0, z); cam.position.set(x, H, z + H * 0.1); return; }
+    const [x, z, w, d] = MAPDATA.plan_view, H = fitDist(w, d); controls.target.set(x, 0, z); cam.position.set(x, H, z + nearZ() * H * 0.1); return; }
   const H = m ? fitDist(56, 92) : 132;
-  controls.target.copy(MAPC); cam.position.set(MAPC.x, H, MAPC.z + H * 0.16); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 34, 52, MAPC.z + 20); }
+  controls.target.copy(MAPC); cam.position.set(MAPC.x, H, MAPC.z + nearZ() * H * 0.16); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 34, 52, MAPC.z + 20); }
 
 const loader = new THREE.GLTFLoader();
 /** Pictures in KTX2 stay packed on the video card and take an eighth of the memory. The unpacker comes from vendor/basis.js, not over fetch, so the game also opens from a file. */
@@ -1366,7 +1382,7 @@ function buildZones() {
     for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && !bridgeCell[i] && NAV.h[i] > 12 && inArea(x, z, pl.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
     plantCells = cells.map(c => ({ x: c[0], y: c[1] - 0.05, z: c[2] }));
     scene3.add(sheet(cells, pl.color, 0.5));
-    const g = areaCentre(pl.area), lab = textSprite(pl.name.toUpperCase(), '#ff6b5e', 80); lab.position.set(g.x, 4.6, g.z - 3); lab.scale.set(8, 2, 1); scene3.add(lab); plantLab = lab; }
+    const g = areaCentre(pl.area), lab = textSprite(pl.name.toUpperCase(), '#ff6b5e', 80); lab.position.set(g.x, 4.6, g.z - 3); lab.userData.z = g.z; lab.scale.set(8, 2, 1); scene3.add(lab); plantLab = lab; }
   // the defence's hiding places: see-through grey standing figures copies of the real fighter, a grey question mark on the chest, shown to both sides while they plan (the person's rule, 2026-12-22)
   for (const s of slots) { const g = new THREE.Group(); g.position.set(s.x, s.y, s.z);
     const m = new THREE.Mesh(spotGeo, spotMats), deep = new THREE.Mesh(spotGeo, spotDepth), q = textSprite('?', '#585858', 120, 'rgba(0,0,0,0)'); q.material.opacity = 0.85;
@@ -1376,7 +1392,7 @@ function buildZones() {
   const sp = MAPDATA.spawn, cells = [];
   for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
   spawnSheet = sheet(cells, sp.color, 0.35); overlay.add(spawnSheet);
-  const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.scale.set(10, 2.5, 1); overlay.add(lab); spawnLab = lab;
+  const c = areaCentre(sp.area), lab = textSprite(sp.name.toUpperCase(), '#8cbcff', 62); lab.position.set(c.x, 3, c.z - 2.6); lab.userData.z = c.z; lab.scale.set(10, 2.5, 1); overlay.add(lab); spawnLab = lab;
 }
 /** The land round the map: level with the highest floor (top), but down at the attack's yard on the open side, so it hides nobody there (the person's rule, 2026-12-27). */
 const landY = (z, top) => top * (1 - THREE.MathUtils.smoothstep(z, MAPDATA.open.sand[0], MAPDATA.open.sand[1]));
@@ -1390,6 +1406,16 @@ function openStart(root) {
     for (let k = 0; k < n; k += 3) { const t = [0, 1, 2].map(j => I ? I.getX(k + j) : k + j); if (!t.every(front)) keep.push(...t); }
     m.geometry.setIndex(keep); if (m.material.name === 'sandstone') mat = m.material; });
   for (const x of [x0 - thick / 2, x1 + thick / 2]) { const c = new THREE.Mesh(new THREE.BoxGeometry(thick, top + 0.4, thick), mat); c.name = 'Walls_End'; c.position.set(x, top / 2 - 0.2, z + thick / 2); c.castShadow = c.receiveShadow = true; root.add(c); } // the side walls keep their corners
+}
+/** The same behind the plant for a player of the defence, who looks from there: those walls and what hangs on them go into plantSide, so that they can be put away for him and stand for the attack. Runs last: the walls have their paint by then. */
+function openPlant(root) {
+  const v = new THREE.Vector3(), inBox = (x, z) => MAPDATA.open.plant.some(([x0, x1, z0, z1]) => x > x0 && x < x1 && z > z0 && z < z1); let mat = null; root.updateMatrixWorld(true);
+  const walls = []; root.traverse(m => { if (m.isMesh && m.geometry.index && (/^Walls_\d/.test(m.name) || m.parent && /^Walls/.test(m.parent.name) && m.name !== 'Walls_End')) walls.push(m); });
+  for (const m of walls) { const P = m.geometry.attributes.position, I = m.geometry.index, keep = [], off = [];
+    for (let k = 0; k < I.count; k += 3) { const t = [0, 1, 2].map(j => I.getX(k + j)); (MAPDATA.open.plant.some(([x0, x1, z0, z1]) => t.every(i => { v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); return v.x > x0 && v.x < x1 && v.z > z0 && v.z < z1; })) ? off : keep).push(...t); }
+    if (!off.length) continue; const g = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(m.geometry.attributes)) g.setAttribute(n, a); g.setIndex(off); m.geometry.setIndex(keep);
+    const part = new THREE.Mesh(g, m.material); part.name = 'Walls_Plant'; part.castShadow = m.castShadow; part.receiveShadow = m.receiveShadow; part.renderOrder = m.renderOrder; m.parent.add(part); part.position.copy(m.position); part.quaternion.copy(m.quaternion); part.scale.copy(m.scale); plantSide.push(part); }
+  for (const o of root.children) if (/^(Wall_|Town)/.test(o.name) && (o.name === 'Town' ? o.position.z < 6 && o.position.x > 20 && o.position.x < 60 : inBox(o.position.x, o.position.z - 0.3))) plantSide.push(o);
 }
 /** Sand fills every void of the map (solid blocks between corridors and the land around it), level with the
  *  highest floor it touches, so no black gaps show from above. */
@@ -1810,7 +1836,7 @@ function planUnits() {
   clearUnits();
   state.fighters.forEach((f, i) => {
     const p = buyPts(f.side)[i], u = { ...f, ref: f, hp: 100, alive: true, x: p.x, y: p.y, z: p.z, blind: 0 };
-    makeUnitView(u); u.view.wrap.position.set(p.x, p.y, p.z); u.view.wrap.rotation.y = 1.25; play(u.view, 'idle'); units.push(u); // in planning both sides turn to the camera (the rifle stance stands side-on)
+    makeUnitView(u); u.view.wrap.position.set(p.x, p.y, p.z); u.view.wrap.rotation.y = toCamera(); play(u.view, 'idle'); units.push(u); // in planning both sides turn to the camera (the rifle stance stands side-on)
   });
 }
 
@@ -3308,20 +3334,22 @@ function meshOf(P, C, S, mat) { const g = new THREE.BufferGeometry(); g.setAttri
 function buildLife(root) {
   if (CHEAP) return; LIFE.on = true; const add = o => { scene3.add(o); return o; }, tri = (P, C, S, pts, col, sw) => pts.forEach((p, i) => { P.push(...p); C.push(...col); S.push(sw[i]); });
   { const P = [], C = [], S = [], mat = swayMat({}, 'float w0 = skyT * 1.3 + position.x * 0.4; transformed.xz += sway * sway * vec2(0.05 * sin(w0) + 0.03 * sin(w0 * 2.3), 0.04 * cos(w0 * 0.8)); transformed.y += sway * 0.05 * sin(w0 * 1.9 + position.z);');
-    for (const [x, z, h, lean] of [[22, 5.4, 7.2, .5], [38, 3.2, 8.4, -.6], [26.4, 3.6, 6.6, .3], [61.4, 5, 7.8, .5], [62, 17.6, 6.4, -.4], [11.4, 14.6, 6.8, .4], [9.4, 9.6, 7.6, -.4], [60.6, 47.4, 7.4, .4], [53, 80, 8, .4], [40.4, 79.6, 7, -.4]]) {
+    for (const far of [false, true]) { P.length = C.length = S.length = 0;
+    for (const [x, z, h, lean] of [[22, 5.4, 7.2, .5], [38, 3.2, 8.4, -.6], [26.4, 3.6, 6.6, .3], [61.4, 5, 7.8, .5], [62, 17.6, 6.4, -.4], [11.4, 14.6, 6.8, .4], [9.4, 9.6, 7.6, -.4], [60.6, 47.4, 7.4, .4], [53, 80, 8, .4], [40.4, 79.6, 7, -.4]].filter(p => far === (p[1] < 6))) {
       const y0 = z > MAPDATA.open.sand[0] ? 0 : z < 11 || x > 54 && z < 20 ? 2.4 : x > 50 ? 1.5 : 0.6, at = t => [x + lean * t * t * 1.6, y0 + h * t, z + lean * t * 0.5], ring = (t, a) => { const c = at(t), r = 0.2 - 0.08 * t + (Math.round(t * 12) % 2) * 0.025; return [c[0] + r * Math.cos(a), c[1], c[2] + r * Math.sin(a)]; };
       for (let i = 0; i < 12; i++) for (let j = 0; j < 7; j++) { const t0 = i / 12, t1 = (i + 1) / 12, a0 = j / 7 * 6.283, a1 = (j + 1) / 7 * 6.283, b = i % 2 ? 0.8 : 1; tri(P, C, S, [ring(t0, a0), ring(t1, a0), ring(t1, a1), ring(t0, a0), ring(t1, a1), ring(t0, a1)], [0.27 * b, 0.19 * b, 0.12 * b], [t0, t1, t1, t0, t1, t0]); }
       const top = at(1); for (let k = 0; k < 13; k++) { const a = k * 2.4 + x, len = 2.5 + lifeDice() * 0.8, rise = k < 5 ? 0.9 : 0.25, dx = Math.cos(a), dz = Math.sin(a), p = t => [top[0] + dx * len * t, top[1] + rise * Math.sin(t * 2.2) - t * t * (k < 5 ? 1.3 : 2), top[2] + dz * len * t];
         for (let i = 0; i < 6; i++) { const a0 = p(i / 6), a1 = p((i + 1) / 6), o = 0.028, up = z => [z[0] - dz * o, z[1] + 0.02, z[2] + dx * o], dn = z => [z[0] + dz * o, z[1] + 0.02, z[2] - dx * o]; tri(P, C, S, [dn(a0), up(a0), up(a1), dn(a0), up(a1), dn(a1)], [0.2, 0.25, 0.09], [1 + i / 6, 1 + i / 6, 1 + (i + 1) / 6, 1 + i / 6, 1 + (i + 1) / 6, 1 + (i + 1) / 6]); }
         for (let i = 1; i < 25; i++) for (const sd of [-1, 1]) { const t = i / 25, q = p(t), q2 = p(t + 0.042), l = 0.85 * Math.sin(Math.min(1, t * 1.25 + 0.12) * 2.9), g = 0.75 + lifeDice() * 0.4, e = [q[0] + (dx * 0.45 - dz * sd) * l, q[1] - l * 0.42, q[2] + (dz * 0.45 + dx * sd) * l]; tri(P, C, S, [q, q2, e], [0.13 * g, 0.24 * g, 0.07 * g], [1 + t, 1 + t, 1.5 + t]); } } }
-    add(meshOf(P, C, S, mat)); }
+    const m = add(meshOf(P, C, S, mat)); if (far) plantSide.push(m); } }
   { // washing and old rugs on lines along walls that face the camera, flat to them and above a man's head
     const P = [], C = [], S = [], mat = swayMat({}, 'transformed.z += sway * (0.10 + 0.09 * sin(skyT * 1.7 + position.x * 2.1) + 0.04 * sin(skyT * 3.9 + position.x * 5.0 + position.y * 3.0));');
     const walls = []; root.traverse(m => { if (m.isMesh && m.material.userData.look === 'wall') walls.push(m); }); const cols = [[.50, .10, .07], [.09, .24, .36], [.62, .55, .43], [.58, .30, .06], [.10, .30, .24], [.40, .12, .16]];
-    for (const [x0, x1, y, z] of [[29.6, 36.6, 6.5, 11], [33.4, 39.6, 4.4, 51], [16.4, 19.6, 4.3, 42], [19, 21.4, 4.3, 69.5]]) { const d = wallAt(walls, (x0 + x1) / 2, y - 0.4, z, 0, -1); if (d == null) continue; const wz = z - d + 0.06, sag = x => y - 0.28 * Math.sin((x - x0) / (x1 - x0) * Math.PI); let x = x0 + 0.35, k = Math.round(x0);
+    const hang = [[29.6, 36.6, 6.5, 11], [33.4, 39.6, 4.4, 51], [16.4, 19.6, 4.3, 42], [19, 21.4, 4.3, 69.5]];
+    hang.forEach(([x0, x1, y, z], n) => { P.length = C.length = S.length = 0; const d = wallAt(walls, (x0 + x1) / 2, y - 0.4, z, 0, -1); if (d == null) return; const wz = z - d + 0.06, sag = x => y - 0.28 * Math.sin((x - x0) / (x1 - x0) * Math.PI); let x = x0 + 0.35, k = Math.round(x0);
       for (let i = 0; i < 16; i++) { const a = x0 + (x1 - x0) * i / 16, b = x0 + (x1 - x0) * (i + 1) / 16; tri(P, C, S, [[a, sag(a), wz], [b, sag(b), wz], [b, sag(b) + 0.03, wz], [a, sag(a), wz], [b, sag(b) + 0.03, wz], [a, sag(a) + 0.03, wz]], [.12, .1, .08], [0, 0, 0, 0, 0, 0]); }
-      while (x < x1 - 0.9) { const w = 0.55 + lifeDice() * 0.6, h = 0.8 + lifeDice() * 0.55, c = cols[k++ % cols.length], band = k % 2; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { const u = [x + w * i / 5, x + w * (i + 1) / 5], v = [j / 6, (j + 1) / 6], q = (a, b) => [u[a], sag(u[a]) - h * v[b], wz + 0.02], m = band && (j === 1 || j === 4) ? 1.7 : 1, cc = c.map(z => Math.min(0.75, z * m + (m > 1 ? 0.12 : 0))); tri(P, C, S, [q(0, 0), q(0, 1), q(1, 1), q(0, 0), q(1, 1), q(1, 0)], cc, [v[0], v[1], v[1], v[0], v[1], v[0]]); } x += w + 0.14 + lifeDice() * 0.4; } }
-    add(meshOf(P, C, S, mat)); }
+      while (x < x1 - 0.9) { const w = 0.55 + lifeDice() * 0.6, h = 0.8 + lifeDice() * 0.55, c = cols[k++ % cols.length], band = k % 2; for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) { const u = [x + w * i / 5, x + w * (i + 1) / 5], v = [j / 6, (j + 1) / 6], q = (a, b) => [u[a], sag(u[a]) - h * v[b], wz + 0.02], m = band && (j === 1 || j === 4) ? 1.7 : 1, cc = c.map(z => Math.min(0.75, z * m + (m > 1 ? 0.12 : 0))); tri(P, C, S, [q(0, 0), q(0, 1), q(1, 1), q(0, 0), q(1, 1), q(1, 0)], cc, [v[0], v[1], v[1], v[0], v[1], v[0]]); } x += w + 0.14 + lifeDice() * 0.4; }
+      const m = add(meshOf(P, C, S, mat)); if (!n) plantSide.push(m); }); }
   { // pigeons circling over the site; their shadows run over the floor
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, .2, .07, 0, 0, 0, 0, -.24, 0, 0, .2, 0, 0, -.24, -.07, 0, 0, 0, 0, .08, .5, 0, -.1, 0, 0, -.1, 0, 0, .08, 0, 0, -.1, -.5, 0, -.1], 3)); g.computeVertexNormals();
     LIFE.birds = Array.from({ length: 7 }, (_, i) => { const m = add(new THREE.Mesh(g.clone(), new THREE.MeshLambertMaterial({ color: i % 3 ? 0x4d535b : 0x9c968c, side: THREE.DoubleSide }))); m.castShadow = true; m.scale.setScalar(0.9); return { m, a: i * 0.17 + lifeDice() * 0.2, r: 9 + lifeDice() * 3, h: 11 + lifeDice() * 1.6, f: 9 + lifeDice() * 3 }; }); }
@@ -3492,7 +3520,7 @@ function topbarHTML() {
   if (live) return ''; // the fight and the pause: all of it is in the row on top
   const chips = buffChips(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
-  if (planStep !== 'plan') return `<div class="bl">${sc}</div><div class="bt">${planStep === 'roles' ? '<b>Роли</b><small>Сначала кто что делает, потом закупка. Роль можно сменить и позже, в плане и на паузе</small>' : `<b>Закупка · <em>${fmt$(bankLeft(p))}</em></b><small>Купите всё сами или нажмите Фулл, Форс, Эко. Повторное нажатие отменяет покупку</small>`}</div>
+  if (planStep !== 'plan') return `<div class="bl">${sc}</div><div class="bt">${planStep === 'roles' ? '<b>Роли</b><small>Роль, стиль и направление каждого бойца</small>' : `<b>Закупка · <em>${fmt$(bankLeft(p))}</em></b><small>Купите всё сами или нажмите Фулл, Форс, Эко. Повторное нажатие отменяет покупку</small>`}</div>
     <div class="br">${tm}${chips}<div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b></div>${st}</div>`;
   return `${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}${mode}
     <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}${state.foeReady ? ' · <b class="rdy">ГОТОВ</b>' : ''}</div>
@@ -3557,14 +3585,32 @@ const roleSay = (f, p) => { const role = roleOf(f), q = rolesOf(p.side, f).find(
 const roleTag = f => { const role = roleOf(f); return rolesOf(f.side, f).find(q => q[0] === role)[1] + (noTactic(role) ? '' : ' · ' + TACTS.find(q => q[0] === f.fall)[1]); };
 /** The same for the shop's narrow columns: full and short name, the tactic on its own line there. */
 const roleShort = f => { const role = roleOf(f), q = rolesOf(f.side, f).find(q => q[0] === role); return `<span>${q[1]}</span><i>${q[2]}</i>${noTactic(role) ? '' : `<em>${TACTS.find(q => q[0] === f.fall)[1]}</em>`}`; };
+/** The line a hiding place holds: long, short, mid or the plant. */
+const spotLine = s => s.line ||= MAPDATA.spot_lines[s.name] || lineOf(s);
+const LINES = ['plant', 'long', 'short', 'mid'];
+const lineColor = id => (id === 'plant' ? MAPDATA.plant : MAPDATA.zones.find(z => z.id === id)).color;
+/** Direction on the roles step (the person's rule, 2026-12-28): the attack's line, or the line on which the defence picks him a place. */
+function wayBtns(p, f) {
+  const role = roleOf(f), btn = (attr, on, id, dis = '') => `<button class="rb" ${attr} style="--zc:${lineColor(id)}" aria-pressed="${on}" ${dis}>${lineName(id)}</button>`;
+  if (p.side === 'atk') { const auto = role === 'lurk'; return ['long', 'short', 'mid'].map(id => btn(`data-zone="${f.i}:${id}"`, f.zone === id, id, auto ? 'disabled title="Люркер сам берёт линию, где меньше своих"' : '')).join(''); }
+  const s = slots.find(s => s.name === f.slot), at = s && spotLine(s); return LINES.map(id => btn(`data-line="${f.i}:${id}"`, at === id, id)).join('');
+}
+/** Put him in a free place on this line: one that suits his role first, the nearest to the plant of those. Pressed again, the next one. */
+function placeOnLine(p, f, line) {
+  const role = roleOf(f), on = slots.filter(s => spotLine(s) === line && (s.name === f.slot || !p.squad.some(m => m !== f && m.slot === s.name))).sort((a, b) => b.fits.includes(role) - a.fits.includes(role) || farFrom(a, bomb) - farFrom(b, bomb)), fit = on.filter(s => s.fits.includes(role)), list = fit.length ? fit : on;
+  if (!list.length) return false; f.slot = list[(list.findIndex(s => s.name === f.slot) + 1) % list.length].name; return true;
+}
+/** Where he goes, in words, for the roles step. */
+const waySay = (f, p) => { if (p.side === 'atk') return roleOf(f) === 'lurk' ? '' : f.zone ? `Направление: ${lineName(f.zone).toLowerCase()}.` : 'Направление не выбрано.'; const s = slots.find(s => s.name === f.slot); return s ? `Нычка «${s.label}», ${lineName(spotLine(s)).toLowerCase()}.` : 'Место не выбрано.'; };
 /** Roles first, then the purchase (the person's rule, 2026-12-27): the same five columns. */
 function rolesHTML(p) {
   const cols = p.squad.map((f, i) => { const role = roleOf(f), free = noTactic(role); return `<div class="col ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
     <div class="bh"><b>${esc(f.name)}</b>${ovrTag(f)}</div>${numRow(f.card)}
     ${rolesOf(p.side, f).map(([id, n, sh, d]) => `<button class="rb" data-stance="${i}:${id}" aria-pressed="${role === id}" title="${esc(d)}"><span>${n}</span><i>${sh}</i></button>`).join('')}
     <div class="tac">${TACTS.map(([id, n]) => `<button class="rb" data-order="${i}:${id}" ${free ? 'disabled' : ''} aria-pressed="${!free && f.fall === id}">${n}</button>`).join('')}</div>
-    <p class="say">${esc(roleSay(f, p))}</p></div>`; }).join(''), f = p.squad[sel];
-  return `<div class="cols">${cols}</div><p class="say one"><b>${esc(f.name)}, ${esc(roleTag(f))}.</b> ${esc(roleSay(f, p))}</p><div class="acts"><button class="to" data-step="buy">К закупке</button></div>`;
+    <div class="way">${wayBtns(p, f)}</div>
+    <p class="say"><b>${esc(waySay(f, p))}</b> ${esc(roleSay(f, p))}</p></div>`; }).join(''), f = p.squad[sel];
+  return `<div class="cols">${cols}</div><p class="say one"><b>${esc(f.name)}, ${esc(roleTag(f))}.</b> ${esc(waySay(f, p) + ' ' + roleSay(f, p))}</p><div class="acts"><button class="to" data-step="buy">К закупке</button></div>`;
 }
 /** The buy screen (after the CS2 trial's, the person's ask of 2026-12-24): a column per fighter, a row per item. A press buys, a second one gives back; what he kept from the last round is not for sale. */
 const WARE = { armor: 'Броня', flash: 'Флеш', smoke: 'Дым', he: 'Осколочная', molotov: 'Огонь' };
@@ -3645,12 +3691,12 @@ function fitView(pts, dir, pad) {
 const headToFoot = pts => pts.flatMap(p => [{ x: p.x, y: p.y, z: p.z }, { x: p.x, y: p.y + 1.9, z: p.z }]);
 /** The squad view for the purchase and the plan: as close as the five fit (the person's rule, 2026-12-27), over the spawn (attack) or the plant (defence). */
 function frameSquad() {
-  holdView();
-  const atk = state.side === 'atk', dir = (atk ? new THREE.Vector3(0, 0.6, 0.8) : new THREE.Vector3(0.09, 0.5, 0.86)).normalize();
+  faceSide(); holdView();
+  const atk = state.side === 'atk', dir = (atk ? new THREE.Vector3(0, 0.6, 0.8) : new THREE.Vector3(0.09, 0.5, 0.86 * nearZ())).normalize();
   const v = fitView(headToFoot(buyPts(state.side).slice(0, state.fighters.length)), dir, tune.squad_pad + (atk ? 0.5 : 0));
   if (v.dist < 13) { v.at.copy(v.target).addScaledVector(dir, 13); }
   controls.target.copy(v.target); cam.position.copy(v.at);
-  for (const u of units) u.view.wrap.rotation.y = 1.25; // face the camera
+  for (const u of units) u.view.wrap.rotation.y = toCamera();
   applyView();
 }
 /** Close up (squad view) the big name tags and the spawn label hide: the portraits carry the names. */
@@ -3710,15 +3756,15 @@ function drawRadar() {
   const show = !$('#ui').hidden && (scene === 'plan' || scene === 'play' || scene === 'results'); cv.hidden = !show; if (!show) return;
   const css = cv.clientWidth, dpr = Math.min(devicePixelRatio, 2), pw = Math.round(css * dpr), ph = Math.round(cv.clientHeight * dpr);
   if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-  const x = cv.getContext('2d'), k = Math.min(pw / radar.W, ph / radar.D), ox = (pw - radar.W * k) / 2, oz = (ph - radar.D * k) / 2, P = (px, pz) => [ox + px * k, oz + pz * k];
-  x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(radar.base, ox, oz, radar.W * k, radar.D * k);
+  const x = cv.getContext('2d'), k = Math.min(pw / radar.W, ph / radar.D), ox = (pw - radar.W * k) / 2, oz = (ph - radar.D * k) / 2, f = nearZ(), P = (px, pz) => f > 0 ? [ox + px * k, oz + pz * k] : [ox + (radar.W - px) * k, oz + (radar.D - pz) * k]; // turned like the map
+  x.clearRect(0, 0, pw, ph); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; if (f < 0) { x.save(); x.translate(pw, ph); x.rotate(Math.PI); } x.drawImage(radar.base, ox, oz, radar.W * k, radar.D * k); if (f < 0) x.restore();
   // plant
   x.fillStyle = 'rgba(229,48,42,.45)'; { const X = plantCells.map(p => p.x), Z = plantCells.map(p => p.z), [a, b] = P(Math.min(...X) - R / 2, Math.min(...Z) - R / 2), [c, d] = P(Math.max(...X) + R / 2, Math.max(...Z) + R / 2); x.fillRect(a, b, c - a, d - b); }
   const [bx, bz] = P(bomb.x, bomb.z); if (bomb.planted) { x.fillStyle = bomb.exploded ? '#555' : '#ff3030'; x.fillRect(bx - 3 * dpr, bz - 3 * dpr, 6 * dpr, 6 * dpr); }
   // camera view centre
   const [cx, cz] = P(controls.target.x, controls.target.z); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = dpr; x.strokeRect(cx - 8 * dpr, cz - 8 * dpr, 16 * dpr, 16 * dpr);
   const live = state.phase !== 'plan', dot = (u, col, r) => { const [a, b] = P(u.x, u.z); x.beginPath(); x.arc(a, b, r * dpr, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#120c07'; x.stroke();
-    if (u.face !== undefined && u.alive) { x.beginPath(); x.moveTo(a, b); x.lineTo(a + Math.sin(u.face) * r * 2.2 * dpr, b + Math.cos(u.face) * r * 2.2 * dpr); x.strokeStyle = col; x.stroke(); } };
+    if (u.face !== undefined && u.alive) { x.beginPath(); x.moveTo(a, b); x.lineTo(a + f * Math.sin(u.face) * r * 2.2 * dpr, b + f * Math.cos(u.face) * r * 2.2 * dpr); x.strokeStyle = col; x.stroke(); } };
   const cross = (px, pz, col) => { const [a, b] = P(px, pz), s = 4 * dpr; x.strokeStyle = col; x.lineWidth = 2.2 * dpr; x.beginPath(); x.moveTo(a - s, b - s); x.lineTo(a + s, b + s); x.moveTo(a + s, b - s); x.lineTo(a - s, b + s); x.stroke(); };
   for (const u of units) {
     const mine = u.side === state.side || match.spectate, col = u.side === 'atk' ? '#5aa0ff' : '#ff8a2a';
@@ -3930,6 +3976,7 @@ function onClick(e) {
   else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; if (v === 'sniper' && p.side === 'def' && snipePlace(p, p.squad[+i])) toast(`${p.squad[+i].name} встал на место для АВП`); tone(660, 0.05, 'triangle', 0.1); }
   else if (d.order) { const [i, v] = d.order.split(':'); p.squad[+i].fall = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
   else if (d.zone) { const [i, z] = d.zone.split(':'), f = p.squad[+i]; f.zone = z; sel = +i; tone(700, 0.07, 'triangle', 0.15); }
+  else if (d.line) { const [i, z] = d.line.split(':'), f = p.squad[+i]; sel = +i; if (!placeOnLine(p, f, z)) toast('На этой линии все места заняты'); tone(700, 0.07, 'triangle', 0.15); }
   else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите силуэт на карте: туда встанет ${p.squad[sel].name}`); }
   else return;
   drawPlan(); buildUI();
@@ -4424,7 +4471,7 @@ function sizeFighters() {
   for (const u of units) { const d = cam.position.distanceTo(u.view.wrap.position), k = THREE.MathUtils.clamp(d / 55, 1, 1.7), sp = u.view.label.sp, px = d * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 2 / innerHeight, s = Math.max(0.2, px * (document.body.classList.contains('m') ? 78 : 112) / 4.6);
     u.view.wrap.scale.setScalar(k); sp.scale.set(4.6 * s / k, 1.3 * s / k, 1); sp.position.y = 2 + 0.8 * s / k; }
 }
-function drawFrame() { if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); sizeFighters(); learnDraw(); scenes[scene].draw(); placeMarks(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
+function drawFrame() { faceSide(); if (clock.now() - radarT > 0.1) { radarT = clock.now(); drawRadar(); } controls.update(); if (overlay.visible && slotGfx.visible) sizeSpots(); sizeFighters(); learnDraw(); scenes[scene].draw(); placeMarks(); drawLife(); shaken(() => renderer.render(scene3, cam)); if (gunShow && !$('#wpop').hidden) gunStage(1 / 60); }
 function frame(now) { if (now) keepPace(now); tick(); requestAnimationFrame(frame); }
 function timer() { if (document.visibilityState === 'visible' && clock.now() - last > 0.1) tick(); }
 
@@ -4470,7 +4517,7 @@ async function boot() {
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
   setDoors(mapRoot); buildEdges(); setCover(mapRoot); fogInit(mapRoot);
-  worldSkin(mapRoot); await mapLook(mapRoot);
+  worldSkin(mapRoot); await mapLook(mapRoot); openPlant(mapRoot);
   slots = MAPDATA.spots.map(({ id, label, x, y, z, fits, look = [0], on, odds = 1 }) => { look = look.map(a => a * Math.PI / 180); if (on) return { name: id, label, fits, odds, look, on, x, y, z }; const n = nodePos(snap(x, z, y)), free = walkable(cellIdx(x, z)); return { name: id, label, fits, odds, look, x: free ? x : n.x, y: free ? groundY(x, z, y) : n.y, z: free ? z : n.z }; });
   for (const s of slots) if (s.on) { EDGE[cellIdx(s.x, s.z)] = 1; // from the top of a crate he sees the floor below, and he is seen over it
     for (let z = s.z - 1.5; z <= s.z + 1.5; z += R) for (let x = s.x - 1.5; x <= s.x + 1.5; x += R) { const i = cellIdx(x, z); if (i >= 0 && !SIGHT[i] && COVER[i] > 0 && COVER[i] < s.y + 0.2) SIGHT[i] = 1; } }
