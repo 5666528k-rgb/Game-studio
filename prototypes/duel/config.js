@@ -315,6 +315,7 @@ window.MAPDATA = {
   // Areas are [colFrom, rowFrom, colTo, rowTo] on the grid: column A = 0..1, B = 1..2; row 15 = 15..16.
   // The open side: no outer wall in front of the attack's start (from x0 to x1 at z), and the sand outside falls from the highest floor to the yard's between the two z of sand
   open: { x0: 3, x1: 25.8, z: 95, thick: 0.53, top: 4.8, sand: [62, 84],
+    plant: [[41.4, 56.15, 0.6, 1.35], [22.75, 42.05, 8, 8.65], [41.4, 42.05, 0.6, 8.65]], // walls behind the plant that are put away while the player looks from there: x from, to, z from, to
     west: [[17.6, 26.3, -3.2], [61.3, 74.3, 0]] }, // where only a kerb closes the map on the west: from z, to z, floor there
   spawn: { name: 'Старт атаки', color: '#4c8fe0', area: [0.9, 16.15, 4.2, 16.8] },
   plan_view: [33, 38, 66, 78], // the camera of the plan: middle x, z and width, depth in metres that must fit, so every hiding place shows
@@ -359,6 +360,7 @@ window.MAPDATA = {
     { id: 'N44', label: 'Спуск в яму', x: 49.3, z: 62.7, y: -1.4, fits: ['support', 'sniper'], look: [-118] },
     { id: 'N45', label: 'Лестница ямы', x: 58.2, z: 70, y: 1.4, fits: ['support', 'sniper'], look: [-133] },
   ],
+  spot_lines: { N17: 'long', N31: 'plant', N34: 'plant' }, // the line of a hiding place where the nearest route says otherwise
   spots_first: ['N4', 'N32', 'N33', 'N12', 'N9', 'N38', 'N3'], // where fighters the player left without a place go, in this order
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
   // runTo: [x, z] where the run ends (the person's marks, 2026-12-22): long: before the first doors; short: where the open yard ends; mid: level with short

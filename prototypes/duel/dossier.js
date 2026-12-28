@@ -51,7 +51,7 @@ function drawDossier() {
 /** The small map: a dot where each enemy was first met, over the radar's picture. */
 function dossierMap(p) {
   const cv = $('#dmap'); if (!cv || !radar.base) return; const css = cv.clientWidth || 200, dpr = Math.min(devicePixelRatio, 2), k = css * dpr / radar.W; cv.width = css * dpr; cv.height = radar.D * k; cv.style.height = cv.height / dpr + 'px';
-  const x = cv.getContext('2d'), foe = foeOf(p); x.drawImage(radar.base, 0, 0, cv.width, cv.height); x.fillStyle = '#ff3030'; x.fillRect(bomb.x * k - 3 * dpr, bomb.z * k - 3 * dpr, 6 * dpr, 6 * dpr);
+  const x = cv.getContext('2d'), foe = foeOf(p); if (nearZ() < 0) { x.translate(cv.width, cv.height); x.rotate(Math.PI); } x.drawImage(radar.base, 0, 0, cv.width, cv.height); x.fillStyle = '#ff3030'; x.fillRect(bomb.x * k - 3 * dpr, bomb.z * k - 3 * dpr, 6 * dpr, 6 * dpr);
   const rounds = (p.dossier || []).filter(r => r.side === foe.side); [...rounds].reverse().forEach((r, n) => { const age = rounds.length - 1 - n; x.globalAlpha = Math.max(0.25, 1 - age * 0.22);
     for (const q of r.list) { x.beginPath(); x.arc(q.first.x * k, q.first.z * k, 4.2 * dpr, 0, 7); x.lineWidth = 1.6 * dpr; if (q.seen) { x.fillStyle = foe.side === 'atk' ? '#5aa0ff' : '#ff8a2a'; x.fill(); x.strokeStyle = '#120c07'; } else x.strokeStyle = foe.side === 'atk' ? '#5aa0ff' : '#ff8a2a'; x.stroke(); } }); x.globalAlpha = 1;
 }
