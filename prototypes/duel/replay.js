@@ -44,41 +44,41 @@ const between = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n 
 /** Why this fighter fell, in one or two short sentences: the most telling facts first. run: everyone the same enemy took in a row. */
 function deathWhy(d, trade, run) {
   const r = REPLAY.rec, by = d.by >= 0 && r.units[d.by].name, out = [], place = `«${placeName(d.at)}»`;
-  if (d.what === 'Заряд') return `Его накрыло взрывом бомбы у места ${place}.`;
-  if (run.length > 1 && by) { const s = run[run.length - 1].t - d.t; return `${by}${d.foeGun ? ' с оружием ' + W(d.foeGun).name : ''} снял их по одному${s >= 0.5 ? ` за ${secs(s)} с` : ''}, первого у места ${place}. ${trade ? 'Потом его разменяли.' : 'Размена не было.'}`; }
-  if (d.what === 'Огонь') out.push(`Сгорел в огне у места ${place}`);
-  else if (d.what === 'HE') out.push(`Погиб от осколочной гранаты у места ${place}`);
-  else if (by) out.push(`${by} попал ${d.head ? 'в голову ' : ''}с ${Math.max(1, Math.round(d.dist))} м${d.foeGun ? ', ' + W(d.foeGun).name : ''}. Место: ${place}`);
-  const why = d.defusing ? 'Он обезвреживал бомбу, и его никто не прикрыл' : d.planting ? 'Он ставил бомбу, и его никто не прикрыл' : d.blind ? 'Он был ослеплён' : d.what === 'Огонь' || d.what === 'HE' ? (d.hp < 60 ? `Перед этим у него оставалось ${d.hp} здоровья` : '') :
-    d.against > 1 ? `Он вышел один против ${d.against === 2 ? 'двоих' : d.against === 3 ? 'троих' : d.against === 4 ? 'четверых' : 'пятерых'}` : d.back ? 'Стреляли сбоку или в спину, он не успел развернуться' : d.busy ? 'У него были заняты руки' : d.hp < 50 ? `Он вышел раненым: ${d.hp} здоровья` :
-    d.ran && d.foeStood ? 'Он бежал, а враг стоял и ждал' : d.smoke ? 'Он стоял в дыму и увидел врага позже' : d.gun && d.foeGun && W(d.foeGun).price - W(d.gun).price >= tune.replay_gun_gap ? `Его оружие слабее: ${W(d.gun).name}` : !d.shotBack ? 'Враг выстрелил раньше' : 'Он ответил, но проиграл перестрелку';
-  if (why) out.push(why); if (by) out.push(trade ? `Разменяли через ${secs(trade.t - d.t)} с` : 'Размена не было');
+  if (d.what === tr('Заряд')) return tr`Его накрыло взрывом бомбы у места ${place}.`;
+  if (run.length > 1 && by) { const s = run[run.length - 1].t - d.t; return tr`${by}${d.foeGun ? tr(' с оружием ') + W(d.foeGun).name : ''} снял их по одному${s >= 0.5 ? tr` за ${secs(s)} с` : ''}, первого у места ${place}. ${trade ? tr('Потом его разменяли.') : tr('Размена не было.')}`; }
+  if (d.what === tr('Огонь')) out.push(tr`Сгорел в огне у места ${place}`);
+  else if (d.what === 'HE') out.push(tr`Погиб от осколочной гранаты у места ${place}`);
+  else if (by) out.push(tr`${by} попал ${d.head ? tr('в голову ') : ''}с ${Math.max(1, Math.round(d.dist))} м${d.foeGun ? ', ' + W(d.foeGun).name : ''}. Место: ${place}`);
+  const why = d.defusing ? tr('Он обезвреживал бомбу, и его никто не прикрыл') : d.planting ? tr('Он ставил бомбу, и его никто не прикрыл') : d.blind ? tr('Он был ослеплён') : d.what === tr('Огонь') || d.what === 'HE' ? (d.hp < 60 ? tr`Перед этим у него оставалось ${d.hp} здоровья` : '') :
+    d.against > 1 ? tr`Он вышел один против ${d.against === 2 ? tr('двоих') : d.against === 3 ? tr('троих') : d.against === 4 ? tr('четверых') : tr('пятерых')}` : d.back ? tr('Стреляли сбоку или в спину, он не успел развернуться') : d.busy ? tr('У него были заняты руки') : d.hp < 50 ? tr`Он вышел раненым: ${d.hp} здоровья` :
+    d.ran && d.foeStood ? tr('Он бежал, а враг стоял и ждал') : d.smoke ? tr('Он стоял в дыму и увидел врага позже') : d.gun && d.foeGun && W(d.foeGun).price - W(d.gun).price >= tune.replay_gun_gap ? tr`Его оружие слабее: ${W(d.gun).name}` : !d.shotBack ? tr('Враг выстрелил раньше') : tr('Он ответил, но проиграл перестрелку');
+  if (why) out.push(why); if (by) out.push(trade ? tr`Разменяли через ${secs(trade.t - d.t)} с` : tr('Размена не было'));
   return out.join('. ') + '.';
 }
 /** Up to three moments that cost the losing side the round, in order of time: {t, t0, t1, at, sep, who, by, title, text}. own: the player at the screen lost. */
 function findMoments(loser, own) {
-  const r = REPLAY.rec, foe = own ? '' : ' врага', name = k => r.units[k].name, res = state.result, all = [], lost = r.deaths.filter(d => d.side === loser), used = new Set();
+  const r = REPLAY.rec, foe = own ? '' : tr(' врага'), name = k => r.units[k].name, res = state.result, all = [], lost = r.deaths.filter(d => d.side === loser), used = new Set();
   const tradeOf = d => r.deaths.find(k => k.who === d.by && k.t > d.t && k.t - d.t < tune.replay_trade);
   const one = (list, title, w) => { const d = list[0], z = list[list.length - 1], from = d.from || d.at, mid = { x: (d.at.x + from.x) / 2, y: (d.at.y + from.y) / 2, z: (d.at.z + from.z) / 2 };
     all.push({ t: d.t, t1: z.t, at: mid, sep: farFrom(d.at, from), who: list.map(q => q.who), by: d.by, title, text: deathWhy(d, tradeOf(z), list), w }); };
   lost.forEach((d, i) => {
-    if (used.has(d) || d.what === 'Заряд') return; const run = [d]; for (const q of lost.slice(i + 1)) if (q.by >= 0 && q.by === d.by && q.t - run[run.length - 1].t < tune.replay_combo) run.push(q);
+    if (used.has(d) || d.what === tr('Заряд')) return; const run = [d]; for (const q of lost.slice(i + 1)) if (q.by >= 0 && q.by === d.by && q.t - run[run.length - 1].t < tune.replay_combo) run.push(q);
     run.forEach(q => used.add(q)); const last = run[run.length - 1], even = d.left + 1 >= d.foes && last.left < last.foes, w = (i === 0 ? 2 : 0) + (run.length - 1) * 2.5 + (d.defusing ? 4 : 0) + (tradeOf(d) ? 0 : 1) + (even ? 1.5 : 0) + (last.left === 0 ? 1.2 : 0) + (d.back || d.blind ? 0.5 : 0);
-    one(run, run.length > 1 ? `${run.length === 2 ? 'Двое' : run.length === 3 ? 'Трое' : 'Четверо'}${foe} подряд: ${run.map(q => name(q.who)).join(', ')}` : d.defusing ? `Сорвали обезвреживание: ${name(d.who)}` : i === 0 ? `Первая потеря${foe}: ${name(d.who)}` : last.left === 0 ? `Последний боец${foe}: ${name(d.who)}` : even ? `${own ? 'Остались в меньшинстве' : 'Враг в меньшинстве'}: ${name(d.who)}, ${d.left} против ${d.foes}` : `Потеря${foe}: ${name(d.who)}, осталось ${d.left}`, w);
+    one(run, run.length > 1 ? tr`${run.length === 2 ? tr('Двое') : run.length === 3 ? tr('Трое') : tr('Четверо')}${foe} подряд: ${run.map(q => name(q.who)).join(', ')}` : d.defusing ? tr`Сорвали обезвреживание: ${name(d.who)}` : i === 0 ? tr`Первая потеря${foe}: ${name(d.who)}` : last.left === 0 ? tr`Последний боец${foe}: ${name(d.who)}` : even ? tr`${own ? tr('Остались в меньшинстве') : tr('Враг в меньшинстве')}: ${name(d.who)}, ${d.left} против ${d.foes}` : tr`Потеря${foe}: ${name(d.who)}, осталось ${d.left}`, w);
   });
   if (res.how === 'obj') { // the bomb decided it
-    const alive = r.units.map((u, k) => k).filter(k => r.units[k].side === loser && !r.deaths.some(d => d.who === k && d.what !== 'Заряд')), dist = k => farFrom(r.units[k], bomb), near = [...alive].sort((a, b) => dist(a) - dist(b))[0];
-    const left = alive.length ? `Живых оставалось ${alive.length}, ближе всех ${name(near)}: ${Math.round(dist(near))} м до бомбы.` : '', at = { x: bomb.x, y: bomb.y, z: bomb.z };
-    if (res.winner === 'atk' && bomb.planted) all.push({ t: r.end, t0: Math.max(0, r.end - defuseTime()), t1: r.end, at, sep: 12, who: [], by: -1, title: own ? 'Бомбу обезвредили' : 'Бомба обезврежена', text: `Обезвреживание заняло ${secs(defuseTime())} с, и ему не помешали. ${left}`, w: 6 });
-    else if (res.winner === 'atk') all.push({ t: r.end, t1: r.end, at, sep: 12, who: [], by: -1, title: 'Бомбу не заложили', text: `За ${tune.round_time} с до бомбы никто не добрался. ${left}`, w: 6 });
-    else { const best = Math.max(...r.frames.map(f => f.b[2])); all.push({ t: r.end, t1: r.end, at, sep: 16, who: [], by: -1, title: 'Не хватило времени', text: `${best > 0.5 ? `Обезвреживание прервали на ${secs(best)} с из ${secs(defuseTime())}. ` : 'Обезвредить бомбу никто не начал. '}${left}`, w: 6 }); }
+    const alive = r.units.map((u, k) => k).filter(k => r.units[k].side === loser && !r.deaths.some(d => d.who === k && d.what !== tr('Заряд'))), dist = k => farFrom(r.units[k], bomb), near = [...alive].sort((a, b) => dist(a) - dist(b))[0];
+    const left = alive.length ? tr`Живых оставалось ${alive.length}, ближе всех ${name(near)}: ${Math.round(dist(near))} м до бомбы.` : '', at = { x: bomb.x, y: bomb.y, z: bomb.z };
+    if (res.winner === 'atk' && bomb.planted) all.push({ t: r.end, t0: Math.max(0, r.end - defuseTime()), t1: r.end, at, sep: 12, who: [], by: -1, title: own ? tr('Бомбу обезвредили') : tr('Бомба обезврежена'), text: tr`Обезвреживание заняло ${secs(defuseTime())} с, и ему не помешали. ${left}`, w: 6 });
+    else if (res.winner === 'atk') all.push({ t: r.end, t1: r.end, at, sep: 12, who: [], by: -1, title: tr('Бомбу не заложили'), text: tr`За ${tune.round_time} с до бомбы никто не добрался. ${left}`, w: 6 });
+    else { const best = Math.max(...r.frames.map(f => f.b[2])); all.push({ t: r.end, t1: r.end, at, sep: 16, who: [], by: -1, title: tr('Не хватило времени'), text: `${best > 0.5 ? tr`Обезвреживание прервали на ${secs(best)} с из ${secs(defuseTime())}. ` : tr('Обезвредить бомбу никто не начал. ')}${left}`, w: 6 }); }
   }
   return all.sort((a, b) => b.w - a.w).slice(0, tune.replay_moments).sort((a, b) => a.t - b.t);
 }
 /** Whose loss the moments explain, and the heading over them. */
 function whyTitle() {
-  const lose = state.result.winner === 'atk' ? 'def' : 'atk'; if (match.mode === 'hotseat') return `Почему проиграла ${SIDE_NAME[lose].toLowerCase()}`;
-  return sideOwner(lose) === my() ? 'Почему проиграли' : 'Почему выиграли';
+  const lose = state.result.winner === 'atk' ? 'def' : 'atk'; if (match.mode === 'hotseat') return tr`Почему проиграла ${SIDE_NAME[lose].toLowerCase()}`;
+  return sideOwner(lose) === my() ? tr('Почему проиграли') : tr('Почему выиграли');
 }
 const moments = () => { const r = REPLAY.rec; if (!r || !state.result) return []; const lose = state.result.winner === 'atk' ? 'def' : 'atk'; return r.moments ||= findMoments(lose, match.mode === 'hotseat' || sideOwner(lose) === my()); };
 /** The block on the results screen: three moments to press and the whole round once more. */
@@ -189,17 +189,17 @@ const SPEEDS = [0.5, 1, 2];
 /** The bar under the replay; its moving parts are refreshed by replayBar, so a finger on the timeline is never cut off. */
 function replayHTML() {
   const r = REPLAY.rec, pc = t => (t / r.end * 100).toFixed(2) + '%';
-  return `<div class="rtext"></div><div class="rline"><button data-rplay aria-label="Пауза"></button><div class="rtrack"><input type="range" min="0" max="${r.end.toFixed(2)}" step="0.05" value="0" aria-label="Время раунда">${r.deaths.map(d => `<i class="${d.side}" style="left:${pc(d.t)}"></i>`).join('')}</div><span class="rtime"></span></div>
-    <div class="rbtns">${moments().map((m, k) => `<button data-moment="${k}" title="${esc(m.title)}">Момент ${k + 1}<small>${clockText(m.t)}</small></button>`).join('')}<button data-replay title="Весь раунд с начала">Весь раунд</button><span class="seg">${SPEEDS.map(s => `<button data-rspeed="${s}">×${String(s).replace('.', ',')}</button>`).join('')}</span><button data-rback>К итогам</button></div>`;
+  return tr`<div class="rtext"></div><div class="rline"><button data-rplay aria-label="Пауза"></button><div class="rtrack"><input type="range" min="0" max="${r.end.toFixed(2)}" step="0.05" value="0" aria-label="Время раунда">${r.deaths.map(d => `<i class="${d.side}" style="left:${pc(d.t)}"></i>`).join('')}</div><span class="rtime"></span></div>
+    <div class="rbtns">${moments().map((m, k) => tr`<button data-moment="${k}" title="${esc(m.title)}">Момент ${k + 1}<small>${clockText(m.t)}</small></button>`).join('')}<button data-replay title="Весь раунд с начала">Весь раунд</button><span class="seg">${SPEEDS.map(s => `<button data-rspeed="${s}">×${String(s).replace('.', ',')}</button>`).join('')}</span><button data-rback>К итогам</button></div>`;
 }
 /** Refresh the time, the pressed buttons, the words of the moment, the row of fighters and the feed. */
 function replayBar() {
   const el = $('#replay'), m = moments()[REPLAY.moment], inp = el.querySelector('input'); if (!inp) return;
-  const b = el.querySelector('[data-rplay]'), icon = REPLAY.playing ? '❚❚' : '▶'; if (b.textContent !== icon) { b.textContent = icon; b.setAttribute('aria-label', REPLAY.playing ? 'Пауза' : 'Играть'); }
+  const b = el.querySelector('[data-rplay]'), icon = REPLAY.playing ? '❚❚' : '▶'; if (b.textContent !== icon) { b.textContent = icon; b.setAttribute('aria-label', REPLAY.playing ? tr('Пауза') : tr('Играть')); }
   if (document.activeElement !== inp || REPLAY.playing) inp.value = REPLAY.t; inp.style.setProperty('--p', REPLAY.t / REPLAY.rec.end * 100 + '%'); setHTML(el.querySelector('.rtime'), `${clockText(REPLAY.t)}<small> / ${clockText(REPLAY.rec.end)}</small>`);
-  setHTML(el.querySelector('.rtext'), m ? `<b>${esc(m.title)}</b> ${esc(m.text)}` : '<b>Весь раунд.</b> Видно обе команды. Крестики на шкале — потери: синие у атаки, оранжевые у защиты.');
+  setHTML(el.querySelector('.rtext'), m ? `<b>${esc(m.title)}</b> ${esc(m.text)}` : tr('<b>Весь раунд.</b> Видно обе команды. Крестики на шкале — потери: синие у атаки, оранжевые у защиты.'));
   el.querySelectorAll('[data-moment]').forEach(q => q.setAttribute('aria-pressed', +q.dataset.moment === REPLAY.moment)); el.querySelectorAll('[data-rspeed]').forEach(q => q.setAttribute('aria-pressed', +q.dataset.rspeed === REPLAY.speed)); el.querySelector('[data-replay]').setAttribute('aria-pressed', REPLAY.moment < 0);
-  drawSquads(true, true); setHTML($('#timer'), `<small>повтор</small>${clockText(REPLAY.t)}`); $('#timer').className = ''; renderFeed(REPLAY.t);
+  drawSquads(true, true); setHTML($('#timer'), tr`<small>повтор</small>${clockText(REPLAY.t)}`); $('#timer').className = ''; renderFeed(REPLAY.t);
 }
 /** A press on one of the replay's buttons; true when it was one. */
 function replayClick(d) {

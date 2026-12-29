@@ -15,7 +15,7 @@
   const line = (table, x, k) => { if (x <= table[0][0]) return table[0][k]; for (let i = 1; i < table.length; i++) if (x <= table[i][0]) { const a = table[i - 1], b = table[i]; return a[k] + (b[k] - a[k]) * (x - a[0]) / (b[0] - a[0]); } return table[table.length - 1][k]; };
   const cap = v => Math.max(20, Math.min(99, Math.round(v)));
   /** What may be typed in: [name, label, least, most, example]. An empty field is the average of his rating. */
-  const FIELDS = [['premier', 'Рейтинг Премьер', 0, 45000, '22000'], ['hs', 'Хедшоты, %', 1, 100, '45'], ['acc', 'Точность, %', 1, 60, '17'], ['kd', 'Убийства / смерти (K/D)', 0.1, 5, '1.1'], ['matches', 'Матчей сыграно', 1, 50000, '900']];
+  const FIELDS = [['premier', tr('Рейтинг Премьер'), 0, 45000, '22000'], ['hs', tr('Хедшоты, %'), 1, 100, '45'], ['acc', tr('Точность, %'), 1, 60, '17'], ['kd', tr('Убийства / смерти (K/D)'), 0.1, 5, '1.1'], ['matches', tr('Матчей сыграно'), 1, 50000, '900']];
   /** The averages of a rating: what an empty field stands for. */
   const averages = premier => ({ hs: line(BANDS, premier, 1), kd: line(BANDS, premier, 2), acc: MEAN_ACC });
   /** A real player's statistics turned into the card's three numbers. Reaction is an estimate from rating and K/D: no open source measures it. */
@@ -27,8 +27,8 @@
   /** Read the form's texts: { stats } or { bad: the label of the field that is wrong }. */
   function readStats(texts) {
     const stats = {};
-    for (const [id, label, least, most] of FIELDS) { const t = String(texts[id] ?? '').replace(/[\s%]/g, '').replace(',', '.'); if (!t) continue; const v = Number(t); if (!(v >= least && v <= most)) return { bad: `${label}: от ${least} до ${most}` }; stats[id] = v; }
-    return Object.keys(stats).some(k => k !== 'matches') ? { stats } : { bad: 'Впишите хотя бы рейтинг или хедшоты' };
+    for (const [id, label, least, most] of FIELDS) { const t = String(texts[id] ?? '').replace(/[\s%]/g, '').replace(',', '.'); if (!t) continue; const v = Number(t); if (!(v >= least && v <= most)) return { bad: tr`${label}: от ${least} до ${most}` }; stats[id] = v; }
+    return Object.keys(stats).some(k => k !== 'matches') ? { stats } : { bad: tr('Впишите хотя бы рейтинг или хедшоты') };
   }
   const cleanName = n => String(n ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 
@@ -53,11 +53,11 @@
 
   // Invented players only: real people come in through their own statistics, with their consent. The first five are the squad a new captain has, the next five the rival's.
   const ALL = [
-    ['falcon', 'Сокол', 'Капитан', 62, 58, 60], ['thunder', 'Гром', 'Бьёт в голову', 54, 56, 72], ['vega', 'Вега', 'Ровная стрельба', 67, 58, 53], ['storm', 'Шторм', 'Быстрый', 54, 70, 55], ['lynx', 'Рысь', 'Универсал', 61, 61, 60],
-    ['scorpion', 'Скорпион', 'Капитан', 60, 62, 58], ['cobra', 'Кобра', 'Быстрая', 55, 70, 54], ['jackal', 'Шакал', 'Бьёт в голову', 56, 53, 72], ['varan', 'Варан', 'Ровная стрельба', 68, 55, 55], ['viper', 'Гюрза', 'Универсал', 61, 60, 61],
-    ['pup', 'Щенок', 'Новичок, 16 лет', 44, 62, 46], ['clerk', 'Бухгалтер', 'Играет после работы', 57, 41, 50], ['spark', 'Искра', 'Молодой талант, 17 лет', 60, 86, 58], ['grandpa', 'Дед', 'Ветеран, 38 лет', 79, 42, 74], ['fuse', 'Фитиль', 'Горячая голова', 52, 78, 64],
-    ['anchor', 'Якорь', 'Держит точку', 74, 62, 60], ['blizzard', 'Метель', 'Очередями', 78, 68, 48], ['barge', 'Баржа', 'Медленный, но меткий', 83, 46, 66], ['nail', 'Гвоздь', 'Только в голову', 61, 66, 92], ['comet', 'Комета', 'Первый в бою', 70, 88, 62],
-    ['count', 'Граф', 'Хладнокровный', 82, 74, 70], ['razor', 'Бритва', 'Почти профи', 80, 84, 76], ['oracle', 'Оракул', 'Чемпион', 90, 86, 80], ['legend', 'Легенда', 'Один на поколение', 94, 93, 92],
+    ['falcon', tr('Сокол'), tr('Капитан'), 62, 58, 60], ['thunder', tr('Гром'), tr('Бьёт в голову'), 54, 56, 72], ['vega', tr('Вега'), tr('Ровная стрельба'), 67, 58, 53], ['storm', tr('Шторм'), tr('Быстрый'), 54, 70, 55], ['lynx', tr('Рысь'), tr('Универсал'), 61, 61, 60],
+    ['scorpion', tr('Скорпион'), tr('Капитан'), 60, 62, 58], ['cobra', tr('Кобра'), tr('Быстрая'), 55, 70, 54], ['jackal', tr('Шакал'), tr('Бьёт в голову'), 56, 53, 72], ['varan', tr('Варан'), tr('Ровная стрельба'), 68, 55, 55], ['viper', tr('Гюрза'), tr('Универсал'), 61, 60, 61],
+    ['pup', tr('Щенок'), tr('Новичок, 16 лет'), 44, 62, 46], ['clerk', tr('Бухгалтер'), tr('Играет после работы'), 57, 41, 50], ['spark', tr('Искра'), tr('Молодой талант, 17 лет'), 60, 86, 58], ['grandpa', tr('Дед'), tr('Ветеран, 38 лет'), 79, 42, 74], ['fuse', tr('Фитиль'), tr('Горячая голова'), 52, 78, 64],
+    ['anchor', tr('Якорь'), tr('Держит точку'), 74, 62, 60], ['blizzard', tr('Метель'), tr('Очередями'), 78, 68, 48], ['barge', tr('Баржа'), tr('Медленный, но меткий'), 83, 46, 66], ['nail', tr('Гвоздь'), tr('Только в голову'), 61, 66, 92], ['comet', tr('Комета'), tr('Первый в бою'), 70, 88, 62],
+    ['count', tr('Граф'), tr('Хладнокровный'), 82, 74, 70], ['razor', tr('Бритва'), tr('Почти профи'), 80, 84, 76], ['oracle', tr('Оракул'), tr('Чемпион'), 90, 86, 80], ['legend', tr('Легенда'), tr('Один на поколение'), 94, 93, 92],
   ].map(([id, name, who, aim, react, head]) => ({ id, name, who, aim, react, head }));
   const HOME = ALL.slice(0, 5).map(c => c.id), AWAY = ALL.slice(5, 10).map(c => c.id);
   const byId = id => ALL.find(c => c.id === id);
@@ -75,7 +75,7 @@
   function openClub(text, coins) {
     let d = null; try { d = JSON.parse(text); } catch (e) { /* a new one */ }
     d = d && typeof d === 'object' ? d : {};
-    const mine = (Array.isArray(d.mine) ? d.mine : []).map(c => { const ok = check(c); return ok && /^my\d+$/.test(c.id) ? { id: c.id, who: c.from === 'friend' ? 'Карточка друга' : 'По статистике', from: c.from === 'friend' ? 'friend' : 'stats', ...ok } : null; }).filter(Boolean);
+    const mine = (Array.isArray(d.mine) ? d.mine : []).map(c => { const ok = check(c); return ok && /^my\d+$/.test(c.id) ? { id: c.id, who: c.from === 'friend' ? tr('Карточка друга') : tr('По статистике'), from: c.from === 'friend' ? 'friend' : 'stats', ...ok } : null; }).filter(Boolean);
     const own = [...new Set([...HOME, ...(Array.isArray(d.own) ? d.own.filter(byId) : [])])], has = id => own.includes(id) || mine.some(c => c.id === id);
     const five = Array.isArray(d.five) && d.five.length === 5 && d.five.every(has) && new Set(d.five).size === 5 ? d.five : [...HOME];
     return { coins: Number.isFinite(d.coins) && d.coins >= 0 ? Math.floor(d.coins) : coins, own, mine, five };
@@ -88,7 +88,7 @@
   function put(club, slot, id) { if (!find(club, id) || !(club.own.includes(id) || club.mine.some(c => c.id === id))) return false; const at = club.five.indexOf(id); if (at >= 0) club.five[at] = club.five[slot]; club.five[slot] = id; return true; }
   /** Add a card made from statistics or a friend's code; the same name again renews that card. */
   function add(club, card, from) {
-    const ok = check(card); if (!ok) return null; const old = club.mine.find(c => c.name === ok.name), base = { who: from === 'friend' ? 'Карточка друга' : 'По статистике', from, ...ok };
+    const ok = check(card); if (!ok) return null; const old = club.mine.find(c => c.name === ok.name), base = { who: from === 'friend' ? tr('Карточка друга') : tr('По статистике'), from, ...ok };
     if (old) return Object.assign(old, base).id;
     const id = 'my' + (1 + Math.max(0, ...club.mine.map(c => +c.id.slice(2)))); club.mine.push({ id, ...base }); return id;
   }

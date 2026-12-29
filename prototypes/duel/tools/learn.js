@@ -9,7 +9,7 @@ const SIZE = { desk: [1440, 860], small: [1280, 720], upright: [390, 844], side:
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const ctx = await b.newContext({ viewport: { width: SIZE[0], height: SIZE[1] } }), p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-  await p.goto(URL + '?manual=1' + (out ? '' : '&render=cheap&fighters=old')); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 });
+  await p.goto(URL + '?manual=1&lang=' + (process.env.GAME_LANG || 'ru') + (out ? '' : '&render=cheap&fighters=old')); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 });
   if (mode === 'odds') { // how often a player who does as he is told wins each round, and how often each reason comes up
     const r = await p.evaluate(N => { const w = [[0, 0], [0, 0], [0, 0]], why = {}, len = [];
       for (let m = 0; m < N; m++) { CONFIG.seed = 77 + m * 13; learnStart(); match.seed = 77 + m * 13;
@@ -48,6 +48,6 @@ const SIZE = { desk: [1440, 860], small: [1280, 720], upright: [390, 844], side:
   function say2() { return p.evaluate(() => !!LEARN.live); }
   await press('#overlay [data-newmatch]'); assert.deepEqual(await p.evaluate(() => [!!match.learn, match.players[0].squad.length, match.players[0].bank, document.body.classList.contains('learn'), document.querySelector('#lbar').hidden]), [false, 5, 4000, false, true]); await shot('after');
   await p.evaluate(() => { localStorage.clear(); }); await p.reload(); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 }); await step(); await press('[data-learn=skip]'); assert.equal(await p.evaluate(() => scene), 'title'); await shot('menu');
-  await p.reload(); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 }); assert.equal(await p.evaluate(() => scene), 'title'); await press('[data-learn=start]'); assert.equal(await p.evaluate(() => match.learn), true);
+  await p.reload(); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 }); assert.equal(await p.evaluate(() => scene), 'title'); await press('#menu [data-act=learn]'); assert.equal(await p.evaluate(() => match.learn), true);
   console.log(errs.join('\n') || 'no errors'); await b.close(); if (errs.length) process.exit(1);
 })().catch(e => { console.error(e); process.exit(1); });

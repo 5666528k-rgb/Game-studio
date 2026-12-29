@@ -6,7 +6,7 @@
 // Prices, damage, armour penetration and fire rate are tuned against the genre's usual numbers;
 // every name in this file (game, weapons, places) is our own.
 /** The game's name, in one place: the title screen, the tab and the header read it (the person's pick, 2026-12-21). */
-window.GAME = { name: 'Autochess: Battle for Dust', tagline: 'Тактическая дуэль 1 на 1: ты капитан пятерых' };
+window.GAME = { name: 'Autochess: Battle for Dust', online: 'https://patch.gg/play/kuanysh-serikbayev/dust-autochess' }; // online: where the menu sends for a match over the network when this page cannot carry one
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.4, min: 0, max: 1, step: 0.05 },
@@ -274,7 +274,7 @@ window.CONFIG = {
 // side: only this side may buy it (the person's rule, 2026-12-22); a card can still give it to anyone.
 // range: m where that chance falls to almost nothing. kill: $ into the bank for a kill with it.
 window.ARMORY = {
-  tiers: [['pistol', 'Пистолеты'], ['smg', 'ПП и дробовики'], ['rifle', 'Винтовки'], ['sniper', 'Снайперская']],
+  tiers: [['pistol', tr('Пистолеты')], ['smg', tr('ПП и дробовики')], ['rifle', tr('Винтовки')], ['sniper', tr('Снайперская')]],
   weapons: [
     { id: 'p_std', name: 'M9', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, mag: 15, load: 2.0, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 300, starter: true },
     { id: 'p_heavy', name: 'M1911', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, mag: 7, load: 2.0, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
@@ -296,14 +296,14 @@ window.ARMORY = {
     sniper: { len: 1.25, grip: [-0.52, -0.1], fore: [-0.05, -0.1] },
   },
   armor: [ // index = armour level on a fighter
-    { id: 'none', name: 'Без брони', price: 0 },
-    { id: 'helmet', name: 'Броня со шлемом', price: 1000 }, // one kind only (the person's rule, 2026-12-22); CS2 sells the vest with a helmet for the same $1000
+    { id: 'none', name: tr('Без брони'), price: 0 },
+    { id: 'helmet', name: tr('Броня со шлемом'), price: 1000 }, // one kind only (the person's rule, 2026-12-22); CS2 sells the vest with a helmet for the same $1000
   ],
   grenades: [ // a slot of its own for every kind on each fighter (the person's rule, 2026-12-23); CS2 prices, where the attackers' fire grenade costs $500 since May 2024
-    { id: 'flash', name: 'Флеш', price: 200, rangeKey: 'flash_range_cells' },
-    { id: 'smoke', name: 'Дым', price: 300, rangeKey: 'smoke_range_cells' },
-    { id: 'he', name: 'Осколочная', price: 300, rangeKey: 'he_range_cells' },
-    { id: 'molotov', name: 'Молотов', price: 400, by: { atk: { name: 'Зажигательная', price: 500 } }, fire: true, rangeKey: 'fire_range_cells' },
+    { id: 'flash', name: tr('Флеш'), price: 200, rangeKey: 'flash_range_cells' },
+    { id: 'smoke', name: tr('Дым'), price: 300, rangeKey: 'smoke_range_cells' },
+    { id: 'he', name: tr('Осколочная'), price: 300, rangeKey: 'he_range_cells' },
+    { id: 'molotov', name: tr('Молотов'), price: 400, by: { atk: { name: tr('Зажигательная'), price: 500 } }, fire: true, rangeKey: 'fire_range_cells' },
   ],
 };
 
@@ -317,63 +317,63 @@ window.MAPDATA = {
   open: { x0: 3, x1: 25.8, z: 95, thick: 0.53, top: 4.8, sand: [62, 84],
     plant: [[41.4, 56.15, 0.6, 1.35], [22.75, 42.05, 8, 8.65], [41.4, 42.05, 0.6, 8.65]], // walls behind the plant that are put away while the player looks from there: x from, to, z from, to
     west: [[17.6, 26.3, -3.2], [61.3, 74.3, 0]] }, // where only a kerb closes the map on the west: from z, to z, floor there
-  spawn: { name: 'Старт атаки', color: '#4c8fe0', area: [0.9, 16.15, 4.2, 16.8] },
+  spawn: { name: tr('Старт атаки'), color: '#4c8fe0', area: [0.9, 16.15, 4.2, 16.8] },
   plan_view: [33, 38, 66, 78], // the camera of the plan: middle x, z and width, depth in metres that must fit, so every hiding place shows
   doors_swapped: ['mid'],      // door pairs whose left leaf opens toward the attack and the right one away; the others the other way round
   // Live hens (the person's rule, 2026-12-23): one to three at the attack's start, one in the yard over the pit, one or two on the plant
   hens: [{ at: 'spawn', min: 1, max: 3 }, { x: 43, z: 67, y: 0, min: 1, max: 1 }, { at: 'plant', min: 1, max: 2 }],
   // The plant: round the painted crates of the upper floor. The bomb lies in its middle; defenders start on it.
-  plant: { name: 'Плент', color: '#ff3b2f', area: [6.4, 2.6, 7.85, 3.8] },
+  plant: { name: tr('Плент'), color: '#ff3b2f', area: [6.4, 2.6, 7.85, 3.8] },
   // Hiding places of the defence, only these. The names are of the circles the person drew on 2026-12-22, moved to the same places of
   // the new map (2026-12-25), behind its own crates, cars and corners; The places and their ways to look are the person's drawing (2026-12-27). look: degrees, 0 = down the map, 90 = right; on: he stands on a crate there. x, z in metres, y: the floor there.
   spots: [
-    { id: 'N3', label: 'За ящиком', x: 40.6, z: 15.9, y: 2.4, fits: ['anchor'], look: [-65] },
-    { id: 'N4', label: 'Двойной', x: 35.9, z: 9.6, y: 2.4, fits: ['anchor', 'sniper'], look: [-25] },
-    { id: 'N6', label: 'Икс', x: 13.9, z: 21.8, y: -3.2, fits: ['support'], look: [-50] },
-    { id: 'N7', label: 'Верх лестницы', x: 28, z: 26.8, y: 2.4, fits: ['anchor'], look: [107, -18] },
-    { id: 'N8', label: 'Угол у машины', x: 60.4, z: 32.7, y: 0, fits: ['support'], look: [-73] },
-    { id: 'N9', label: 'Ящик шорта', x: 28.1, z: 44.1, y: 1.81, fits: ['support'], look: [-87], on: true },
-    { id: 'N10', label: 'Двери мида', x: 7.4, z: 36.8, y: -3.2, fits: ['support'], look: [-134] },
-    { id: 'N11', label: 'Под лестницей', x: 27.4, z: 35, y: 0, fits: ['support'], look: [-28] },
-    { id: 'N12', label: 'Угол лонга', x: 46.8, z: 26.4, y: 0, fits: ['anchor', 'support'], look: [36] },
-    { id: 'N14', label: 'Ниша лонга', x: 62.4, z: 54.2, y: 0, fits: ['support'], look: [-80] },
-    { id: 'N17', label: 'Яма', x: 54.7, z: 72.9, y: -4.3, fits: ['support'], look: [-175] },
-    { id: 'N18', label: 'Тупик', x: 41.2, z: 72.6, y: 0, fits: ['support'], look: [-172] },
-    { id: 'N20', label: 'Край плента', x: 43, z: 4.2, y: 3.2, fits: ['anchor'], look: [4] },
-    { id: 'N21', label: 'Пандус', x: 49.2, z: 15.8, y: 1.2, fits: ['support'], look: [12] },
-    { id: 'N25', label: 'Вход в тупик', x: 38.7, z: 58.8, y: 0, fits: ['support'], look: [-87] },
-    { id: 'N26', label: 'Арка шорта', x: 13.4, z: 39.2, y: 0, fits: ['support'], look: [-1] },
-    { id: 'N28', label: 'Проход мида', x: 8.2, z: 27.9, y: -3.2, fits: ['support'], look: [-38] },
-    { id: 'N31', label: 'У двойного', x: 29.5, z: 10.4, y: 2.4, fits: ['anchor'], look: [36] },
-    { id: 'N32', label: 'За плентом', x: 44.6, z: 7.1, y: 2.9, fits: ['anchor', 'sniper'], look: [-41, 37] },
-    { id: 'N33', label: 'За зелёным ящиком', x: 47, z: 14, y: 2.4, fits: ['anchor'], look: [-26, 63] },
-    { id: 'N34', label: 'На ящиках', x: 30.6, z: 19.3, y: 1.62, fits: ['anchor'], look: [-20, -55, 72], on: true },
-    { id: 'N35', label: 'Угол под плентом', x: 40.6, z: 19.9, y: 0, fits: ['support'], look: [28] },
-    { id: 'N36', label: 'За зелёным на миде', x: 18.7, z: 19.7, y: -3.2, fits: ['support'], look: [-47] },
-    { id: 'N37', label: 'Дверь мида', x: 1.7, z: 36.8, y: -3.2, fits: ['support'], look: [87] },
-    { id: 'N38', label: 'За кузовом', x: 61, z: 26.4, y: 0, fits: ['anchor', 'sniper'], look: [-91, -26] },
-    { id: 'N39', label: 'Угол над синим', x: 48.9, z: 47.9, y: 0, fits: ['support'], look: [-44] },
-    { id: 'N40', label: 'Ящик у синего', x: 39.9, z: 49.5, y: 0.91, fits: ['support'], look: [-10], on: true },
-    { id: 'N41', label: 'Дверь лонга', x: 30, z: 58.6, y: 0, fits: ['support'], look: [102] },
-    { id: 'N42', label: 'Внутри дверей', x: 30.1, z: 70.6, y: 0, fits: ['support'], look: [95] },
-    { id: 'N43', label: 'Стена тупика', x: 41.4, z: 63.8, y: 0, fits: ['support'], look: [180] },
-    { id: 'N44', label: 'Спуск в яму', x: 49.3, z: 62.7, y: -1.4, fits: ['support', 'sniper'], look: [-118] },
-    { id: 'N45', label: 'Лестница ямы', x: 58.2, z: 70, y: 1.4, fits: ['support', 'sniper'], look: [-133] },
+    { id: 'N3', label: tr('За ящиком'), x: 40.6, z: 15.9, y: 2.4, fits: ['anchor'], look: [-65] },
+    { id: 'N4', label: tr('Двойной'), x: 35.9, z: 9.6, y: 2.4, fits: ['anchor', 'sniper'], look: [-25] },
+    { id: 'N6', label: tr('Икс'), x: 13.9, z: 21.8, y: -3.2, fits: ['support'], look: [-50] },
+    { id: 'N7', label: tr('Верх лестницы'), x: 28, z: 26.8, y: 2.4, fits: ['anchor'], look: [107, -18] },
+    { id: 'N8', label: tr('Угол у машины'), x: 60.4, z: 32.7, y: 0, fits: ['support'], look: [-73] },
+    { id: 'N9', label: tr('Ящик шорта'), x: 28.1, z: 44.1, y: 1.81, fits: ['support'], look: [-87], on: true },
+    { id: 'N10', label: tr('Двери мида'), x: 7.4, z: 36.8, y: -3.2, fits: ['support'], look: [-134] },
+    { id: 'N11', label: tr('Под лестницей'), x: 27.4, z: 35, y: 0, fits: ['support'], look: [-28] },
+    { id: 'N12', label: tr('Угол лонга'), x: 46.8, z: 26.4, y: 0, fits: ['anchor', 'support'], look: [36] },
+    { id: 'N14', label: tr('Ниша лонга'), x: 62.4, z: 54.2, y: 0, fits: ['support'], look: [-80] },
+    { id: 'N17', label: tr('Яма'), x: 54.7, z: 72.9, y: -4.3, fits: ['support'], look: [-175] },
+    { id: 'N18', label: tr('Тупик'), x: 41.2, z: 72.6, y: 0, fits: ['support'], look: [-172] },
+    { id: 'N20', label: tr('Край плента'), x: 43, z: 4.2, y: 3.2, fits: ['anchor'], look: [4] },
+    { id: 'N21', label: tr('Пандус'), x: 49.2, z: 15.8, y: 1.2, fits: ['support'], look: [12] },
+    { id: 'N25', label: tr('Вход в тупик'), x: 38.7, z: 58.8, y: 0, fits: ['support'], look: [-87] },
+    { id: 'N26', label: tr('Арка шорта'), x: 13.4, z: 39.2, y: 0, fits: ['support'], look: [-1] },
+    { id: 'N28', label: tr('Проход мида'), x: 8.2, z: 27.9, y: -3.2, fits: ['support'], look: [-38] },
+    { id: 'N31', label: tr('У двойного'), x: 29.5, z: 10.4, y: 2.4, fits: ['anchor'], look: [36] },
+    { id: 'N32', label: tr('За плентом'), x: 44.6, z: 7.1, y: 2.9, fits: ['anchor', 'sniper'], look: [-41, 37] },
+    { id: 'N33', label: tr('За зелёным ящиком'), x: 47, z: 14, y: 2.4, fits: ['anchor'], look: [-26, 63] },
+    { id: 'N34', label: tr('На ящиках'), x: 30.6, z: 19.3, y: 1.62, fits: ['anchor'], look: [-20, -55, 72], on: true },
+    { id: 'N35', label: tr('Угол под плентом'), x: 40.6, z: 19.9, y: 0, fits: ['support'], look: [28] },
+    { id: 'N36', label: tr('За зелёным на миде'), x: 18.7, z: 19.7, y: -3.2, fits: ['support'], look: [-47] },
+    { id: 'N37', label: tr('Дверь мида'), x: 1.7, z: 36.8, y: -3.2, fits: ['support'], look: [87] },
+    { id: 'N38', label: tr('За кузовом'), x: 61, z: 26.4, y: 0, fits: ['anchor', 'sniper'], look: [-91, -26] },
+    { id: 'N39', label: tr('Угол над синим'), x: 48.9, z: 47.9, y: 0, fits: ['support'], look: [-44] },
+    { id: 'N40', label: tr('Ящик у синего'), x: 39.9, z: 49.5, y: 0.91, fits: ['support'], look: [-10], on: true },
+    { id: 'N41', label: tr('Дверь лонга'), x: 30, z: 58.6, y: 0, fits: ['support'], look: [102] },
+    { id: 'N42', label: tr('Внутри дверей'), x: 30.1, z: 70.6, y: 0, fits: ['support'], look: [95] },
+    { id: 'N43', label: tr('Стена тупика'), x: 41.4, z: 63.8, y: 0, fits: ['support'], look: [180] },
+    { id: 'N44', label: tr('Спуск в яму'), x: 49.3, z: 62.7, y: -1.4, fits: ['support', 'sniper'], look: [-118] },
+    { id: 'N45', label: tr('Лестница ямы'), x: 58.2, z: 70, y: 1.4, fits: ['support', 'sniper'], look: [-133] },
   ],
   spot_lines: { N17: 'long', N31: 'plant', N34: 'plant' }, // the line of a hiding place where the nearest route says otherwise
   spots_first: ['N4', 'N32', 'N33', 'N12', 'N9', 'N38', 'N3'], // where fighters the player left without a place go, in this order
   zone_join: 0.45, // grid cells: zones grow this far so Mid, Short and Long meet with no gaps (user rule 2026-12-17)
   // runTo: [x, z] where the run ends (the person's marks, 2026-12-22): long: before the first doors; short: where the open yard ends; mid: level with short
   zones: [
-    { id: 'mid', name: 'Мид', color: '#b07cf0', areas: [[0.5, 8.2, 1.6, 10.8]], runTo: [6, 66],
+    { id: 'mid', name: tr('Мид'), color: '#b07cf0', areas: [[0.5, 8.2, 1.6, 10.8]], runTo: [6, 66],
       route: [['A6', -1], ['B5', -1], ['E5', -1], ['G5', 0], ['H5', 0], ['I3', 1]],
-      note: 'Вниз по миду, через двери и под мостиком шорта, выход на лонг и по пандусу на точку' },
-    { id: 'short', name: 'Шорт', color: '#35d0bd', areas: [[1.72, 8.7, 2.13, 11.4], [1.75, 12.0, 4.7, 13.0]], runTo: [11.6, 66],
+      note: tr('Вниз по миду, через двери и под мостиком шорта, выход на лонг и по пандусу на точку') },
+    { id: 'short', name: tr('Шорт'), color: '#35d0bd', areas: [[1.72, 8.7, 2.13, 11.4], [1.75, 12.0, 4.7, 13.0]], runTo: [11.6, 66],
       route: [['C8', 0], ['D7', 0], ['E6', 1], ['E4', 1], ['E3', 1], ['F3', 1]],
-      note: 'Коридор шорта, лестница и мостик над проходом на точку' },
-    { id: 'long', name: 'Лонг', color: '#ff5a4a', areas: [[4.72, 13.2, 5.95, 15.0]], runTo: [32, 74],
+      note: tr('Коридор шорта, лестница и мостик над проходом на точку') },
+    { id: 'long', name: tr('Лонг'), color: '#ff5a4a', areas: [[4.72, 13.2, 5.95, 15.0]], runTo: [32, 74],
       route: [['F12', 0], ['F10', 0], ['H10', 0], ['I9', 0], ['I6', 0], ['I4', 0], ['I3', 1]],
-      note: 'Через две пары дверей, мимо синего контейнера и машины, по пандусу на точку' },
+      note: tr('Через две пары дверей, мимо синего контейнера и машины, по пандусу на точку') },
   ],
 };
 
@@ -382,22 +382,22 @@ window.MAPDATA = {
 // pick: the player then chooses one fighter ('foe': one of the enemy's). bot: how much the bot wants it (0–10).
 // sum: what one copy of a card that adds up gives; the card then also shows the total. {name} in a text is the tuning value of that name above, {name%} the same in per cent.
 window.BUFFS = [
-  { id: 'm24', name: 'Снайпер', kind: 'gun', lasts: 'death', pick: true, weapon: 'sniper', bot: 7, text: 'Винтовка M24 одному бойцу. В магазине её нет.' },
-  { id: 'm1911', name: 'Точный калибр', kind: 'gun', lasts: 'death', pick: true, weapon: 'p_heavy', bot: 4, text: 'Пистолет M1911 одному бойцу: шанс крита +{buff_pistol_head%}.' },
-  { id: 'm4', name: 'Подарок: M4A1', kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_b', bot: 8, text: 'Винтовка M4A1 одному бойцу бесплатно.' },
-  { id: 'ak', name: 'Подарок: AK-47', kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_a', bot: 8, text: 'Автомат AK-47 одному бойцу бесплатно.' },
-  { id: 'crit', name: 'Тренер: крит', kind: 'fight', lasts: 'match', bot: 6, sum: '+{buff_coach_head%}', text: 'Шанс крита (в голову) +{buff_coach_head%} всем бойцам.' },
-  { id: 'aim', name: 'Тренер: точность', kind: 'fight', lasts: 'match', bot: 7, sum: '+{buff_coach_aim%}', text: 'Точность +{buff_coach_aim%} всем бойцам.' },
-  { id: 'react', name: 'Тренер: реакция', kind: 'fight', lasts: 'match', bot: 7, sum: '−{buff_coach_react} с', text: 'Реакция быстрее на {buff_coach_react} с у всех бойцов.' },
-  { id: 'kit', name: 'Сапёрный набор', kind: 'bomb', lasts: 'round', bot: 6, text: 'Атаке: обезвреживание вдвое быстрее. Защите: у врага оно в {buff_kit_def_mult} раза дольше.' },
-  { id: 'luck', name: 'Удача', kind: 'fight', lasts: 'round', pick: true, bot: 5, text: 'Шанс крита +{buff_luck_head%} одному бойцу.' },
-  { id: 'killer', name: 'Киллер', kind: 'fight', lasts: 'match', pick: true, bot: 7, text: 'За каждое убийство бойца: точность и крит +{buff_killer%}, реакция −{buff_killer_react} с.' },
-  { id: 'support', name: 'Поддержка', kind: 'fight', lasts: 'match', pick: true, bot: 5, text: 'Одному бойцу: реакция −{buff_support_react} с за каждую его смерть в матче.' },
-  { id: 'dispel', name: 'Дебаф', kind: 'curse', lasts: 'now', pick: 'foe', bot: 0, text: 'Снимает все бафы с одного бойца врага. Оружие остаётся.' },
-  { id: 'fearcrit', name: 'Мандраж: крит', kind: 'curse', lasts: 'match', bot: 6, sum: '−{buff_fear_head%}', text: 'Шанс крита (в голову) −{buff_fear_head%} всем врагам.' },
-  { id: 'fearaim', name: 'Мандраж: точность', kind: 'curse', lasts: 'match', bot: 7, sum: '−{buff_fear_aim%}', text: 'Точность −{buff_fear_aim%} всем врагам.' },
-  { id: 'fearreact', name: 'Мандраж: реакция', kind: 'curse', lasts: 'match', bot: 7, sum: '+{buff_fear_react} с', text: 'Реакция медленнее на {buff_fear_react} с у всех врагов.' },
-  { id: 'cash', name: 'Чемодан денег', kind: 'money', lasts: 'now', bot: 6, text: '+${buff_cash} в банк отряда.' },
-  { id: 'nades', name: 'Ящик гранат', kind: 'money', lasts: 'round', bot: 5, text: 'Гранаты в магазине бесплатны.' },
+  { id: 'm24', name: tr('Снайпер'), kind: 'gun', lasts: 'death', pick: true, weapon: 'sniper', bot: 7, text: tr('Винтовка M24 одному бойцу. В магазине её нет.') },
+  { id: 'm1911', name: tr('Точный калибр'), kind: 'gun', lasts: 'death', pick: true, weapon: 'p_heavy', bot: 4, text: tr('Пистолет M1911 одному бойцу: шанс крита +{buff_pistol_head%}.') },
+  { id: 'm4', name: tr('Подарок: M4A1'), kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_b', bot: 8, text: tr('Винтовка M4A1 одному бойцу бесплатно.') },
+  { id: 'ak', name: tr('Подарок: AK-47'), kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_a', bot: 8, text: tr('Автомат AK-47 одному бойцу бесплатно.') },
+  { id: 'crit', name: tr('Тренер: крит'), kind: 'fight', lasts: 'match', bot: 6, sum: '+{buff_coach_head%}', text: tr('Шанс крита (в голову) +{buff_coach_head%} всем бойцам.') },
+  { id: 'aim', name: tr('Тренер: точность'), kind: 'fight', lasts: 'match', bot: 7, sum: '+{buff_coach_aim%}', text: tr('Точность +{buff_coach_aim%} всем бойцам.') },
+  { id: 'react', name: tr('Тренер: реакция'), kind: 'fight', lasts: 'match', bot: 7, sum: tr('−{buff_coach_react} с'), text: tr('Реакция быстрее на {buff_coach_react} с у всех бойцов.') },
+  { id: 'kit', name: tr('Сапёрный набор'), kind: 'bomb', lasts: 'round', bot: 6, text: tr('Атаке: обезвреживание вдвое быстрее. Защите: у врага оно в {buff_kit_def_mult} раза дольше.') },
+  { id: 'luck', name: tr('Удача'), kind: 'fight', lasts: 'round', pick: true, bot: 5, text: tr('Шанс крита +{buff_luck_head%} одному бойцу.') },
+  { id: 'killer', name: tr('Киллер'), kind: 'fight', lasts: 'match', pick: true, bot: 7, text: tr('За каждое убийство бойца: точность и крит +{buff_killer%}, реакция −{buff_killer_react} с.') },
+  { id: 'support', name: tr('Поддержка'), kind: 'fight', lasts: 'match', pick: true, bot: 5, text: tr('Одному бойцу: реакция −{buff_support_react} с за каждую его смерть в матче.') },
+  { id: 'dispel', name: tr('Дебаф'), kind: 'curse', lasts: 'now', pick: 'foe', bot: 0, text: tr('Снимает все бафы с одного бойца врага. Оружие остаётся.') },
+  { id: 'fearcrit', name: tr('Мандраж: крит'), kind: 'curse', lasts: 'match', bot: 6, sum: '−{buff_fear_head%}', text: tr('Шанс крита (в голову) −{buff_fear_head%} всем врагам.') },
+  { id: 'fearaim', name: tr('Мандраж: точность'), kind: 'curse', lasts: 'match', bot: 7, sum: '−{buff_fear_aim%}', text: tr('Точность −{buff_fear_aim%} всем врагам.') },
+  { id: 'fearreact', name: tr('Мандраж: реакция'), kind: 'curse', lasts: 'match', bot: 7, sum: tr('+{buff_fear_react} с'), text: tr('Реакция медленнее на {buff_fear_react} с у всех врагов.') },
+  { id: 'cash', name: tr('Чемодан денег'), kind: 'money', lasts: 'now', bot: 6, text: tr('+${buff_cash} в банк отряда.') },
+  { id: 'nades', name: tr('Ящик гранат'), kind: 'money', lasts: 'round', bot: 5, text: tr('Гранаты в магазине бесплатны.') },
 ];
-window.BUFF_LASTS = { round: 'на 1 раунд', match: 'до конца игры', death: 'до смерти бойца', now: 'сразу' };
+window.BUFF_LASTS = { round: tr('на 1 раунд'), match: tr('до конца игры'), death: tr('до смерти бойца'), now: tr('сразу') };

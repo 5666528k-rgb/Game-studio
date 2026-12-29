@@ -338,7 +338,7 @@ function drawNades(list, who) {
   drawMarks(list, who);
 }
 const NADE_COL = { he: '#9fd05a', flash: '#9fdcff', smoke: '#e6e6e6', molotov: '#ff9a3a' };
-const boomSecs = s => s.toFixed(1).replace('.', ',') + ' с';
+const boomSecs = s => s.toFixed(1).replace('.', ',') + tr(' с');
 /** What a grenade does, as the picture in its ring (the person's rule, 2026-12-24): blast, flash, fire, smoke. */
 const BOOM_PIC = {
   he: '<path fill="#ff4a12" d="M12.500 17h7l1.500 9 5 3.500H6L11 26Z"/><path fill="#ffc22e" d="M14.500 17h3l1 10h-5Z"/><g fill="#8b3a1c"><circle cx="8" cy="12" r="6"/><circle cx="24" cy="12" r="6"/><circle cx="16" cy="8" r="7.500"/></g><g fill="#ff7a1c"><circle cx="9.500" cy="12" r="4.500"/><circle cx="22.500" cy="12" r="4.500"/><circle cx="16" cy="9" r="6"/></g><ellipse cx="16" cy="12.500" rx="7" ry="3.500" fill="#ffd34a"/><path fill="#b9b1a6" d="M2 30.500c0-3 4-4 6-2.500 2-2 5-1.500 8-1 3-.5 6-1 8 1 2-1.500 6-.5 6 2.500Z"/>',
@@ -350,8 +350,8 @@ const boomPic = t => `<svg viewBox="0 0 32 32" aria-hidden="true">${BOOM_PIC[t]}
 /** The grenades as rings on the line, at the place of the throw: the picture inside, the second it goes off beside it. Of the chosen fighter also the ends, where they land. They lie on the page, so a finger can take one. */
 function drawMarks(list, who) {
   const atk = list.length && who(list[0].i).side === 'atk', live = state.phase === 'live';
-  setHTML($('#nmarks'), list.map(n => { const f = who(n.i), nm = nadeOn(f.side, n.t).name, held = nmDrag && nmDrag.moved && nmDrag.i === n.i && nmDrag.t === n.t; return `<button class="nmark ${n.i === sel ? 'mine' : ''} ${held && !nmDrag.end ? 'held' : ''}" data-nm="${n.i}:${n.t}" style="--c:${f.color}" title="${esc(`${f.name}, ${nm}: ${live ? 'взорвётся через' : 'взрыв на'} ${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}. ${atk ? 'Тяните по линии: оттуда бросит' : 'Тяните: туда бросит'}`)}">${boomPic(n.t)}<b>${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}</b><i></i></button>`; }).join('')
-    + list.filter(n => n.i === sel).map(n => `<button class="nend" data-nm="${n.i}:${n.t}" data-end style="--c:${NADE_COL[n.t]}" title="${esc(`${nadeOn(who(n.i).side, n.t).name}: место взрыва, можно перетащить`)}"></button>`).join(''));
+  setHTML($('#nmarks'), list.map(n => { const f = who(n.i), nm = nadeOn(f.side, n.t).name, held = nmDrag && nmDrag.moved && nmDrag.i === n.i && nmDrag.t === n.t; return `<button class="nmark ${n.i === sel ? 'mine' : ''} ${held && !nmDrag.end ? 'held' : ''}" data-nm="${n.i}:${n.t}" style="--c:${f.color}" title="${esc(`${f.name}, ${nm}: ${live ? tr('взорвётся через') : tr('взрыв на')} ${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}. ${atk ? tr('Тяните по линии: оттуда бросит') : tr('Тяните: туда бросит')}`)}">${boomPic(n.t)}<b>${boomSecs(live ? Math.max(0, n.pop - state.t) : n.pop)}</b><i></i></button>`; }).join('')
+    + list.filter(n => n.i === sel).map(n => `<button class="nend" data-nm="${n.i}:${n.t}" data-end style="--c:${NADE_COL[n.t]}" title="${esc(tr`${nadeOn(who(n.i).side, n.t).name}: место взрыва, можно перетащить`)}"></button>`).join(''));
   const els = [...$('#nmarks').children]; markList = list; markEls = els.slice(0, list.length); markEnds = els.slice(list.length); markAt = '';
 }
 let markList = [], markEls = [], markEnds = [], markAt = '', nmDrag = null; const markV = new THREE.Vector3();
@@ -420,7 +420,7 @@ function dropMark(e) {
   const g = nmDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation(); if (g.at && e.type === 'pointerup') moveMark();
   nmDrag = null; ptrDown = false; controls.enabled = true; $('#nmarks').classList.remove('drag'); if (!state || !match) return; const live = state.phase === 'live'; sel = g.i;
   if (g.moved) { suppressClick = true; setTimeout(() => suppressClick = false, 0);
-    if (g.bad && (g.end || !wayOf(g.i))) toast(`${me().squad[g.i].name}: ${nadeOn(me().side, g.t).name.toLowerCase()} туда не добросить`);
+    if (g.bad && (g.end || !wayOf(g.i))) toast(tr`${me().squad[g.i].name}: ${nadeOn(me().side, g.t).name.toLowerCase()} туда не добросить`);
     if (g.to) { tone(740, 0.07, 'triangle', 0.15); if (live) { if (e.type === 'pointerup') give({ c: 'nade', i: g.i, t: g.t, at: g.to, from: g.pin }); } else events.push({ type: 'nade', f: g.i, t: g.t }); } }
   if (live) { if (paused()) drawOrders(); } else if (scene === 'plan') drawPlan(); buildUI();
 }

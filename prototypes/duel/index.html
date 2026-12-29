@@ -8,6 +8,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Autochess: Battle for Dust</title>
+<link rel="preload" as="image" href="assets/ui/splash.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
+<link rel="preload" as="image" href="assets/ui/splash-tall.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
 <meta name="claude:search" content="Браузерная 3D тактическая дуэль 1 на 1: два капитана по пять бойцов, матч из 16 раундов, общий банк, стойки, гранаты на карту, колл капитана, игра против бота или вдвоём за одним экраном. Состав собирают из карточек игроков с точностью, реакцией и хедшотами.">
 <style>
 :root{color-scheme:dark;--bg:#1a130c;--panel:#241a10ee;--panel2:#2e2216;--line:#4a3722;--ink:#f3e6cf;--dim:#c2b092;--sand:#d9a35b;--blue:#4c8fe0;--orange:#ff7a1a;--good:#6cc46a;--bad:#e5534b}
@@ -68,8 +70,26 @@ h3{font-size:13px;margin:10px 0 4px;color:var(--dim);text-transform:uppercase;le
 #overlay .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 26px;max-width:min(680px,94vw);max-height:90vh;overflow:auto}
 #overlay h1{font-size:40px;margin-bottom:6px}
 #overlay p{color:var(--dim);margin:6px 0}
-#load{position:fixed;inset:0;display:grid;place-content:center;gap:10px;text-align:center;background:var(--bg);z-index:10;font-size:16px}
-#bar{width:280px;height:6px;background:#3a2a18;border-radius:3px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--sand)}
+/* the loading screen and the main menu share one picture, so the buttons come up where the bar was; a tall window has a picture of its own */
+.splash{position:fixed;inset:0;background:#2a1a0e url(assets/ui/splash.jpg) 60% 35%/cover no-repeat}
+.splash::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#140b05e6,#140b0500 34%)}
+#load{z-index:80}#load>*{position:absolute;left:max(24px,6vw);right:max(24px,6vw)}
+#lt{bottom:calc(max(24px,5vh) + 26px + env(safe-area-inset-bottom));font:700 clamp(18px,2.4vw,30px)/1.1 "Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.22em;color:#ffe9c2;text-shadow:0 2px 6px #000}
+#bar{bottom:calc(max(24px,5vh) + env(safe-area-inset-bottom));height:14px;padding:2px;background:#140b05d9;border:1px solid #c99a55;border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(#ffd68a,#d98a2b);transition:width .5s ease-out}
+#lt.bad{letter-spacing:0;font-size:18px;white-space:normal}
+#menu{z-index:60}#menu[hidden]{display:none}#menu::before{background:linear-gradient(90deg,#140b05d9,#140b0580 26%,#140b0500 46%)}
+#menu nav{position:absolute;left:max(24px,5vw,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:min(320px,30vw);display:grid;gap:10px;max-height:100%;overflow:auto;padding:4px}
+#menu button{min-height:52px;padding:6px 16px;font:700 19px/1.15 "Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.03em;border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui/btn.webp) 34 fill/11px stretch;color:#2a1a09;text-shadow:0 1px 0 rgba(255,244,220,.55);cursor:pointer}
+#menu button.go,#menu button[aria-pressed=true]{border-image:url(assets/ui/btn_on.webp) 34 fill/11px stretch}
+#menu button:hover:not(:disabled){filter:brightness(1.12)}#menu button:active:not(:disabled){transform:translateY(1px);filter:brightness(.9)}#menu button:focus-visible{outline:3px solid #ffd68a;outline-offset:1px}
+#menu button:disabled{border-image-source:url(assets/ui/btn_off.webp);color:#cbbda6;text-shadow:0 1px 2px #000;cursor:default}
+@media (max-height:520px){#menu nav{gap:5px;width:min(270px,34vw)}#menu button{min-height:44px;font-size:16px;padding:2px 12px}}
+@media (max-aspect-ratio:1/1){
+  .splash{background-image:url(assets/ui/splash-tall.jpg);background-position:50% 20%}
+  #menu::before{background:linear-gradient(0deg,#140b05e6 12%,#140b0500 52%)}
+  #menu nav{left:max(14px,50% - 260px);right:max(14px,50% - 260px);top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;width:auto;gap:8px;grid-template-columns:1fr 1fr}
+  #menu button{min-height:50px;font-size:18px;padding:4px 8px}#menu [data-act=continue],#menu nav:not([data-page=main]) button{grid-column:1/-1}
+}
 @media (max-width:1100px){#ui{grid-template-columns:240px 1fr 300px}#feed{right:320px}}
 #mtabs{display:none}
 button,.card{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -100,7 +120,6 @@ body.m #feed div{font-size:11.5px}
 body.m #overlay .box{padding:14px 16px;max-height:calc(100dvh - 24px);max-width:calc(100vw - 16px)}
 body.m #overlay h1{font-size:26px}
 body.m #overlay .row .go{font-size:15px}
-body.m #bar{width:200px}
 body.m #ghost{transform:translate(-50%,-260%)}
 @media (orientation:landscape){
   body.m #ui{grid-template-columns:1fr min(46vw,400px);grid-template-rows:auto 1fr auto}
@@ -822,27 +841,37 @@ body.learn:not(.m) #radar{left:auto;right:10px}body.learn:not(.m) #feed{right:20
 <div id="ghost"></div>
 <div id="nmarks" hidden></div>
 <div id="overlay" hidden><div class="box" id="obox"></div></div>
-<div id="load"><div id="lt">Загружаю карту и бойцов…</div><div id="bar"><i></i></div></div>
-<script src="vendor/three.js"></script>
-<script src="vendor/basis.js"></script>
+<div id="menu" class="splash" hidden><nav></nav></div>
+<div id="load" class="splash"><div id="lt" role="status">LOADING</div><div id="bar"><i></i></div></div>
+<script>
+// The bar while the page's own files come in, the longest part of the loading: each file counts by its size, the rest of the bar is boot()'s.
+const LOADED = { got: 0, all: 0, show(k, say = 'LOADING') { const b = document.querySelector('#bar i'); if (b) { b.style.width = k * 100 + '%'; document.querySelector('#lt').textContent = say + ' ' + Math.round(k * 100) + '%'; } } };
+LOADED.of = 0.65; LOADED.total = 21.4; // the share of the bar, and what data-mb below add up to
+document.addEventListener('load', e => { const mb = e.target.dataset && +e.target.dataset.mb; if (mb) LOADED.show(LOADED.of * Math.min(1, (LOADED.got += mb) / LOADED.total)); }, true);
+</script>
+<script src="vendor/three.js" data-mb="1.11"></script>
+<script src="vendor/basis.js" data-mb="0.76"></script>
+<script src="lang_en.js" data-mb="0.07"></script>
+<script src="i18n.js"></script>
 <script src="config.js"></script>
 <script src="players.js"></script>
 <script src="net.js"></script>
-<script src="assets/sound.js"></script>
+<script src="assets/sound.js" data-mb="0.46"></script>
 <script src="snd.js"></script>
 <script src="fx.js"></script>
 <script src="routes.js"></script>
 <script src="replay.js"></script>
 <script src="dossier.js"></script>
 <script src="learn.js"></script>
-<script src="assets/nav.js"></script>
-<script src="assets/map.glb.js"></script>
-<script src="assets/skin.js"></script>
-<script src="assets/floor.js"></script>
-<script src="assets/props.glb.js"></script>
+<script src="menu.js"></script>
+<script src="assets/nav.js" data-mb="0.11"></script>
+<script src="assets/map.glb.js" data-mb="1.06"></script>
+<script src="assets/skin.js" data-mb="1.06"></script>
+<script src="assets/floor.js" data-mb="3.23"></script>
+<script src="assets/props.glb.js" data-mb="7.85"></script>
 <script src="assets/icons.js"></script>
-<script src="assets/guns.glb.js"></script>
-<script src="assets/nades.glb.js"></script>
+<script src="assets/guns.glb.js" data-mb="4.96"></script>
+<script src="assets/nades.glb.js" data-mb="0.69"></script>
 <script>
 'use strict';
 // ---- Built to be checked ----------------------------------------------------------------
@@ -850,9 +879,8 @@ const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const TITLE = GAME.name;
+document.documentElement.lang = LANG; document.querySelector('#lbar [data-learn=skip]').textContent = tr('Пропустить'); document.querySelector('#radar').setAttribute('aria-label', tr('Радар'));
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
-const CONTROLS_TOUCH = ['Палец по карте: сдвиг камеры; два пальца: щипок — приближение, вращение — поворот', 'Атака: направление, стойка и приказ на карточке бойца; карточку можно и перетащить на карту', 'Защита: нажмите силуэт на карте, туда встанет выбранный боец', 'Круг на линии: отсюда боец бросит гранату, рядом секунда взрыва. В плане и на паузе тяните круг по линии, а точку на конце тонкой линии туда, где взорвать. В бою её можно бросить и самому: нажмите её, затем точку на карте', 'Оружие и гранату можно перетащить с карточки на карточку, в закупке и на паузе', 'Пауза: 10 секунд на раунд, «Стат.» — статистика бойцов'];
-const CONTROLS = ['Мышь: выбор, перетаскивание бойца на зону (атака) или на силуэт (защита)', 'Круг на линии: отсюда боец бросит гранату, рядом секунда взрыва. В плане и на паузе тяните круг по линии, а точку на конце тонкой линии туда, где взорвать. В бою её можно бросить и самому: перетащите её на карту; оружие и гранату можно перетащить другому бойцу', 'Камера: правая кнопка или WASD/стрелки — сдвиг, колесо — приближение, средняя кнопка или Q/E — поворот, Пробел — вся карта', 'Enter: дальше', 'P: пауза (10 секунд на раунд), X: скорость, 1–5: камера за бойцом, TAB: статистика', 'M: звук'];
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
 let seed;
@@ -873,6 +901,7 @@ const down = new Set(), hit = new Set();
 const pressed = code => hit.has(code);
 addEventListener('keydown', e => {
   startAudio();
+  if (MENU.on) { menuKey(e); return; }
   if (e.target && /INPUT|SELECT/.test(e.target.tagName)) return;
   if (!e.repeat) { down.add(e.code); hit.add(e.code); }
   if (e.code === 'Space' || e.code === 'Tab' || e.code.startsWith('Arrow')) e.preventDefault();
@@ -1215,7 +1244,7 @@ async function loadModel(b64, colour = Infinity, rest = Infinity) {
     g = await loader.parseAsync(b64buf(b64), ''); lost = 0;
     for (const [i, d] of (g.parser.json.materials || []).entries()) { const p = d.pbrMetallicRoughness || {}, m = await g.parser.getDependency('material', i); if (p.baseColorTexture && !m.map || p.metallicRoughnessTexture && !m.roughnessMap || d.normalTexture && !m.normalMap) lost++; }
   }
-  if (lost) throw new Error('не раскрылись картинки модели');
+  if (lost) throw new Error(tr('не раскрылись картинки модели'));
   if (TOUCH) for (const [t, base] of texturesOf(g.scene)) if (!(t.isCompressedTexture && PACKED(ktx))) await shrink(t, base ? colour : rest); // packed pictures are small enough as they are
   return g;
 }
@@ -1282,14 +1311,6 @@ async function loadFighters(set, tick = () => {}) {
   const was = models; models = got; looks = set; for (const id in got) gripFrame(id); if (!CHEAP) makePortraits();
   for (const id in was) { for (const t of texturesOf(was[id].scene).keys()) t.dispose(); was[id].scene.traverse(o => o.isMesh && o.geometry.dispose()); }
 }
-/** Change the fighters from the menu, without reloading the page. */
-async function swapFighters(set) {
-  if (set === looks || swapFighters.busy) return; swapFighters.busy = true; const say = t => { const e = $('#looksay'); if (e) e.textContent = t; }; say('Загружаю бойцов…');
-  try { clearUnits(); for (const g of ghosts) if (g) scene3.remove(g.m.wrap); ghosts.length = 0; await loadFighters(set, k => say(`Загружаю бойцов… ${Math.round(k * 100)}%`)); store.set('looks', set); looksNote = '';
-    const old = spotGeo; buildSpotFigure(); for (const g of slotGfx.children) { g.children[0].geometry = g.children[1].geometry = spotGeo; g.children[0].material = spotMats; } old.dispose(); }
-  catch (e) { console.warn('fighters', e); looksNote = 'Не получилось загрузить, оставил прежний выбор.'; }
-  ktx.workerPool.dispose(); newMatch('bot', state.side); swapFighters.busy = false; if (scene === 'title') setScene('title');
-}
 function makeModel(side) {
   const g = models[side], o = cloneSkinned(g.scene);
   o.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; } });
@@ -1341,7 +1362,7 @@ function buildSpotFigure() {
   cell.forEach((p, i) => { v.copy(sum.get(p)).normalize(); N.setXYZ(i, v.x, v.y, v.z); });
 }
 /** Short names of the roles a hiding place suits. */
-const FIT = { anchor: 'Якр', support: 'Пдржк', sniper: 'АВП' };
+const FIT = { anchor: tr('Якр'), support: tr('Пдржк'), sniper: tr('АВП') };
 /** Life size up close; from high above a little larger, and the mark on the chest larger still, or neither would be seen. */
 function sizeSpots() {
   const k = THREE.MathUtils.clamp(cam.position.y / 95, 1, 1.5), q = 0.55 * Math.max(1, cam.position.y / 45);
@@ -1510,22 +1531,22 @@ const TEAM_COL = ['#4c8fe0', '#58b0ff', '#3d6fd0', '#7aa8f0', '#2f8fd8'];
 const DEF_COL = ['#ff7a1a', '#ffa040', '#e06010', '#ffb870', '#d84a00'];
 /** A human squad's five colours, hotkeys 1–5 (ТЗ 3.1): blue, green, yellow, orange, purple. */
 const FIGHTER_COL = ['#2f8cff', '#35c85a', '#f2cf1f', '#ff8a1f', '#a259f0'];
-const SIDE_NAME = { atk: 'Атака', def: 'Защита' };
+const SIDE_NAME = { atk: tr('Атака'), def: tr('Защита') };
 /** The attack's roles (the person's rules, 2026-12-27): [id, name, short, what he does]. */
 const ROLES = [
-  ['entry', 'Энтри', 'Энтри', 'Первым бежит к пленту.'],
-  ['support', 'Поддержка', 'Подд', 'Бежит за Энтри и прикрывает его.'],
-  ['lurk', 'Люркер', 'Люрк', 'Идёт отдельно от команды по самой пустой линии, её игра выбирает сама, и заходит врагам в спину. Гранаты по умолчанию не бросает.'],
+  ['entry', tr('Энтри'), tr('Энтри'), tr('Первым бежит к пленту.')],
+  ['support', tr('Поддержка'), tr('Подд'), tr('Бежит за Энтри и прикрывает его.')],
+  ['lurk', tr('Люркер'), tr('Люрк'), tr('Идёт отдельно от команды по самой пустой линии, её игра выбирает сама, и заходит врагам в спину. Гранаты по умолчанию не бросает.')],
 ];
 /** The defence's roles (the person's rules, 2026-12-27). The Lurker does not sit in a hiding place, he goes round into the enemy's back. */
 const DEF_ROLES = [
-  ['anchor', 'Якорь', 'Якорь', 'Сидит в нычке и не даёт обезвредить бомбу.'],
-  ['support', 'Поддержка', 'Подд', 'Помогает своим гранатами и огнём.'],
-  ['lurk', 'Люркер', 'Люрк', 'Не сидит в нычке: сразу выходит с неё, обходит атаку стороной и заходит ей в спину. Пока атака бежит, прячется от её глаз и пропускает мимо.'],
+  ['anchor', tr('Якорь'), tr('Якорь'), tr('Сидит в нычке и не даёт обезвредить бомбу.')],
+  ['support', tr('Поддержка'), tr('Подд'), tr('Помогает своим гранатами и огнём.')],
+  ['lurk', tr('Люркер'), tr('Люрк'), tr('Не сидит в нычке: сразу выходит с неё, обходит атаку стороной и заходит ей в спину. Пока атака бежит, прячется от её глаз и пропускает мимо.')],
 ];
 /** Opens only to a fighter who holds the sniper rifle. */
-const ATK_SNIPER = ['sniper', 'Снайпер', 'Снайп', 'Бежит за Энтри, на нычки не отвлекается и стреляет туда, где по инфе стоит враг. Тактика на него не влияет.'];
-const SNIPER = ['sniper', 'Снайпер', 'Снайп', 'Стоит у плента за укрытием, заранее целится туда, откуда выйдет враг, и стреляет первым. Тактика на него не влияет.'];
+const ATK_SNIPER = ['sniper', tr('Снайпер'), tr('Снайп'), tr('Бежит за Энтри, на нычки не отвлекается и стреляет туда, где по инфе стоит враг. Тактика на него не влияет.')];
+const SNIPER = ['sniper', tr('Снайпер'), tr('Снайп'), tr('Стоит у плента за укрытием, заранее целится туда, откуда выйдет враг, и стреляет первым. Тактика на него не влияет.')];
 const isSniper = f => W(f.weapon).cls === 'sniper';
 const rolesOf = (side, f) => [...(side === 'atk' ? ROLES : DEF_ROLES), ...(isSniper(f) ? [side === 'atk' ? ATK_SNIPER : SNIPER] : [])];
 /** The role he really plays: a Sniper left without his rifle is an Anchor, or a Support in the attack. */
@@ -1533,19 +1554,19 @@ const roleOf = f => f.stance === 'sniper' && !isSniper(f) ? (f.side === 'def' ? 
 /** Roles that take no tactic. */
 const noTactic = role => role === 'lurk' || role === 'sniper';
 /** A fighter's tactic, and what each role does in it. */
-const TACTS = [['save', 'Сейв'], ['aggr', 'Агрессив']];
+const TACTS = [['save', tr('Сейв')], ['aggr', tr('Агрессив')]];
 const TACT_SAY = { atk: {
-  entry: { aggr: 'Бежит, не проверяя нычки, и надеется на свою реакцию. Огонь и осколочную бросает заранее, флешку только себе на выход. Дым несёт до плента, чтобы обезвредить в нём бомбу', save: 'Тоже бежит, но проверяет только нычки, где враг сидел в прошлом раунде. Остальные заранее выжигает или слепит' },
-  support: { aggr: 'Держится за Энтри, проверяет то, что он пропустил, бросает флешки на его выход. Начался бой: сразу помогает стрелять. Энтри погиб: занимает его место', save: 'Проверка нычек важнее: сначала смотрит, чтобы Энтри не убили сбоку, потом вступает в бой. Энтри погиб: уходит помогать Энтри на другой линии' },
+  entry: { aggr: tr('Бежит, не проверяя нычки, и надеется на свою реакцию. Огонь и осколочную бросает заранее, флешку только себе на выход. Дым несёт до плента, чтобы обезвредить в нём бомбу'), save: tr('Тоже бежит, но проверяет только нычки, где враг сидел в прошлом раунде. Остальные заранее выжигает или слепит') },
+  support: { aggr: tr('Держится за Энтри, проверяет то, что он пропустил, бросает флешки на его выход. Начался бой: сразу помогает стрелять. Энтри погиб: занимает его место'), save: tr('Проверка нычек важнее: сначала смотрит, чтобы Энтри не убили сбоку, потом вступает в бой. Энтри погиб: уходит помогать Энтри на другой линии') },
 }, def: {
-  anchor: { save: 'Сидит в своей нычке до конца и сам бой не начинает. Открывается, если рядом стреляют и врага видно с места или если на него вышли. Меняет укрытие после убийства или когда в него летит граната. Огонь и дым бережёт для бомбы', aggr: 'Выглядывает первым, когда это безопасно. Узнал, откуда идут враги, и переходит в нычку удобнее. Бросает гранаты, чтобы убить' },
-  support: { save: 'Бросает гранаты ближе к выходу атаки, закрывает своих дымом, слепит врага, когда начался бой. Себя не выдаёт, стреляет, только когда уверен', aggr: 'Бежит туда, где начался бой: сначала гранаты, потом сам. Если все враги на другой линии, заходит им в спину' },
+  anchor: { save: tr('Сидит в своей нычке до конца и сам бой не начинает. Открывается, если рядом стреляют и врага видно с места или если на него вышли. Меняет укрытие после убийства или когда в него летит граната. Огонь и дым бережёт для бомбы'), aggr: tr('Выглядывает первым, когда это безопасно. Узнал, откуда идут враги, и переходит в нычку удобнее. Бросает гранаты, чтобы убить') },
+  support: { save: tr('Бросает гранаты ближе к выходу атаки, закрывает своих дымом, слепит врага, когда начался бой. Себя не выдаёт, стреляет, только когда уверен'), aggr: tr('Бежит туда, где начался бой: сначала гранаты, потом сам. Если все враги на другой линии, заходит им в спину') },
 } };
 /** What the attackers do at smoke or fire on his way (the person's rule, 2026-12-22). */
-const HAZARDS = [['go', 'Сквозь дым', 'Бежит сквозь дым. В огонь не заходит никогда'], ['wait', 'Ждать', 'Ждёт перед дымом, пока развеется. В огонь не заходит никогда']];
+const HAZARDS = [['go', tr('Сквозь дым'), tr('Бежит сквозь дым. В огонь не заходит никогда')], ['wait', tr('Ждать'), tr('Ждёт перед дымом, пока развеется. В огонь не заходит никогда')]];
 const CALLS = {
-  atk: [['push', 'Дожать', 'Все бегут к заряду и обезвреживают'], ['save', 'Сейв', 'Все отходят назад и сохраняют оружие'], ['switch', 'Разворот', 'Появится вместе со второй точкой карты']],
-  def: [['collapse', 'Стянуться', 'Все бегут к месту последнего контакта'], ['retake', 'Ретейк', 'Все к заряду'], ['save', 'Сейв', 'Все прячутся и не стреляют первыми']],
+  atk: [['push', tr('Дожать'), tr('Все бегут к заряду и обезвреживают')], ['save', tr('Сейв'), tr('Все отходят назад и сохраняют оружие')], ['switch', tr('Разворот'), tr('Появится вместе со второй точкой карты')]],
+  def: [['collapse', tr('Стянуться'), tr('Все бегут к месту последнего контакта')], ['retake', tr('Ретейк'), tr('Все к заряду')], ['save', tr('Сейв'), tr('Все прячутся и не стреляют первыми')]],
 };
 const nadeRange = id => tune[NADE(id).rangeKey] * CELL_M; // cells to metres
 const price = (side, n) => side === 'atk' ? Math.round(n * tune.atk_price / 50) * 50 : n;
@@ -1566,7 +1587,7 @@ function newFighter(i, side) {
 }
 /** One of the two players: a side, a bank shared by the squad, a loss streak, and whether the attack runs through smoke and fire. */
 function newPlayer(k, side, human, size = 5) {
-  const p = { k, size, human, side, name: human ? 'Игрок ' + (k + 1) : 'Бот', score: 0, bank: 0, loss: 0, haz: 'go', timeout: false, ghosts: [], past: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
+  const p = { k, size, human, side, name: human ? tr('Игрок ') + (k + 1) : tr('Бот'), score: 0, bank: 0, loss: 0, haz: 'go', timeout: false, ghosts: [], past: [], squad: [], deck: [], hand: [], buff: null, perm: {}, killer: {}, support: {}, wiped: {}, stripped: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
   p.cards = k ? rivalCards(human, size < 5 ? tune.learn_rival : 0) : CARDS.squad(club).map(c => ({ ...c })); // the five of the whole match: a change in the club counts from the next one
   p.cards.length = size; newHalf(p, side); return p;
 }
@@ -1662,7 +1683,7 @@ function killerScores(u) {
 /** "Поддержка": the more often its fighter has died in the match, the faster he reacts. */
 const supportReact = (p, i) => Math.round((p.support[i] || 0) * p.stats[i].deaths * tune.buff_support_react * 1000) / 1000;
 /** What the cards that last to the end give a player so far, in words; empty when there is nothing yet. */
-const buffNow = (p, b) => b.id === 'killer' ? Object.entries(p.killer).map(([i, k]) => `${p.squad[i].name} +${buffText(b, k.points, '{buff_killer%}')}`).join(', ') : b.id === 'support' ? Object.keys(p.support).map(i => `${p.squad[i].name} −${supportReact(p, i).toLocaleString('ru-RU')} с`).join(', ') : b.sum && permOf(p, b.id) ? buffText(b, permOf(p, b.id), b.sum) : '';
+const buffNow = (p, b) => b.id === 'killer' ? Object.entries(p.killer).map(([i, k]) => `${p.squad[i].name} +${buffText(b, k.points, '{buff_killer%}')}`).join(', ') : b.id === 'support' ? Object.keys(p.support).map(i => tr`${p.squad[i].name} −${supportReact(p, i).toLocaleString('ru-RU')} с`).join(', ') : b.sum && permOf(p, b.id) ? buffText(b, permOf(p, b.id), b.sum) : '';
 /** What the player card and the buff cards change in one fighter for this round. */
 function buffMods(p, f) {
   const gun = f.gift && f.gift.card === 'm1911' && f.weapon === f.gift.weapon;
@@ -1723,7 +1744,7 @@ function applyPreset(p, kind) {
 /** What the other player can afford, as an estimate only (ТЗ 6.4). */
 function forecast(p) {
   const worth = (p.bank + p.squad.reduce((s, f) => s + W(f.own.weapon).price + ARMORY.armor[f.own.armor].price, 0)) * 5 / p.size;
-  return worth >= 19000 ? 'ФУЛЛ' : worth >= 8000 ? 'ФОРС?' : 'ЭКО?';
+  return worth >= 19000 ? tr('ФУЛЛ') : worth >= 8000 ? tr('ФОРС?') : tr('ЭКО?');
 }
 /** Where a grenade goes by default: the entrance to the plant on the fighter's way (attack), the approaches (defence). */
 function defaultTarget(f, type) {
@@ -2222,7 +2243,7 @@ function goLoot(u, dt) {
   if (w.cls === 'pistol') { u.primary = null; u.pistol = w.id; } else u.primary = w.id;
   u.ref.weapon = w.id; if (u.role === 'sniper' && w.cls !== 'sniper') Object.assign(u, legacyRole(u)); u.ref.gift = null; u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(match.players[u.owner], u.ref)); // his from now on, also next round if he lives
   rounds(u); u.mag = d.mag ?? w.mag; dropGun(u, old, null, left); u.busy = tune.pickup_time; events.push({ t: state.t, type: 'pickup', by: u.name, side: u.side, gun: w.id, old });
-  if (shown) { toast(`${u.name} подобрал ${w.name}`); tone(740, 0.07, 'triangle', 0.15); }
+  if (shown) { toast(tr`${u.name} подобрал ${w.name}`); tone(740, 0.07, 'triangle', 0.15); }
   endLoot(u); anim(u, 'crouch_idle'); return true;
 }
 function throwNade(u, n) {
@@ -2240,7 +2261,7 @@ const nadeSize = t => t === 'smoke' ? tune.smoke_radius : t === 'flash' ? tune.f
 /** The player throws a fighter's grenade of kind t to a point on the floor; false (with the reason shown) when it cannot be done. */
 function throwAt(k, i, t, at) {
   const u = unitOf(k, i), n = nadeOf(u, t); if (state.phase !== 'live' || !u || !n) return false;
-  const no = !u.alive ? 'погиб' : u.defusing || u.planting ? 'занят бомбой' : u.busy > 0 ? 'ещё бросает' : Math.hypot(at.x - u.x, at.z - u.z) > nadeRange(n.type) ? 'не добросит, это слишком далеко' : '';
+  const no = !u.alive ? tr('погиб') : u.defusing || u.planting ? tr('занят бомбой') : u.busy > 0 ? tr('ещё бросает') : Math.hypot(at.x - u.x, at.z - u.z) > nadeRange(n.type) ? tr('не добросит, это слишком далеко') : '';
   if (no) { toast(`${u.name}: ${no}`); tone(160, 0.08, 'square', 0.08); return false; }
   n.target = at; u.face = Math.atan2(at.x - u.x, at.z - u.z); throwNade(u, n); return true;
 }
@@ -2347,7 +2368,7 @@ function updateFires(dt) {
     if (out) { FX.douse(f.fx); if (f.t < tune.fire_duration) FX.steam(f.x, f.y, f.z); scene3.remove(f.m); fires.splice(k, 1); continue; }
     for (const u of units) {
       if (!u.alive || Math.hypot(u.x - f.x, u.z - f.z) > tune.fire_radius || Math.abs(u.y - f.y) > 1.5) continue;
-      u.burn = (u.burn || 0) + tune.fire_dps * dt; if (u.burn >= 1) { const d = Math.floor(u.burn); u.burn -= d; hurt(u, d, f.by, 'Огонь', false); if (u.alive && state.t - (u.burnT ?? -9) > tune.burn_cry) burnCry(u); }
+      u.burn = (u.burn || 0) + tune.fire_dps * dt; if (u.burn >= 1) { const d = Math.floor(u.burn); u.burn -= d; hurt(u, d, f.by, tr('Огонь'), false); if (u.alive && state.t - (u.burnT ?? -9) > tune.burn_cry) burnCry(u); }
       // a fighter standing still in the fire (holding, guarding, waiting) steps out of it
       if (u.alive && !u.defusing && !u.planting && (!u.path || u.pi >= u.path.length)) {
         const a = Math.atan2(u.x - f.x, u.z - f.z) || rng() * 6.28, d = tune.fire_radius + 1.5;
@@ -2512,7 +2533,7 @@ function plantStep(dt) {
   }
   if (u.planting && (bomb.plantT += dt) >= tune.plant_time) {
     bomb.planted = true; bomb.plantedAt = state.t; u.planting = false; events.push({ t: state.t, type: 'planted', by: u.name });
-    announce('planted'); toast(`Бомба заложена: ${tune.bomb_time} с до взрыва`);
+    announce('planted'); toast(tr`Бомба заложена: ${tune.bomb_time} с до взрыва`);
     if (!state.plantAlarm) { const s = slots.find(s => s.name === u.slot); if (s) { u.mode = 'relocate'; setPath(u, { x: s.x, z: s.z }, s.y); } } // back to his spot
   }
 }
@@ -2570,16 +2591,16 @@ function simStep(dt) {
   if (bomb.defuser) {
     const d = bomb.defuser;
     if (!d.alive || Math.hypot(d.x - bomb.x, d.z - bomb.z) > 1.6) { bomb.defuser = null; bomb.progress = 0; d.defusing = false; }
-    else { bomb.progress += dt; if (bomb.progress >= defuseTime()) return endRound('atk', 'Заряд обезврежен', d.name + ' обезвредил заряд', 'obj'); }
+    else { bomb.progress += dt; if (bomb.progress >= defuseTime()) return endRound('atk', tr('Заряд обезврежен'), d.name + tr(' обезвредил заряд'), 'obj'); }
   }
   if (left <= 0) {
     bomb.exploded = true; if (FX.on) FX.blast(bomb.x, bomb.y + 0.3, bomb.z, 4, tune.bomb_kill_radius); else addBoom({ x: bomb.x, y: bomb.y, z: bomb.z }, 0xffa040, tune.bomb_kill_radius * 0.6, 1.2); jolt(bomb, 2.2); blastSound('bomb', bomb);
-    for (const u of units) if (u.alive && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.bomb_kill_radius) hurt(u, 500, null, 'Заряд', false);
-    return endRound('def', 'Заряд взорвался', 'Атака не успела за ' + tune.bomb_time + ' с после закладки', 'obj');
+    for (const u of units) if (u.alive && Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.bomb_kill_radius) hurt(u, 500, null, tr('Заряд'), false);
+    return endRound('def', tr('Заряд взорвался'), tr('Атака не успела за ') + tune.bomb_time + tr(' с после закладки'), 'obj');
   }
-  if (!bomb.planted && state.t >= tune.round_time && !(bomb.planter && bomb.planter.planting)) return endRound('atk', 'Бомба не заложена', 'Защита не успела за ' + tune.round_time + ' с', 'obj');
-  if (!units.some(u => u.side === 'atk' && u.alive)) return endRound('def', 'Атака уничтожена', 'Все бойцы атаки погибли', 'elim');
-  if (!units.some(u => u.side === 'def' && u.alive)) return endRound('atk', 'Защита уничтожена', 'Все защитники погибли', 'elim');
+  if (!bomb.planted && state.t >= tune.round_time && !(bomb.planter && bomb.planter.planting)) return endRound('atk', tr('Бомба не заложена'), tr('Защита не успела за ') + tune.round_time + tr(' с'), 'obj');
+  if (!units.some(u => u.side === 'atk' && u.alive)) return endRound('def', tr('Атака уничтожена'), tr('Все бойцы атаки погибли'), 'elim');
+  if (!units.some(u => u.side === 'def' && u.alive)) return endRound('atk', tr('Защита уничтожена'), tr('Все защитники погибли'), 'elim');
 }
 function think(u, dt) {
   u.moving = false; reloadStep(u, dt);
@@ -2765,7 +2786,7 @@ function takeOver(e) {
   const L = legacy(a.ref, match.players[a.owner], e.role); for (const key of ['role', 'looks', 'peek', 'check', 'move', 'task']) a[key] = L[key];
   a.heirOf = e; a.lead = null; a.checking = a.glance = null; a.shotT = state.t; events.push({ t: state.t, type: 'take_over', by: a.name, of: e.name, role: a.role });
   a.mode = 'route'; a.zone = e.zone; a.runLeft = e.runLeft; a.path = joinLine(a, a.zone).path; a.pi = 1;
-  if (a.side === state.side || match.spectate) toast(`${a.name} занял место: ${e.name} погиб`);
+  if (a.side === state.side || match.spectate) toast(tr`${a.name} занял место: ${e.name} погиб`);
 }
 /** The way from where he stands onto a line and on to the bomb: {path, len: metres to the line}. */
 function joinLine(u, zone) {
@@ -3043,9 +3064,9 @@ function settle(winner, how) {
   const win = sideOwner(winner), lose = foeOf(win), out = { [win.k]: [], [lose.k]: [] };
   win.score++;
   const add = (p, n, why) => { if (!n) return; p.bank = Math.min(tune.max_bank, p.bank + n); out[p.k].push([why, n]); };
-  add(win, (how === 'obj' ? tune.win_obj : tune.win_elim) * win.size, 'победа');
-  add(lose, Math.min(tune.loss_max, tune.loss_base + tune.loss_step * lose.loss) * lose.size, 'бонус за поражение' + (lose.loss ? ' (серия ' + (lose.loss + 1) + ')' : ''));
-  for (const p of match.players) { const kills = state.kills.filter(k => k.owner === p.k); add(p, kills.reduce((s, k) => s + (k.wid ? W(k.wid).kill : 0), 0), 'фраги ×' + kills.length); }
+  add(win, (how === 'obj' ? tune.win_obj : tune.win_elim) * win.size, tr('победа'));
+  add(lose, Math.min(tune.loss_max, tune.loss_base + tune.loss_step * lose.loss) * lose.size, tr('бонус за поражение') + (lose.loss ? tr(' (серия ') + (lose.loss + 1) + ')' : ''));
+  for (const p of match.players) { const kills = state.kills.filter(k => k.owner === p.k); add(p, kills.reduce((s, k) => s + (k.wid ? W(k.wid).kill : 0), 0), tr('фраги ×') + kills.length); }
   lose.loss = Math.min(4, lose.loss + 1); win.loss = Math.max(0, win.loss - 1);
   for (const u of units) {
     const f = u.ref;
@@ -3125,7 +3146,7 @@ function buildBomb() {
   bombLight = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2020 }));
   bombLight.position.set(0.12, 0.24, 0.06); bombMesh.add(bombLight);
   const ring = ringMesh(1.2, 0xff4040, 0.1, 0.8); ring.position.y = 0.05; bombMesh.add(ring);
-  const lab = textSprite('БОМБА', '#ff6b5e', 44); lab.scale.set(3.2, 0.8, 1); lab.position.y = 1.6; bombMesh.add(lab);
+  const lab = textSprite(tr('БОМБА'), '#ff6b5e', 44); lab.scale.set(3.2, 0.8, 1); lab.position.y = 1.6; bombMesh.add(lab);
   bombMesh.position.set(bomb.x, bomb.y, bomb.z); scene3.add(bombMesh);
 }
 
@@ -3459,7 +3480,7 @@ function showGun(R, id, yaw, pitch = 0.18) {
 }
 const wImg = wIcon; // flat silhouettes in every list (the person's ask, 2026-12-23); the big turning model stays in the shop
 let gunShow = null, gunFor = -1; // weapon id turning in the shop, and whose shop it is
-addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-gshow]'); if (!b || b.dataset.gshow === gunShow) return; gunShow = b.dataset.gshow; const w = W(gunShow), f = me().squad[wpick], cap = document.querySelector('#wpop .gcap'); if (cap && f) cap.innerHTML = `<b>${esc(w.name)}</b><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · магазин ${w.mag} · ${w.card ? 'с карты' : w.price && !w.starter ? fmt$(price(f.side, w.price)) : 'бесплатно'}</small>`; });
+addEventListener('pointerover', e => { const b = e.target.closest && e.target.closest('[data-gshow]'); if (!b || b.dataset.gshow === gunShow) return; gunShow = b.dataset.gshow; const w = W(gunShow), f = me().squad[wpick], cap = document.querySelector('#wpop .gcap'); if (cap && f) cap.innerHTML = tr`<b>${esc(w.name)}</b><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · магазин ${w.mag} · ${w.card ? tr('с карты') : w.price && !w.starter ? fmt$(price(f.side, w.price)) : tr('бесплатно')}</small>`; });
 /** Put the turning model into the shop's stage and spin it while the shop is open. */
 function gunStage(dt) {
   const st = document.querySelector('#wpop .gunstage'); if (!st || !gunShow) return;
@@ -3474,12 +3495,12 @@ const aimed = (k, i, t) => !!aim && aim.k === k && aim.i === i && aim.t === t;
 function nadeBtns(u) {
   if (!u || !byHand(u)) return '';
   return `<div class="ngrp ${u.alive ? '' : 'dead'}" style="--c:${u.ref.color}"><em>${esc(u.name)}</em>${NADES.map(t => { const n = u.alive && nadeOf(u, t), nm = nadeOn(u.side, t).name;
-    return `<button class="nslot n-${t} ${n ? 'has' : ''}" ${n ? `data-gdrag="u:${u.owner}:${u.i}:${t}"` : 'disabled'} aria-pressed="${aimed(u.owner, u.i, t)}" title="${esc(u.name + ', ' + nm + (n ? ': нажмите, круг покажет, докуда он добросит, потом укажите точку' : ': нет'))}">${nadeImg(t)}</button>`; }).join('')}</div>`;
+    return `<button class="nslot n-${t} ${n ? 'has' : ''}" ${n ? `data-gdrag="u:${u.owner}:${u.i}:${t}"` : 'disabled'} aria-pressed="${aimed(u.owner, u.i, t)}" title="${esc(u.name + ', ' + nm + (n ? tr(': нажмите, круг покажет, докуда он добросит, потом укажите точку') : tr(': нет')))}">${nadeImg(t)}</button>`; }).join('')}</div>`;
 }
 /** The same tray over a fighter's card: bought and sold before the round, thrown and handed over in a pause. */
 function nadeCells(p, f, i, un, pz) {
   return `<div class="ngrp ${un && !un.alive ? 'dead' : ''}" data-f="${i}" style="--c:${f.color}">${NADES.map(t => { const g = nadeOn(p.side, t), has = pz ? !!(un && un.alive && nadeOf(un, t)) : !!f.util[t], $$ = nadePrice(p.side, t);
-    return `<button class="nslot n-${t} ${has ? 'has' : ''}" ${pz ? (has ? '' : 'disabled') : `data-util="${i}:${t}"`} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${pz ? aimed(p.k, i, t) : has}" title="${esc(g.name + (pz ? has ? ': нажмите, круг покажет, докуда он добросит, потом укажите точку; или перетащите другому бойцу' : ': нет' : has ? ': нажмите, чтобы вернуть, перетащите, чтобы отдать другому' : `: купить за ${fmt$($$)}`))}">${nadeImg(t)}${pz || has ? '' : `<small>${fmt$($$)}</small>`}</button>`; }).join('')}</div>`;
+    return `<button class="nslot n-${t} ${has ? 'has' : ''}" ${pz ? (has ? '' : 'disabled') : `data-util="${i}:${t}"`} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${pz ? aimed(p.k, i, t) : has}" title="${esc(g.name + (pz ? has ? tr(': нажмите, круг покажет, докуда он добросит, потом укажите точку; или перетащите другому бойцу') : tr(': нет') : has ? tr(': нажмите, чтобы вернуть, перетащите, чтобы отдать другому') : tr`: купить за ${fmt$($$)}`))}">${nadeImg(t)}${pz || has ? '' : `<small>${fmt$($$)}</small>`}</button>`; }).join('')}</div>`;
 }
 /** What a fighter carries, in shop prices: the squad's bank is common, so his card shows the worth of his gear. */
 const gearWorth = (f, u) => price(f.side, (u ? weaponOf(u) : W(f.weapon)).price || 0) + price(f.side, ARMORY.armor[f.armor].price || 0) + NADES.reduce((n, t) => n + ((u ? nadeOf(u, t) : f.util[t]) ? price(f.side, nadeOn(f.side, t).price) : 0), 0);
@@ -3487,9 +3508,9 @@ const gearWorth = (f, u) => price(f.side, (u ? weaponOf(u) : W(f.weapon)).price 
     of an enemy just the name and the face, brighter while he is in sight. Before the fight both squads are short. */
 function squadCard(f, i, u, open, tap) {
   const dead = u && !u.alive, w = u ? weaponOf(u) : W(f.weapon), has = NADES.filter(t => u ? nadeOf(u, t) : f.util[t]);
-  const tip = open ? `${f.name}: ${w.name}` + (tap ? '. Нажмите, и камера пойдёт за ним' : '') : f.name + ': ' + (!u ? 'план неизвестен' : dead ? 'погиб' : u.seen ? 'виден, ' + placeName(u) : u.seenAt ? 'был: ' + placeName(u.seenAt) : 'не замечен');
-  return `<${tap ? `button data-fol="${i}" aria-pressed="${follow && followIdx === i}"` : 'div'} class="sqc ${dead ? 'dead' : ''} ${!open && u && u.seen ? 'seen' : ''}" style="--c:${f.color}" title="${esc(tip)}"><b class="nm">${esc(f.name)}</b><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}">${u && open && u.kills ? `<i title="убийства">${u.kills}</i>` : ''}</span>${u && open ? `<span class="hp"><i style="width:${u.hp}%"></i><b>${Math.ceil(u.hp)}</b></span>
-    <span class="inf">${dead ? '' : `<b class="wo" title="стоимость снаряжения">${fmt$(gearWorth(f, u))}</b><span class="gu">${wIcon(w)}</span><em class="am" data-am="${u.id}"></em><span class="nd">${has.map(nadeImg).join('')}</span><span class="ar">${f.armor ? ICON.armor : ''}</span>`}</span>` : ''}</${tap ? 'button' : 'div'}>`;
+  const tip = open ? `${f.name}: ${w.name}` + (tap ? tr('. Нажмите, и камера пойдёт за ним') : '') : f.name + ': ' + (!u ? tr('план неизвестен') : dead ? tr('погиб') : u.seen ? tr('виден, ') + placeName(u) : u.seenAt ? tr('был: ') + placeName(u.seenAt) : tr('не замечен'));
+  return `<${tap ? `button data-fol="${i}" aria-pressed="${follow && followIdx === i}"` : 'div'} class="sqc ${dead ? 'dead' : ''} ${!open && u && u.seen ? 'seen' : ''}" style="--c:${f.color}" title="${esc(tip)}"><b class="nm">${esc(f.name)}</b><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}">${u && open && u.kills ? tr`<i title="убийства">${u.kills}</i>` : ''}</span>${u && open ? `<span class="hp"><i style="width:${u.hp}%"></i><b>${Math.ceil(u.hp)}</b></span>
+    <span class="inf">${dead ? '' : tr`<b class="wo" title="стоимость снаряжения">${fmt$(gearWorth(f, u))}</b><span class="gu">${wIcon(w)}</span><em class="am" data-am="${u.id}"></em><span class="nd">${has.map(nadeImg).join('')}</span><span class="ar">${f.armor ? ICON.armor : ''}</span>`}</span>` : ''}</${tap ? 'button' : 'div'}>`;
 }
 /** Rewrite a piece of the page only when it has changed: every rewrite makes the browser lay the page out again. */
 function setHTML(el, html) { if (el.htmlWas !== html) el.innerHTML = el.htmlWas = html; }
@@ -3500,9 +3521,9 @@ function drawSquads(on, fight) {
   const row = p => p.squad.map((f, i) => squadCard(f, i, fight ? unitOf(p.k, i) : null, p === mine || two && fight, fight && p.side === team)).join('');
   const [p1, p2] = pair(), left = p => fight ? units.filter(u => u.owner === p.k && u.alive).length : p.size, side = p => `<span class="${p.side}"><small>${esc(p.name)}</small><b>${p.score}</b><i>${ICON.man}${left(p)}</i></span>`;
   setHTML($('#sqA'), row(p1)); setHTML($('#sqB'), row(p2));
-  for (const a of el.querySelectorAll('.am')) { const u = units.find(u => u.id === a.dataset.am); if (!u) continue; const load = u.reload > 0, t = load ? '···' : rounds(u) + '/' + weaponOf(u).mag, c = 'am' + (load ? ' load' : rounds(u) <= weaponOf(u).mag * tune.reload_low ? ' low' : ''); if (a.textContent !== t) a.textContent = t; if (a.className !== c) { a.className = c; a.title = load ? 'Перезаряжается' : 'Патроны в магазине'; } } // apart from the row: a shot must not redraw it el.classList.toggle('short', !fight);
-  setHTML($('#sqS'), `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? `<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button></div>` : ''}`);
-  if (!fight) { $('#timer').className = ''; setHTML($('#timer'), `<small>раунд ${match.round + 1} из ${matchRounds()}</small>`); }
+  for (const a of el.querySelectorAll('.am')) { const u = units.find(u => u.id === a.dataset.am); if (!u) continue; const load = u.reload > 0, t = load ? '···' : rounds(u) + '/' + weaponOf(u).mag, c = 'am' + (load ? ' load' : rounds(u) <= weaponOf(u).mag * tune.reload_low ? ' low' : ''); if (a.textContent !== t) a.textContent = t; if (a.className !== c) { a.className = c; a.title = load ? tr('Перезаряжается') : tr('Патроны в магазине'); } } // apart from the row: a shot must not redraw it el.classList.toggle('short', !fight);
+  setHTML($('#sqS'), `<div class="scr">${side(p1)}${side(p2)}</div>${fight ? tr`<div class="sqx">${two ? '' : buffChips(p1)}<button data-stats title="Статистика бойцов (держите TAB)">Стат.</button><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button></div>` : ''}`);
+  if (!fight) { $('#timer').className = ''; setHTML($('#timer'), tr`<small>раунд ${match.round + 1} из ${matchRounds()}</small>`); }
 }
 /** The lower edge of whatever stands on top of the screen: the row of cards, the bar. */
 let topWas = 0, topAt = -1; addEventListener('resize', () => { topAt = -1; });
@@ -3514,18 +3535,18 @@ function topEdge() {
 /** The top bar (ТЗ 7.1): score, plan timer, the squad's bank, tempo or defence rule, the estimate of the other bank. */
 function topbarHTML() {
   const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
-  const sc = `<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1} из ${matchRounds()}</small></div>`;
-  const st = '<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button>', sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
-  const mode = p.side === 'atk' ? `<span class="lab">Дым</span>${sel3(HAZARDS, 'haz', p.haz)}` : '';
+  const sc = tr`<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1} из ${matchRounds()}</small></div>`;
+  const st = tr('<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button>'), sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
+  const mode = p.side === 'atk' ? tr`<span class="lab">Дым</span>${sel3(HAZARDS, 'haz', p.haz)}` : '';
   if (live) return ''; // the fight and the pause: all of it is in the row on top
   const chips = buffChips(p);
-  const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? 'Соперник готов' : 'Время на план'}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
-  if (planStep !== 'plan') return `<div class="bl">${sc}</div><div class="bt">${planStep === 'roles' ? '<b>Роли</b><small>Роль, стиль и направление каждого бойца</small>' : `<b>Закупка · <em>${fmt$(bankLeft(p))}</em></b><small>Купите всё сами или нажмите Фулл, Форс, Эко. Повторное нажатие отменяет покупку</small>`}</div>
+  const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? tr('Соперник готов') : tr('Время на план')}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
+  if (planStep !== 'plan') return tr`<div class="bl">${sc}</div><div class="bt">${planStep === 'roles' ? tr('<b>Роли</b><small>Роль, стиль и направление каждого бойца</small>') : tr`<b>Закупка · <em>${fmt$(bankLeft(p))}</em></b><small>Купите всё сами или нажмите Фулл, Форс, Эко. Повторное нажатие отменяет покупку</small>`}</div>
     <div class="br">${tm}${chips}<div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b></div>${st}</div>`;
-  return `${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}${mode}
-    <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? ` · проигрышей подряд ${foe.loss}` : ''}${state.foeReady ? ' · <b class="rdy">ГОТОВ</b>' : ''}</div>
+  return tr`${sc}${tm}<div class="bank" title="Общий банк отряда после покупок">${fmt$(bankLeft(p))}</div>${chips}${mode}
+    <div class="intel" title="Оценка по деньгам соперника, точная закупка скрыта до боя">Соперник: <b>${forecast(foe)}</b>${foe.loss ? tr` · проигрышей подряд ${foe.loss}` : ''}${state.foeReady ? tr(' · <b class="rdy">ГОТОВ</b>') : ''}</div>
     <button data-whole title="Показать всю карту (Пробел)">Вся карта</button><button data-ghosts aria-pressed="${match.showGhosts}" title="Где врага видели или слышали в прошлых раундах">Прошлый раунд</button>${st}
-    ${tune.freeze_time ? `<button data-timeout ${p.timeout ? 'disabled' : ''} title="Один раз за половину: +${tune.timeout_bonus} с">+${tune.timeout_bonus} с</button>` : ''}`;
+    ${tune.freeze_time ? tr`<button data-timeout ${p.timeout ? 'disabled' : ''} title="Один раз за половину: +${tune.timeout_bonus} с">+${tune.timeout_bonus} с</button>` : ''}`;
 }
 // ---- How long to the plant: the conditional time shown while the player picks the tactics ----
 /** How many hiding places a checking fighter stops at on a path (the same rule as in the fight). */
@@ -3550,34 +3571,34 @@ const etaZone = (p, f, zone) => { const m = planLead(p, f, zone), q = planLine(p
 /** The line under a fighter's orders: seconds to the plant from the start, or from where he stands now. */
 function etaLine(p, f, u) {
   if (u && !u.alive) return '';
-  if (f.side === 'def') { const s = slots.find(s => s.name === f.slot), at = u || s; return at ? `до плента ≈ ${(distToBomb(at) / (tune.knife_speed * W(f.weapon).speed / 250)).toFixed(0)} с` : 'выберите позицию'; }
-  if (!u && roleOf(f) === 'lurk') return 'заходит врагам в спину';
-  if (!u) return f.zone ? `до плента ≈ ${etaZone(p, f, f.zone).toFixed(0)} с` : 'выберите направление';
-  if (Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.guard_radius + 1) return 'на пленте';
+  if (f.side === 'def') { const s = slots.find(s => s.name === f.slot), at = u || s; return at ? tr`до плента ≈ ${(distToBomb(at) / (tune.knife_speed * W(f.weapon).speed / 250)).toFixed(0)} с` : tr('выберите позицию'); }
+  if (!u && roleOf(f) === 'lurk') return tr('заходит врагам в спину');
+  if (!u) return f.zone ? tr`до плента ≈ ${etaZone(p, f, f.zone).toFixed(0)} с` : tr('выберите направление');
+  if (Math.hypot(u.x - bomb.x, u.z - bomb.z) < tune.guard_radius + 1) return tr('на пленте');
   const m = u.lead || u, path = m.mode === 'route' && m.path && m.pi < m.path.length ? [{ x: m.x, y: m.y, z: m.z }, ...m.path.slice(m.pi)] : null, L = { looks: m.looks, move: m.move, check: m.check, peek: m.peek };
   if (path) { checksOn(path); path.seen = path.seen.filter(n => !state.cleared.has(n)); path.checks = path.seen.length; }
-  return `до плента ≈ ${(path ? etaPath(p, m.ref, path, m.runLeft, L, looksOn(p, L, path)) : distToBomb(u) / tune.knife_speed).toFixed(0)} с`;
+  return tr`до плента ≈ ${(path ? etaPath(p, m.ref, path, m.runLeft, L, looksOn(p, L, path)) : distToBomb(u) / tune.knife_speed).toFixed(0)} с`;
 }
 /** The player's rating and his three numbers, wherever a fighter's card shows them. */
-const ovrTag = f => `<i class="ovr t-${CARDS.tier(f.card)}" title="Рейтинг игрока. Точность ${f.card.aim}, реакция ${f.card.react}, хедшоты ${f.card.head}">${CARDS.rating(f.card)}</i>`;
-const numRow = c => `<div class="nums">${[['aim', 'ТОЧ', 'Точность'], ['react', 'РЕА', 'Реакция'], ['head', 'ХЕД', 'Хедшоты']].map(([k, n, t]) => `<span title="${t}"><b>${c[k]}</b>${n}</span>`).join('')}</div>`;
+const ovrTag = f => tr`<i class="ovr t-${CARDS.tier(f.card)}" title="Рейтинг игрока. Точность ${f.card.aim}, реакция ${f.card.react}, хедшоты ${f.card.head}">${CARDS.rating(f.card)}</i>`;
+const numRow = c => `<div class="nums">${[['aim', tr('ТОЧ'), tr('Точность')], ['react', tr('РЕА'), tr('Реакция')], ['head', tr('ХЕД'), tr('Хедшоты')]].map(([k, n, t]) => `<span title="${t}"><b>${c[k]}</b>${n}</span>`).join('')}</div>`;
 /** The bottom dock (ТЗ 7.1): buy presets, five cards (weapon, armour, one grenade, stance, place), READY. */
 function dockHTML() {
   const p = me(), atk = p.side === 'atk';
   const pz = paused();
   const cards = p.squad.map((f, i) => {
     const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), un = pz ? unitOf(p.k, i) : null, dead = un && !un.alive, role = roleOf(f), free = noTactic(role), auto = atk && role === 'lurk';
-    return `${nadeCells(p, f, i, un, pz)}<div class="fcard ${i === sel ? 'sel' : ''} ${dead ? 'dead' : ''}" style="--c:${f.color}" data-f="${i}">
-      <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? 'направление' : 'позиция'}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b>${ovrTag(f)}<span class="cost">${un ? (dead ? 'погиб' : '♥ ' + un.hp) : costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
+    return tr`${nadeCells(p, f, i, un, pz)}<div class="fcard ${i === sel ? 'sel' : ''} ${dead ? 'dead' : ''}" style="--c:${f.color}" data-f="${i}">
+      <div class="fh" data-drag="${i}" title="Перетащите на карту: ${atk ? tr('направление') : tr('позиция')}"><i class="dot"></i><b>${i + 1} ${esc(f.name)}</b>${ovrTag(f)}<span class="cost">${un ? (dead ? tr('погиб') : '♥ ' + un.hp) : costOf(f) ? '−' + fmt$(costOf(f)) : ''}</span></div>
       <div class="gear"><button class="wbtn" ${pz ? '' : `data-wpick="${i}"`} data-gdrag="w:${p.k}:${i}" aria-pressed="${!pz && wpick === i}" title="${esc(w.name)}: перетащите на другого бойца, чтобы поменяться"><span class="gthumb">${wImg(w)}</span><small>${esc(w.name)}</small></button>
         <button class="abtn" ${pz ? 'disabled' : `data-armor="${i}"`} title="${ARMORY.armor[f.armor].name}"><span class="ic a ${f.armor ? '' : 'off'}">${armorIcon(f)}</span></button></div>
       <div class="seg st">${rolesOf(p.side, f).map(([id, n, sh, d]) => `<button data-stance="${i}:${id}" aria-pressed="${role === id}" title="${esc(n + ': ' + d)}">${sh}</button>`).join('')}</div>
-      <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" ${auto ? 'disabled title="Люркер сам берёт линию, где меньше своих"' : ''} style="--zc:${zn.color}">${zn.name}${pz || auto ? '' : `<small>${Math.round(etaZone(p, f, zn.id))} с</small>`}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? `${esc(s.label)} <small>${s.fits.map(q => FIT[q]).join(' · ')}</small>` : 'Позиция: на карте'}</button>`}</div>
-      <div class="seg ord">${TACTS.map(([id, n, d]) => `<button data-order="${i}:${id}" aria-pressed="${!free && f.fall === id}" ${free ? 'disabled' : ''} title="${esc(free ? 'На эту роль тактика не влияет' : TACT_SAY[p.side][role][id])}">${n}</button>`).join('')}</div>
-      <div class="eta ${un || (atk ? f.zone : f.slot) ? '' : 'no'}" title="Условное время без боя: бег, шаг и проверка нычек по роли и тактике">${etaLine(p, f, un).replace('до плента ', '<i>до плента </i>')}</div>
+      <div class="seg pos">${atk ? MAPDATA.zones.map(zn => `<button data-zone="${i}:${zn.id}" aria-pressed="${f.zone === zn.id}" ${auto ? tr('disabled title="Люркер сам берёт линию, где меньше своих"') : ''} style="--zc:${zn.color}">${zn.name}${pz || auto ? '' : tr`<small>${Math.round(etaZone(p, f, zn.id))} с</small>`}</button>`).join('') : `<button data-spot="${i}" aria-pressed="${!!s}">${s ? `${esc(s.label)} <small>${s.fits.map(q => FIT[q]).join(' · ')}</small>` : tr('Позиция: на карте')}</button>`}</div>
+      <div class="seg ord">${TACTS.map(([id, n, d]) => `<button data-order="${i}:${id}" aria-pressed="${!free && f.fall === id}" ${free ? 'disabled' : ''} title="${esc(free ? tr('На эту роль тактика не влияет') : TACT_SAY[p.side][role][id])}">${n}</button>`).join('')}</div>
+      <div class="eta ${un || (atk ? f.zone : f.slot) ? '' : 'no'}" title="Условное время без боя: бег, шаг и проверка нычек по роли и тактике">${etaLine(p, f, un).replace(tr('до плента '), tr('<i>до плента </i>'))}</div>
     </div>`; }).join('');
-  if (pz) return `<div class="cards">${cards}</div><div class="gocol">${atk ? `<div class="mode"><span class="lab">Дым</span><div class="seg" role="group">${HAZARDS.map(([id, n, d]) => `<button data-haz="${id}" aria-pressed="${p.haz === id}" title="${esc(d)}">${n}</button>`).join('')}</div></div>` : ''}<button class="big go" data-pause="${p.k}">В БОЙ</button></div>`;
-  return `<div class="presets"><span class="lab">Закуп</span>${[['eco', 'Эко'], ['force', 'Форс'], ['full', 'Фулл']].map(([k, n]) => `<button data-preset="${k}" class="${k === 'full' && state.planLeft < tune.freeze_time - 8 && !spentOf(p) ? 'nudge' : ''}">${n}</button>`).join('')}</div>
+  if (pz) return tr`<div class="cards">${cards}</div><div class="gocol">${atk ? tr`<div class="mode"><span class="lab">Дым</span><div class="seg" role="group">${HAZARDS.map(([id, n, d]) => `<button data-haz="${id}" aria-pressed="${p.haz === id}" title="${esc(d)}">${n}</button>`).join('')}</div></div>` : ''}<button class="big go" data-pause="${p.k}">В БОЙ</button></div>`;
+  return tr`<div class="presets"><span class="lab">Закуп</span>${[['eco', tr('Эко')], ['force', tr('Форс')], ['full', tr('Фулл')]].map(([k, n]) => `<button data-preset="${k}" class="${k === 'full' && state.planLeft < tune.freeze_time - 8 && !spentOf(p) ? 'nudge' : ''}">${n}</button>`).join('')}</div>
     <div class="cards">${cards}</div><div class="gocol"><button data-step="buy" title="Вернуться к закупке">← Закуп</button><button class="big go" data-ready>ГОТОВ</button></div>`;
 }
 /** What a fighter will do, in words. */
@@ -3592,7 +3613,7 @@ const lineColor = id => (id === 'plant' ? MAPDATA.plant : MAPDATA.zones.find(z =
 /** Direction on the roles step (the person's rule, 2026-12-28): the attack's line, or the line on which the defence picks him a place. */
 function wayBtns(p, f) {
   const role = roleOf(f), btn = (attr, on, id, dis = '') => `<button class="rb" ${attr} style="--zc:${lineColor(id)}" aria-pressed="${on}" ${dis}>${lineName(id)}</button>`;
-  if (p.side === 'atk') { const auto = role === 'lurk'; return ['long', 'short', 'mid'].map(id => btn(`data-zone="${f.i}:${id}"`, f.zone === id, id, auto ? 'disabled title="Люркер сам берёт линию, где меньше своих"' : '')).join(''); }
+  if (p.side === 'atk') { const auto = role === 'lurk'; return ['long', 'short', 'mid'].map(id => btn(`data-zone="${f.i}:${id}"`, f.zone === id, id, auto ? tr('disabled title="Люркер сам берёт линию, где меньше своих"') : '')).join(''); }
   const s = slots.find(s => s.name === f.slot), at = s && spotLine(s); return LINES.map(id => btn(`data-line="${f.i}:${id}"`, at === id, id)).join('');
 }
 /** Put him in a free place on this line: one that suits his role first, the nearest to the plant of those. Pressed again, the next one. */
@@ -3601,7 +3622,7 @@ function placeOnLine(p, f, line) {
   if (!list.length) return false; f.slot = list[(list.findIndex(s => s.name === f.slot) + 1) % list.length].name; return true;
 }
 /** Where he goes, in words, for the roles step. */
-const waySay = (f, p) => { if (p.side === 'atk') return roleOf(f) === 'lurk' ? '' : f.zone ? `Направление: ${lineName(f.zone).toLowerCase()}.` : 'Направление не выбрано.'; const s = slots.find(s => s.name === f.slot); return s ? `Нычка «${s.label}», ${lineName(spotLine(s)).toLowerCase()}.` : 'Место не выбрано.'; };
+const waySay = (f, p) => { if (p.side === 'atk') return roleOf(f) === 'lurk' ? '' : f.zone ? tr`Направление: ${lineName(f.zone).toLowerCase()}.` : tr('Направление не выбрано.'); const s = slots.find(s => s.name === f.slot); return s ? tr`Нычка «${s.label}», ${lineName(spotLine(s)).toLowerCase()}.` : tr('Место не выбрано.'); };
 /** Roles first, then the purchase (the person's rule, 2026-12-27): the same five columns. */
 function rolesHTML(p) {
   const cols = p.squad.map((f, i) => { const role = roleOf(f), free = noTactic(role); return `<div class="col ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
@@ -3610,15 +3631,15 @@ function rolesHTML(p) {
     <div class="tac">${TACTS.map(([id, n]) => `<button class="rb" data-order="${i}:${id}" ${free ? 'disabled' : ''} aria-pressed="${!free && f.fall === id}">${n}</button>`).join('')}</div>
     <div class="way">${wayBtns(p, f)}</div>
     <p class="say"><b>${esc(waySay(f, p))}</b> ${esc(roleSay(f, p))}</p></div>`; }).join(''), f = p.squad[sel];
-  return `<div class="cols">${cols}</div><p class="say one"><b>${esc(f.name)}, ${esc(roleTag(f))}.</b> ${esc(waySay(f, p) + ' ' + roleSay(f, p))}</p><div class="acts"><button class="to" data-step="buy">К закупке</button></div>`;
+  return tr`<div class="cols">${cols}</div><p class="say one"><b>${esc(f.name)}, ${esc(roleTag(f))}.</b> ${esc(waySay(f, p) + ' ' + roleSay(f, p))}</p><div class="acts"><button class="to" data-step="buy">К закупке</button></div>`;
 }
 /** The buy screen (after the CS2 trial's, the person's ask of 2026-12-24): a column per fighter, a row per item. A press buys, a second one gives back; what he kept from the last round is not for sale. */
-const WARE = { armor: 'Броня', flash: 'Флеш', smoke: 'Дым', he: 'Осколочная', molotov: 'Огонь' };
+const WARE = { armor: tr('Броня'), flash: tr('Флеш'), smoke: tr('Дым'), he: tr('Осколочная'), molotov: tr('Огонь') };
 function buyHTML(p) {
   const tiers = ['rifle', 'smg', 'heavy', 'pistol'], rank = w => (tiers.indexOf(w.cls) + 9) % 9;
   const guns = ARMORY.weapons.filter(w => !w.starter && p.squad.some(f => sells(f, w))).sort((a, b) => rank(a) - rank(b) || b.price - a.price); // a gun off a card or a body gets its row while somebody has it
   const can = (f, key, val) => { const old = f[key]; f[key] = val; const ok = bankLeft(p) >= 0; f[key] = old; return ok; };
-  const ware = (attrs, on, own, ok, pic, name, cost) => `<button class="ware ${own ? 'own' : on || ok ? '' : 'no'}" ${attrs} aria-pressed="${on}" title="${esc(name + (own ? ': осталось с прошлого раунда' : on ? ': нажмите ещё раз, чтобы вернуть' : ', ' + fmt$(cost)))}"><i>${pic}</i><span>${esc(name)}</span><em>${own ? 'есть' : fmt$(cost)}</em></button>`;
+  const ware = (attrs, on, own, ok, pic, name, cost) => `<button class="ware ${own ? 'own' : on || ok ? '' : 'no'}" ${attrs} aria-pressed="${on}" title="${esc(name + (own ? tr(': осталось с прошлого раунда') : on ? tr(': нажмите ещё раз, чтобы вернуть') : ', ' + fmt$(cost)))}"><i>${pic}</i><span>${esc(name)}</span><em>${own ? tr('есть') : fmt$(cost)}</em></button>`;
   const cols = p.squad.map((f, i) => `<div class="col ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
     <div class="bh"><b>${esc(f.name)}</b>${ovrTag(f)}<span class="sum">${fmt$(costOf(f))}</span></div>${numRow(f.card)}<div class="rl">${roleShort(f)}</div>
     ${guns.map(w => { const on = f.weapon === w.id; return sells(f, w) ? ware(`data-wbuy="${i}:${w.id}" ${on ? `data-gdrag="w:${p.k}:${i}"` : ''}`, on, f.own.weapon === w.id, can(f, 'weapon', w.id), wImg(w), w.name, price(p.side, w.price)) : '<button class="ware none" disabled></button>'; }).join('')}
@@ -3626,20 +3647,20 @@ function buyHTML(p) {
     ${['flash', 'smoke', 'he', 'molotov'].map(t => ware(`data-util="${i}:${t}" ${f.util[t] ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''}`, !!f.util[t], !!f.own.util[t], can(f, 'util', { ...f.util, [t]: true }), nadeImg(t), WARE[t], nadePrice(p.side, t))).join('')}
   </div>`).join('');
   const nm = (name, cost) => `<div class="nm">${esc(name)}<em>${fmt$(cost)}</em></div>`; // the names once at the left: only on a phone held upright
-  const names = `<div class="col names"><div class="bh"></div><div class="nums">точ · реа · хед</div><div class="rl">роль</div>${guns.map(w => nm(w.name, price(p.side, w.price))).join('')}${nm(WARE.armor, price(p.side, ARMORY.armor[1].price))}${['flash', 'smoke', 'he', 'molotov'].map(t => nm(WARE[t], nadePrice(p.side, t))).join('')}</div>`;
-  return `<div class="cols" style="--n:${guns.length + 5}">${names}${cols}</div><div class="acts"><button data-step="roles">← Роли</button>${[['full', 'Фулл'], ['force', 'Форс'], ['eco', 'Эко']].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}<button data-sellall title="Вернуть всё, что куплено в этой закупке">Очистить</button><button class="to" data-step="plan">К плану</button></div>`;
+  const names = tr`<div class="col names"><div class="bh"></div><div class="nums">точ · реа · хед</div><div class="rl">роль</div>${guns.map(w => nm(w.name, price(p.side, w.price))).join('')}${nm(WARE.armor, price(p.side, ARMORY.armor[1].price))}${['flash', 'smoke', 'he', 'molotov'].map(t => nm(WARE[t], nadePrice(p.side, t))).join('')}</div>`;
+  return tr`<div class="cols" style="--n:${guns.length + 5}">${names}${cols}</div><div class="acts"><button data-step="roles">← Роли</button>${[['full', tr('Фулл')], ['force', tr('Форс')], ['eco', tr('Эко')]].map(([k, n]) => `<button data-preset="${k}">${n}</button>`).join('')}<button data-sellall title="Вернуть всё, что куплено в этой закупке">Очистить</button><button class="to" data-step="plan">К плану</button></div>`;
 }
 // ---- The card table: the deck stands at the side, three cards open from it ----
 let draftPick = null, draftShown = ''; // draftPick: a card for one fighter, waiting for the player to say whom; draftShown: whose cards have already turned over
 const cardArt = id => `assets/cards/${id}.jpg`;
-const cardHTML = (b, tag, attrs, k = 0) => `<${tag} class="bcard k-${b.kind}" style="--n:${k}" ${attrs}><span class="flip"><span class="face"><span class="art"><img src="${cardArt(b.id)}" alt=""></span><b>${esc(b.name)}</b><span class="tx">${esc(buffText(b))}</span>${buffNow(me(), b) ? `<span class="sum">Сейчас: ${esc(buffNow(me(), b))}</span>` : ''}<i class="last l-${b.lasts}">${BUFF_LASTS[b.lasts]}</i></span><span class="back"></span></span></${tag}>`;
+const cardHTML = (b, tag, attrs, k = 0) => `<${tag} class="bcard k-${b.kind}" style="--n:${k}" ${attrs}><span class="flip"><span class="face"><span class="art"><img src="${cardArt(b.id)}" alt=""></span><b>${esc(b.name)}</b><span class="tx">${esc(buffText(b))}</span>${buffNow(me(), b) ? tr`<span class="sum">Сейчас: ${esc(buffNow(me(), b))}</span>` : ''}<i class="last l-${b.lasts}">${BUFF_LASTS[b.lasts]}</i></span><span class="back"></span></span></${tag}>`;
 function draftHTML() {
   const p = me(), b = draftPick && BUFF(draftPick), key = match.round + ':' + p.k, fresh = draftShown !== key; draftShown = key;
-  const deck = `<div class="deck" aria-label="Колода: осталось ${p.deck.length}"><i></i><i></i><i></i><i></i><span class="back"></span><small>В колоде ${p.deck.length}</small></div>`;
-  if (b) return `<h2>${esc(b.name)}: ${b.pick === 'foe' ? 'с кого снять?' : 'кому отдать?'}</h2><div class="table">${deck}<div class="give">${cardHTML(b, 'div', '')}
-    <div class="who">${b.pick === 'foe' ? foeOf(p).squad.map((f, i) => `<button class="foe1" data-give="${i}" style="--c:${foeOf(p).side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><small>убийств ${foeOf(p).stats[i].kills} · смертей ${foeOf(p).stats[i].deaths}</small></button>`).join('') : p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}${b.id === 'killer' ? `<em>убийств ${p.stats[i].kills}</em>` : b.id === 'support' ? `<em>смертей ${p.stats[i].deaths}</em>` : ''}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
+  const deck = tr`<div class="deck" aria-label="Колода: осталось ${p.deck.length}"><i></i><i></i><i></i><i></i><span class="back"></span><small>В колоде ${p.deck.length}</small></div>`;
+  if (b) return tr`<h2>${esc(b.name)}: ${b.pick === 'foe' ? tr('с кого снять?') : tr('кому отдать?')}</h2><div class="table">${deck}<div class="give">${cardHTML(b, 'div', '')}
+    <div class="who">${b.pick === 'foe' ? foeOf(p).squad.map((f, i) => tr`<button class="foe1" data-give="${i}" style="--c:${foeOf(p).side === 'def' ? 'var(--orange)' : 'var(--blue)'}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}</b><small>убийств ${foeOf(p).stats[i].kills} · смертей ${foeOf(p).stats[i].deaths}</small></button>`).join('') : p.squad.map((f, i) => `<button data-give="${i}" style="--c:${f.color}"><span class="pic" style="--img:url(${portrait(f)})"></span><b>${esc(f.name)}${b.id === 'killer' ? tr`<em>убийств ${p.stats[i].kills}</em>` : b.id === 'support' ? tr`<em>смертей ${p.stats[i].deaths}</em>` : ''}</b><span class="gthumb">${wImg(W(f.weapon))}</span><small>${esc(W(f.weapon).name)}</small></button>`).join('')}</div></div></div>
     <button class="bk" data-unpick>← Другая карта</button>`;
-  return `<h2>Раунд ${match.round + 1}: выбери одну карту</h2><p class="same">Соперник выбирает из этих же трёх. Что взял другой, не видно. <button class="bk" data-dossier>Досье на соперника</button></p><div class="table ${fresh ? 'fresh' : ''}">${deck}<div class="open">${p.hand.map((id, k) => cardHTML(BUFF(id), 'button', `data-buff="${id}"`, k)).join('')}</div></div>`;
+  return tr`<h2>Раунд ${match.round + 1}: выбери одну карту</h2><p class="same">Соперник выбирает из этих же трёх. Что взял другой, не видно. <button class="bk" data-dossier>Досье на соперника</button></p><div class="table ${fresh ? 'fresh' : ''}">${deck}<div class="open">${p.hand.map((id, k) => cardHTML(BUFF(id), 'button', `data-buff="${id}"`, k)).join('')}</div></div>`;
 }
 /** The player's own cards working now, as small pictures for the top bar. The enemy's stay hidden (the person's rule, 2026-12-22). */
 function buffChips(p) {
@@ -3647,7 +3668,7 @@ function buffChips(p) {
   if (p.buff && BUFF(p.buff.id).lasts !== 'match') list.push([BUFF(p.buff.id), 1]);
   return list.length ? `<div class="chips">${list.map(([b, n]) => `<span class="bchip k-${b.kind}" title="${esc(b.name + ': ' + (buffNow(p, b) || buffText(b)) + ' (' + BUFF_LASTS[b.lasts] + ')')}"><img src="${cardArt(b.id)}" alt="${esc(b.name)}">${b.id === 'killer' ? `<i>+${Math.max(...Object.values(p.killer).map(k => k.points))}</i>` : n > 1 ? `<i>×${n}</i>` : ''}</span>`).join('')}</div>` : '';
 }
-const buffLine = p => p.buff ? `карта «${esc(BUFF(p.buff.id).name)}»${p.buff.f !== null ? ' (' + esc((BUFF(p.buff.id).pick === 'foe' ? foeOf(p) : p).squad[p.buff.f].name) + ')' : ''}` : '';
+const buffLine = p => p.buff ? tr`карта «${esc(BUFF(p.buff.id).name)}»${p.buff.f !== null ? ' (' + esc((BUFF(p.buff.id).pick === 'foe' ? foeOf(p) : p).squad[p.buff.f].name) + ')' : ''}` : '';
 function chooseBuff(id) {
   const p = me(), b = BUFF(id); if (!b || !p.hand.includes(id)) return;
   if (b.pick) { draftPick = id; tone(660, 0.08, 'triangle', 0.15); buildUI(); } else giveBuff(id, null);
@@ -3662,16 +3683,16 @@ let wpick = -1; // the fighter whose weapon list is open
 function wpopHTML() {
   const p = me(), f = p.squad[wpick]; if (!f) return '';
   if (gunFor !== wpick || !gunShow) { gunShow = f.weapon; gunFor = wpick; } const gw = W(gunShow);
-  return `<div class="shead"><b>${esc(f.name)}: оружие · банк ${fmt$(bankLeft(p))}</b><button class="x" data-wpick="${wpick}" aria-label="Закрыть">✕</button></div>
-    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · магазин ${gw.mag} · ${gw.card ? 'с карты' : gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : 'бесплатно'}</small></div></div><div class="tiers">${ARMORY.tiers.filter(([cls]) => ARMORY.weapons.some(w => w.cls === cls && sells(f, w))).map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls && sells(f, w)).map(w => {
+  return tr`<div class="shead"><b>${esc(f.name)}: оружие · банк ${fmt$(bankLeft(p))}</b><button class="x" data-wpick="${wpick}" aria-label="Закрыть">✕</button></div>
+    <div class="gunstage"><div class="gcap"><b>${esc(gw.name)}</b><small>урон ${gw.dmg}${gw.pellets ? '×' + gw.pellets : ''} · ${gw.rpm}/мин · магазин ${gw.mag} · ${gw.card ? tr('с карты') : gw.price && !gw.starter ? fmt$(price(f.side, gw.price)) : tr('бесплатно')}</small></div></div><div class="tiers">${ARMORY.tiers.filter(([cls]) => ARMORY.weapons.some(w => w.cls === cls && sells(f, w))).map(([cls, n]) => `<div class="tier"><h4>${n}</h4>${ARMORY.weapons.filter(w => w.cls === cls && sells(f, w)).map(w => {
     const own = f.own.weapon === w.id, cur = f.weapon === w.id, pr = own || w.starter ? 0 : price(f.side, w.price), old = f.weapon; f.weapon = w.id; const can = cur || bankLeft(p) >= 0; f.weapon = old;
-    return `<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" data-gshow="${w.id}" ${can ? '' : 'disabled'}><span class="gthumb">${wImg(w)}</span><span>${w.name}</span><span class="pr">${pr ? fmt$(pr) : '$0'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · ${w.mag} патр. · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
+    return tr`<button class="item ${cur ? 'owned' : ''}" data-wbuy="${wpick}:${w.id}" data-gshow="${w.id}" ${can ? '' : 'disabled'}><span class="gthumb">${wImg(w)}</span><span>${w.name}</span><span class="pr">${pr ? fmt$(pr) : '$0'}</span><small>урон ${w.dmg}${w.pellets ? '×' + w.pellets : ''} · ${w.rpm}/мин · ${w.mag} патр. · за фраг ${fmt$(w.kill)}</small></button>`; }).join('')}</div>`).join('')}</div>`;
 }
 /** The live bar: the captain's call buttons for whoever may call (both in hotseat). */
 function callsHTML() {
   const sides = match.mode === 'hotseat' ? ['atk', 'def'] : [my().side];
   return sides.map(side => { const used = state.callUsed[side];
-    return `<div class="calls ${side}"><span class="lab">Колл ${side === 'atk' ? 'атаки' : 'защиты'}</span>${CALLS[side].map(([id, n, d]) => `<button data-call="${side}:${id}" ${used || id === 'switch' || state.phase !== 'live' ? 'disabled' : ''} aria-pressed="${used === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`; }).join('');
+    return tr`<div class="calls ${side}"><span class="lab">Колл ${side === 'atk' ? tr('атаки') : tr('защиты')}</span>${CALLS[side].map(([id, n, d]) => `<button data-call="${side}:${id}" ${used || id === 'switch' || state.phase !== 'live' ? 'disabled' : ''} aria-pressed="${used === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`; }).join('');
 }
 /** Fill in what the player left open before the start: a zone or a spot for each fighter. */
 function fillMissing() {
@@ -3829,18 +3850,18 @@ function buildUI() {
     $('#avatars').innerHTML = [mine, foes].filter(t => t.length && byHand(t[0]) && (match.mode !== 'net' || t === mine)).map(t => `<div class="arow ntray">${t.map(nadeBtns).join('')}</div>`).join('');
   } else $('#avatars').innerHTML = '';
   $('#right').innerHTML = ''; if (statsOpen) drawStats();
-  $('#foot').innerHTML = live ? `${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button><button data-words aria-pressed="${wordsOn}" title="L: текст боя: кто в кого попал, куда, на сколько и из чего">Текст</button>${(match.mode === 'hotseat' ? [0, 1] : [my().k]).map(k => `<button data-pause="${k}" ${state.pauseLeft[k] < 0.05 || state.phase !== 'live' ? 'disabled' : ''} title="${k ? 'O' : 'P'}: бой стоит, можно бросать гранаты, меняться оружием и менять тактику">Пауза${match.mode === 'hotseat' ? ' ' + (k + 1) : ''} · ${state.pauseLeft[k].toFixed(1)} с</button>`).join('')}${match.mode === 'net' ? '' : `<button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button>`}</div>` : '';
+  $('#foot').innerHTML = live ? tr`${callsHTML()}<div class="spd"><button data-cam aria-pressed="${follow}" title="0 — вся команда, 1–5 — боец">Камера</button><button data-words aria-pressed="${wordsOn}" title="L: текст боя: кто в кого попал, куда, на сколько и из чего">Текст</button>${(match.mode === 'hotseat' ? [0, 1] : [my().k]).map(k => tr`<button data-pause="${k}" ${state.pauseLeft[k] < 0.05 || state.phase !== 'live' ? 'disabled' : ''} title="${k ? 'O' : 'P'}: бой стоит, можно бросать гранаты, меняться оружием и менять тактику">Пауза${match.mode === 'hotseat' ? ' ' + (k + 1) : ''} · ${state.pauseLeft[k].toFixed(1)} с</button>`).join('')}${match.mode === 'net' ? '' : `<button data-speed="1" aria-pressed="${simSpeed === 1}">×1</button><button data-speed="2" aria-pressed="${simSpeed === 2}">×2</button>`}</div>` : '';
   setHint(); applyView();
 }
 const placed = f => f.side === 'def' ? !!f.slot : !!f.zone;
 function setHint() {
   const h = $('#hint');
-  if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? 'Камера свободна: «Камера» внизу вернёт слежение' : 'Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'; return; }
-  const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? 'Нажмите' : 'Кликните';
+  if (state.phase !== 'plan') { h.textContent = follow ? '' : TOUCH ? tr('Камера свободна: «Камера» внизу вернёт слежение') : tr('Камера свободна: 0 — вся команда, 1–5 — боец, Пробел — вся карта'); return; }
+  const f = me().squad[sel], atk = f.side === 'atk', tap = TOUCH ? tr('Нажмите') : tr('Кликните');
   if (planStep === 'buff') { h.textContent = ''; return; }
   if (planStep !== 'plan') { h.textContent = ''; return; } // the title says it
-  h.textContent = atk ? `Роли и направления на карточках. Толстая линия: бежит коротким путём, тонкая с изгибами: проверяет нычки. Круг на линии: отсюда бросит гранату, рядом секунда взрыва, тонкая линия ведёт к месту взрыва. ${TOUCH ? 'Тяните' : 'Перетащите'} круг по линии или точку на конце.`
-    : `${tap} силуэт: туда встанет ${f.name}. Гранаты бойцов уже стоят на карте, рядом секунда взрыва: ${TOUCH ? 'тяните' : 'перетащите'} гранату, чтобы бросить в другое место.`;
+  h.textContent = atk ? tr`Роли и направления на карточках. Толстая линия: бежит коротким путём, тонкая с изгибами: проверяет нычки. Круг на линии: отсюда бросит гранату, рядом секунда взрыва, тонкая линия ведёт к месту взрыва. ${TOUCH ? tr('Тяните') : tr('Перетащите')} круг по линии или точку на конце.`
+    : tr`${tap} силуэт: туда встанет ${f.name}. Гранаты бойцов уже стоят на карте, рядом секунда взрыва: ${TOUCH ? tr('тяните') : tr('перетащите')} гранату, чтобы бросить в другое место.`;
 }
 // ---- TAB: every fighter's own numbers ----
 let statsOpen = false;
@@ -3849,13 +3870,13 @@ function showStats(on) { if (on && (!match || !state || scene === 'title' || sce
 function drawStats() {
   const mine = me(), n = Math.max(1, match.round + (state.phase === 'plan' ? 0 : 1)), pc = v => (Math.round(v * 1000) / 10).toLocaleString('ru-RU') + '%', open = p => p === mine && (match.mode !== 'hotseat' || state.phase === 'plan');
   const sq = p => { const own = open(p), foe = foeOf(p);
-    return `<table><caption class="${p.side}">${esc(p.name)} · ${SIDE_NAME[p.side].toLowerCase()}</caption><thead><tr><th>Боец</th><th>Убийства</th><th>Смерти</th><th>Урон</th><th class="adr">Урон за раунд</th><th>В голову</th>${own ? '<th>Реакция</th><th>Точность</th><th>Крит</th>' : ''}</tr></thead><tbody>${p.squad.map((f, i) => { const s = p.stats[i], b = own && buffMods(p, f), u = state.phase !== 'plan' && unitOf(p.k, i);
-      return `<tr class="${u && !u.alive ? 'dead' : ''}"><th style="--c:${f.color}">${esc(f.name)} ${ovrTag(f)}</th><td>${s.kills}</td><td>${s.deaths}</td><td>${Math.round(s.dmg)}</td><td class="adr">${Math.round(s.dmg / n)}</td><td>${s.kills ? Math.round(s.heads / s.kills * 100) + '%' : '—'}</td>${own ? `<td>${Math.max(0.03, tune.react_base - b.bReact - permOf(foe, 'fearreact') * tune.buff_fear_react).toFixed(2).replace('.', ',')} с</td><td>${f.card.aim}${(v => v ? ' +' + pc(v) : '')(b.bAcc + permOf(foe, 'fearaim') * tune.buff_fear_aim)}</td><td>${pc(tune.headshot_chance + b.bHead + permOf(foe, 'fearcrit') * tune.buff_fear_head)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`; };
-  $('#stats').innerHTML = `<div class="sbox">${sq(mine)}${sq(foeOf(mine))}<p>За весь матч. Число у имени — рейтинг игрока. Точность — с его карточки; реакция, крит и прибавка к точности — уже с вашими картами усилений. Карты усилений соперника скрыты.</p><button data-stats>Закрыть</button></div>`;
+    return tr`<table><caption class="${p.side}">${esc(p.name)} · ${SIDE_NAME[p.side].toLowerCase()}</caption><thead><tr><th>Боец</th><th>Убийства</th><th>Смерти</th><th>Урон</th><th class="adr">Урон за раунд</th><th>В голову</th>${own ? tr('<th>Реакция</th><th>Точность</th><th>Крит</th>') : ''}</tr></thead><tbody>${p.squad.map((f, i) => { const s = p.stats[i], b = own && buffMods(p, f), u = state.phase !== 'plan' && unitOf(p.k, i);
+      return `<tr class="${u && !u.alive ? 'dead' : ''}"><th style="--c:${f.color}">${esc(f.name)} ${ovrTag(f)}</th><td>${s.kills}</td><td>${s.deaths}</td><td>${Math.round(s.dmg)}</td><td class="adr">${Math.round(s.dmg / n)}</td><td>${s.kills ? Math.round(s.heads / s.kills * 100) + '%' : '—'}</td>${own ? tr`<td>${Math.max(0.03, tune.react_base - b.bReact - permOf(foe, 'fearreact') * tune.buff_fear_react).toFixed(2).replace('.', ',')} с</td><td>${f.card.aim}${(v => v ? ' +' + pc(v) : '')(b.bAcc + permOf(foe, 'fearaim') * tune.buff_fear_aim)}</td><td>${pc(tune.headshot_chance + b.bHead + permOf(foe, 'fearcrit') * tune.buff_fear_head)}</td>` : ''}</tr>`; }).join('')}</tbody></table>`; };
+  $('#stats').innerHTML = tr`<div class="sbox">${sq(mine)}${sq(foeOf(mine))}<p>За весь матч. Число у имени — рейтинг игрока. Точность — с его карточки; реакция, крит и прибавка к точности — уже с вашими картами усилений. Карты усилений соперника скрыты.</p><button data-stats>Закрыть</button></div>`;
 }
 // ---- The fight in words (the person's rule, 2026-12-27): who hit whom, where, for how much and with what, as it happens ----
 let wordsOn = store.get('words') !== 'off';
-const HIT_WITH = { HE: 'осколочная', 'Огонь': 'огонь', 'Заряд': 'взрыв бомбы' };
+const HIT_WITH = { HE: tr('осколочная'), [tr('Огонь')]: tr('огонь'), [tr('Заряд')]: tr('взрыв бомбы') };
 const hitWith = what => HIT_WITH[what] || what;
 /** One line for one shooter's burst into one man: hits close together add up. */
 function wordLines(hits) {
@@ -3867,14 +3888,14 @@ function wordLines(hits) {
   }
   return out;
 }
-const nameTag = (name, atk) => `<b class="${atk ? 'atk' : 'def'}">${esc(name || 'Бомба')}</b>`;
+const nameTag = (name, atk) => `<b class="${atk ? 'atk' : 'def'}">${esc(name || tr('Бомба'))}</b>`;
 /** Right under the cards: the fight in words, or with it switched off the last five deaths. The replay asks for its own second. */
 function renderFeed(until = Infinity) {
   const el = $('#feed'); el.classList.toggle('words', wordsOn);
   if (!wordsOn) return setHTML(el, state.kills.filter(k => k.t <= until).slice(-5).map(k => `<div>${nameTag(k.by || '✹', k.byAtk)} ${esc(hitWith(k.what))}${k.head ? ' ⦿' : ''} ${nameTag(k.who, k.whoAtk)}</div>`).join(''));
-  const hits = state.hits.filter(h => h.t <= until), sum = atk => hits.reduce((n, h) => n + (h.byAtk === atk && h.by && h.whoAtk !== atk ? h.dmg : 0), 0), own = state.side === 'atk', side = atk => `<b class="${atk ? 'atk' : 'def'}">${atk ? 'Атака' : 'Защита'} ${sum(atk)}</b>`;
-  const parts = l => HIT_WITH[l.what] ? '' : ' · ' + [l.heads && 'голова' + (l.heads > 1 ? ' ×' + l.heads : ''), l.bodies && 'тело' + (l.bodies > 1 ? ' ×' + l.bodies : '')].filter(Boolean).join(', ');
-  setHTML(el, `<div class="wsum">Урон: ${side(own)} : ${side(!own)}</div>` + wordLines(hits).slice(PHONE.matches ? -4 : -7).map(l => `<div class="${l.dead ? 'dead' : ''}">${nameTag(l.by, l.byAtk)} → ${nameTag(l.who, l.whoAtk)} <em>−${l.dmg}</em><small>${esc(hitWith(l.what))}${parts(l)}</small>${l.dead ? '<i>убит</i>' : ''}</div>`).join(''));
+  const hits = state.hits.filter(h => h.t <= until), sum = atk => hits.reduce((n, h) => n + (h.byAtk === atk && h.by && h.whoAtk !== atk ? h.dmg : 0), 0), own = state.side === 'atk', side = atk => `<b class="${atk ? 'atk' : 'def'}">${atk ? tr('Атака') : tr('Защита')} ${sum(atk)}</b>`;
+  const parts = l => HIT_WITH[l.what] ? '' : ' · ' + [l.heads && tr('голова') + (l.heads > 1 ? ' ×' + l.heads : ''), l.bodies && tr('тело') + (l.bodies > 1 ? ' ×' + l.bodies : '')].filter(Boolean).join(', ');
+  setHTML(el, tr`<div class="wsum">Урон: ${side(own)} : ${side(!own)}</div>` + wordLines(hits).slice(PHONE.matches ? -4 : -7).map(l => `<div class="${l.dead ? 'dead' : ''}">${nameTag(l.by, l.byAtk)} → ${nameTag(l.who, l.whoAtk)} <em>−${l.dmg}</em><small>${esc(hitWith(l.what))}${parts(l)}</small>${l.dead ? tr('<i>убит</i>') : ''}</div>`).join(''));
 }
 function setWords(on) { wordsOn = on; store.set('words', on ? 'on' : 'off'); renderFeed(REPLAY.on ? REPLAY.t : Infinity); if (scene === 'play') buildUI(); }
 let toastT = null;
@@ -3887,20 +3908,20 @@ function showResults() {
   const r = state.result, [p1, p2] = pair(), wp = sideOwner(r.winner), solo = match.mode !== 'hotseat', won = wp === my();
   match.over = match.round + 1 >= matchRounds(); // every round is played, more rounds won takes the match, equal is a draw (the person's rule, 2026-12-27)
   const lead = p1.score === p2.score ? null : p1.score > p2.score ? p1 : p2, mine = lead === my(); // whose match it is: not always his who took the last round
-  const head = solo ? (won ? 'РАУНД ВАШ' : 'РАУНД ПРОИГРАН') : 'РАУНД: ' + wp.name.toUpperCase();
+  const head = solo ? (won ? tr('РАУНД ВАШ') : tr('РАУНД ПРОИГРАН')) : tr('РАУНД: ') + wp.name.toUpperCase();
   const money = p => (r.money[p.k] || []).map(([w, n]) => `+${fmt$(n)} ${w}`).join(', ') || '—';
   const half = !match.over && match.round + 1 === halfRounds();
   if (match.learn) learnRoundEnd();
   if (match.over && solo && !match.paid && !match.learn) { match.paid = !lead ? tune.card_draw : mine ? tune.card_win : tune.card_loss; club.coins += match.paid; saveClub(); }
-  $('#obox').innerHTML = `${match.over && !match.learn ? `<h1 class="verdict" style="color:${!lead ? '#ffd75a' : mine || !solo ? '#5fd36a' : '#ff5a4a'}">${!lead ? 'НИЧЬЯ' : solo ? (mine ? 'МАТЧ ВАШ' : 'МАТЧ ПРОИГРАН') : 'ПОБЕДА: ' + esc(lead.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
+  $('#obox').innerHTML = tr`${match.over && !match.learn ? `<h1 class="verdict" style="color:${!lead ? '#ffd75a' : mine || !solo ? '#5fd36a' : '#ff5a4a'}">${!lead ? tr('НИЧЬЯ') : solo ? (mine ? tr('МАТЧ ВАШ') : tr('МАТЧ ПРОИГРАН')) : tr('ПОБЕДА: ') + esc(lead.name.toUpperCase())}</h1>` : `<h1 class="verdict sm" style="color:${won || !solo ? '#5fd36a' : '#ff5a4a'}">${esc(head)}</h1>`}
     <h2 class="sc"><span class="${p1.side}">${esc(p1.name)}</span> ${p1.score} : ${p2.score} <span class="${p2.side}">${esc(p2.name)}</span></h2>
-    <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? 'Победа атаки' : 'Победа защиты'}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
+    <p><b style="color:${r.winner === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${r.winner === 'atk' ? tr('Победа атаки') : tr('Победа защиты')}.</b> ${esc(r.title)}: ${esc(r.why)}. ${state.t.toFixed(1)} с.</p>
     ${whyHTML()}
-    <div class="kv">${match.players.map(p => `<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff && p === my() && solo ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
-    <div class="kd">${match.players.map(p => `<span class="${p.side}">Убийства/смерти за матч</span> ${p.squad.map((f, i) => `${esc(f.name)} <b>${p.stats[i].kills}/${p.stats[i].deaths}</b>`).join(' · ')}`).join('<br>')}</div>
-    <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? ' <b>Дальше смена сторон</b>: банки обнуляются до ' + fmt$(tune.start_money * p1.size) + '.' : ''}</p>
-    ${match.paid ? `<p><b>+${match.paid} жетонов</b> за матч, всего ${club.coins}. На них покупают карточки игроков.</p>` : ''}
-    <div class="row">${match.over && match.learn ? '<button class="go" data-newmatch="bot:atk">Играть 5 на 5</button><button data-learn="start">Пройти ещё раз</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>' : match.over ? match.mode === 'net' ? '<button class="go" data-menu>В меню</button><button data-replay>Повтор раунда</button>' : `<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-replay>Повтор раунда</button><button data-club="open">Карточки игроков</button><button data-menu>В меню</button>` : `<button class="go" data-next>Следующий раунд (Enter)</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>`}</div>`;
+    <div class="kv">${match.players.map(p => tr`<span class="${p.side}">${esc(p.name)}</span><span>${money(p)} · банк ${fmt$(p.bank)}${p.buff && p === my() && solo ? ' · ' + buffLine(p) : ''}</span>`).join('')}</div>
+    <div class="kd">${match.players.map(p => tr`<span class="${p.side}">Убийства/смерти за матч</span> ${p.squad.map((f, i) => `${esc(f.name)} <b>${p.stats[i].kills}/${p.stats[i].deaths}</b>`).join(' · ')}`).join('<br>')}</div>
+    <p class="meta">На карте маршруты всех бойцов этого раунда: синие — атака, оранжевые — защита. Выжившие сохраняют оружие.${half ? tr(' <b>Дальше смена сторон</b>: банки обнуляются до ') + fmt$(tune.start_money * p1.size) + '.' : ''}</p>
+    ${match.paid ? tr`<p><b>+${match.paid} жетонов</b> за матч, всего ${club.coins}. На них покупают карточки игроков.</p>` : ''}
+    <div class="row">${match.over && match.learn ? tr('<button class="go" data-newmatch="bot:atk">Играть 5 на 5</button><button data-learn="start">Пройти ещё раз</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>') : match.over ? match.mode === 'net' ? tr('<button class="go" data-menu>В меню</button><button data-replay>Повтор раунда</button>') : tr`<button class="go" data-newmatch="${match.mode}:${p1.side === 'atk' ? 'def' : 'atk'}">Новый матч</button><button data-replay>Повтор раунда</button><button data-club="open">Карточки игроков</button><button data-menu>В меню</button>` : tr`<button class="go" data-next>Следующий раунд (Enter)</button><button data-replay>Повтор раунда</button><button data-menu>В меню</button>`}</div>`;
   $('#toast').hidden = true; // it would lie over the verdict
   $('#overlay').className = 'review'; $('#overlay').hidden = false; buildUI();
 }
@@ -3909,7 +3930,7 @@ function nextRound() {
   $('#overlay').hidden = true; $('#overlay').className = '';
   if (match.over) return toTitle();
   match.round++;
-  if (match.round === halfRounds()) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast('Смена сторон: ' + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
+  if (match.round === halfRounds()) { for (const p of match.players) newHalf(p, p.side === 'atk' ? 'def' : 'atk'); toast(tr('Смена сторон: ') + match.players.map(p => `${p.name} — ${SIDE_NAME[p.side].toLowerCase()}`).join(', ')); }
   if (match.mode === 'net') netColours(); goPlan();
 }
 function toTitle() { replayOff(); if (match) match.learn = false; showDossier(false); if (match && match.mode === 'net') { NET.leave(); match.mode = 'bot'; match.mine = 0; } showStats(false); $('#overlay').className = ''; clearUnits(); clearReview(); $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#buy').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true; setHTML($('#feed'), ''); setScene('title'); }
@@ -3927,18 +3948,16 @@ function onClick(e) {
   if (!b) { if (e.target.closest('#dossier,#replay') || planStep === 'buff') return; const c = e.target.closest('#dock [data-f],#buy [data-f]'); if (c && scene === 'plan') { sel = +c.dataset.f; drawPlan(); buildUI(); } return; }
   const d = b.dataset;
   startAudio();
-  if (d.learn) { if (!swapFighters.busy) learnClick(d.learn); return; }
-  if (d.looks) { swapFighters(d.looks); return; }
-  if (swapFighters.busy) return;
+  if (d.act) { menuClick(d.act); return; }
+  if ('tomenu' in d) return openMenu();
+  if (d.learn) { learnClick(d.learn); return; }
   if (d.club) return clubClick(d.club);
   if (d.newmatch) { const [mode, side] = d.newmatch.split(':'); $('#overlay').hidden = true; $('#overlay').className = ''; newMatch(mode, side, rollSeed()); goPlan(); return; }
-  if (d.net === 'new') return netOpen(null);
-  if (d.net === 'join') { netWait('<h1>Код комнаты</h1><p><input id="ncode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"></p><div class="row"><button class="go" data-net="go">Войти</button><button data-menu>В меню</button></div>'); $('#ncode').focus(); return; }
   if (d.net === 'go') { const c = $('#ncode').value.trim(); if (c) netOpen(c); return; }
-  if ('netlink' in d) { NET.link().then(u => { if (navigator.clipboard) navigator.clipboard.writeText(u).catch(() => {}); toast('Ссылка: ' + u); }); return; }
+  if ('netlink' in d) { NET.link().then(u => { if (navigator.clipboard) navigator.clipboard.writeText(u).catch(() => {}); toast(tr('Ссылка: ') + u); }); return; }
   if ('open' in d) return openPlan();
   if ('next' in d) return nextRound();
-  if ('menu' in d) return toTitle();
+  if ('menu' in d) return menuHeld() ? openMenu() : toTitle();
   if (d.call) { const [side, t] = d.call.split(':'); if (match.mode === 'net') give({ c: 'call', type: t }); else obey(sideOwner(side).k, { c: 'call', type: t }); return; }
   if (replayClick(d)) return;
   if ('dossier' in d) { showDossier(!DOSSIER.open); return; }
@@ -3952,7 +3971,7 @@ function onClick(e) {
     const two = (t, c) => { const [i, v] = t.split(':'); sel = +i; give({ c, i: +i, v }); };
     if (d.haz) give({ c: 'haz', v: d.haz });
     else if (d.stance) two(d.stance, 'stance'); else if (d.order) two(d.order, 'order'); else if (d.zone) two(d.zone, 'zone');
-    else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите силуэт на карте: туда перейдёт ${me().squad[sel].name}`); buildUI(); }
+    else if (d.spot !== undefined) { sel = +d.spot; toast(tr`Нажмите силуэт на карте: туда перейдёт ${me().squad[sel].name}`); buildUI(); }
     else return;
     tone(660, 0.05, 'triangle', 0.1); return;
   }
@@ -3961,28 +3980,28 @@ function onClick(e) {
   if (d.buff) return chooseBuff(d.buff);
   if (d.give !== undefined) return giveBuff(draftPick, +d.give);
   if ('unpick' in d) { draftPick = null; buildUI(); return; }
-  if (d.preset) { const kept = applyPreset(p, d.preset); gunFor = -1; if (kept.length) toast(`Не тронул, купили сами: ${kept.map(f => f.name).join(', ')}`); }
+  if (d.preset) { const kept = applyPreset(p, d.preset); gunFor = -1; if (kept.length) toast(tr`Не тронул, купили сами: ${kept.map(f => f.name).join(', ')}`); }
   else if (d.haz) p.haz = d.haz;
   else if ('ghosts' in d) match.showGhosts = !match.showGhosts;
-  else if ('timeout' in d) { if (!p.timeout) { p.timeout = true; state.planLeft += tune.timeout_bonus; toast(`ТАЙМ-АУТ: ${p.name}, +${tune.timeout_bonus} с`); events.push({ type: 'timeout', k: p.k }); } }
+  else if ('timeout' in d) { if (!p.timeout) { p.timeout = true; state.planLeft += tune.timeout_bonus; toast(tr`ТАЙМ-АУТ: ${p.name}, +${tune.timeout_bonus} с`); events.push({ type: 'timeout', k: p.k }); } }
   else if (d.step) { planStep = d.step; showStep(false); return; }
   else if ('whole' in d) { frameMap(); return; }
   else if ('ready' in d) return ready();
   else if (d.wpick !== undefined) { const i = +d.wpick; wpick = wpick === i ? -1 : i; sel = i; }
   else if ('sellall' in d) { for (const f of p.squad) { f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = { ...f.own.util }; f.byHand = false; aimNades(f); } tone(500, 0.07, 'triangle', 0.13); }
-  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'), f = p.squad[+i], to = planStep === 'buy' && f.weapon === id ? f.own.weapon : id; sel = +i; if (kept(f.own.weapon === id && f.weapon === id)) { /* nothing to give back */ } else if (setGear(p, f, 'weapon', to)) handBuy(f, to !== f.own.weapon); else toast('Не хватает денег: ' + W(id).name); gunShow = f.weapon; wpick = -1; }
-  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; if (kept(f.own.armor && f.armor)) { /* nothing to give back */ } else if (setGear(p, f, 'armor', f.armor ? 0 : 1)) handBuy(f, f.armor); else toast('Не хватает денег: броня'); }
-  else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (kept(f.own.util[t] && f.util[t])) { /* nothing to give back */ } else if (setNade(p, f, t, !f.util[t])) handBuy(f, f.util[t]); else toast('Не хватает денег: ' + nadeOn(p.side, t).name); }
-  else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; if (v === 'sniper' && p.side === 'def' && snipePlace(p, p.squad[+i])) toast(`${p.squad[+i].name} встал на место для АВП`); tone(660, 0.05, 'triangle', 0.1); }
+  else if (d.wbuy) { const [i, id] = d.wbuy.split(':'), f = p.squad[+i], to = planStep === 'buy' && f.weapon === id ? f.own.weapon : id; sel = +i; if (kept(f.own.weapon === id && f.weapon === id)) { /* nothing to give back */ } else if (setGear(p, f, 'weapon', to)) handBuy(f, to !== f.own.weapon); else toast(tr('Не хватает денег: ') + W(id).name); gunShow = f.weapon; wpick = -1; }
+  else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; if (kept(f.own.armor && f.armor)) { /* nothing to give back */ } else if (setGear(p, f, 'armor', f.armor ? 0 : 1)) handBuy(f, f.armor); else toast(tr('Не хватает денег: броня')); }
+  else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (kept(f.own.util[t] && f.util[t])) { /* nothing to give back */ } else if (setNade(p, f, t, !f.util[t])) handBuy(f, f.util[t]); else toast(tr('Не хватает денег: ') + nadeOn(p.side, t).name); }
+  else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; if (v === 'sniper' && p.side === 'def' && snipePlace(p, p.squad[+i])) toast(tr`${p.squad[+i].name} встал на место для АВП`); tone(660, 0.05, 'triangle', 0.1); }
   else if (d.order) { const [i, v] = d.order.split(':'); p.squad[+i].fall = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
   else if (d.zone) { const [i, z] = d.zone.split(':'), f = p.squad[+i]; f.zone = z; sel = +i; tone(700, 0.07, 'triangle', 0.15); }
-  else if (d.line) { const [i, z] = d.line.split(':'), f = p.squad[+i]; sel = +i; if (!placeOnLine(p, f, z)) toast('На этой линии все места заняты'); tone(700, 0.07, 'triangle', 0.15); }
-  else if (d.spot !== undefined) { sel = +d.spot; toast(`Нажмите силуэт на карте: туда встанет ${p.squad[sel].name}`); }
+  else if (d.line) { const [i, z] = d.line.split(':'), f = p.squad[+i]; sel = +i; if (!placeOnLine(p, f, z)) toast(tr('На этой линии все места заняты')); tone(700, 0.07, 'triangle', 0.15); }
+  else if (d.spot !== undefined) { sel = +d.spot; toast(tr`Нажмите силуэт на карте: туда встанет ${p.squad[sel].name}`); }
   else return;
   drawPlan(); buildUI();
 }
 /** What a fighter kept from the last round cannot be sold: say so. */
-const kept = own => { if (own) toast('Осталось с прошлого раунда, продать нельзя'); return !!own; };
+const kept = own => { if (own) toast(tr('Осталось с прошлого раунда, продать нельзя')); return !!own; };
 /** READY: fill what is left open, then the next player plans (hotseat) or the round starts. */
 function ready() {
   if (!me().buff) autoBuff(me());
@@ -4032,7 +4051,7 @@ const aFighter = i => Number.isInteger(i) && i >= 0 && i < 5;
 function obey(k, c) {
   const p = match.players[k]; if (!c || state.phase !== 'live') return false; const u = aFighter(c.i) ? unitOf(k, c.i) : null, mineNow = k === state.planner;
   if (c.c === 'pause') { togglePause(k); return true; }
-  if (c.c === 'call') { const x = (CALLS[p.side] || []).find(q => q[0] === c.type); if (!x || !callCaptain(p.side, c.type)) return false; if (mineNow) toast(`Колл: ${x[1]}`); buildUI(); return true; }
+  if (c.c === 'call') { const x = (CALLS[p.side] || []).find(q => q[0] === c.type); if (!x || !callCaptain(p.side, c.type)) return false; if (mineNow) toast(tr`Колл: ${x[1]}`); buildUI(); return true; }
   if (c.c === 'throw') return !!u && NADES.includes(c.t) && !!c.at && [c.at.x, c.at.y, c.at.z].every(Number.isFinite) && throwAt(k, c.i, c.t, { x: c.at.x, y: c.at.y, z: c.at.z });
   if (!stopped() || state.paused !== k) return false; // the rest is for a pause of one's own
   if (c.c === 'nade') { const n = u && u.alive && NADES.includes(c.t) && nadeOf(u, c.t); if (!n || !c.at || ![c.at.x, c.at.y, c.at.z].every(Number.isFinite)) return false; const to = { x: c.at.x, y: c.at.y, z: c.at.z }, pin = c.from && [c.from.x, c.from.y, c.from.z].every(Number.isFinite) ? { x: c.from.x, y: c.from.y, z: c.from.z } : null, q = liveNade(u, { ...n, target: to, pin, hand: true }); if (!q) return false; Object.assign(n, { target: to, pin, from: q.from, at: q.at, hand: true }); replanLive(match.players[u.owner]); if (mineNow) { drawOrders(); buildUI(); } return true; }
@@ -4054,7 +4073,7 @@ function swapGear(k, i, j, kind, t) {
     if (p.buff && BUFF(p.buff.id).weapon) p.buff.f = p.buff.f === i ? j : p.buff.f === j ? i : p.buff.f;
     if (live) { sw(ua, ub, 'primary'); sw(ua, ub, 'pistol'); for (const u of [ua, ub]) { u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(p, u.ref)); } }
   } else {
-    if (live ? nadeOf(ub, t) : b.util[t]) { toast(`${b.name}: ${nadeOn(p.side, t).name.toLowerCase()} уже есть`); return false; }
+    if (live ? nadeOf(ub, t) : b.util[t]) { toast(tr`${b.name}: ${nadeOn(p.side, t).name.toLowerCase()} уже есть`); return false; }
     sw(a.util, b.util, t); sw(a.own.util, b.own.util, t); for (const f of [a, b]) if (f.nadeSet) f.nadeSet[t] = false; aimNades(a); aimNades(b);
     if (live) { const na = nadeOf(ua, t); ua.nades = ua.nades.filter(n => n !== na); ub.nades = [...ub.nades.filter(n => n.type !== t), na]; replanLive(p); }
   }
@@ -4080,8 +4099,8 @@ function askPause(k) { if (match.mode === 'net') { if (!stopped() || paused()) g
 function togglePause(k) {
   if (!state || state.phase !== 'live') return;
   if (stopped()) { if (state.paused === k) resume(); return; }
-  if (state.pauseLeft[k] < 0.05) { toast('Пауза на этот раунд закончилась'); return; }
-  if (match.mode === 'net' && k !== match.mine) { state.paused = k; toast('Соперник взял паузу'); buildUI(); return; }
+  if (state.pauseLeft[k] < 0.05) { toast(tr('Пауза на этот раунд закончилась')); return; }
+  if (match.mode === 'net' && k !== match.mine) { state.paused = k; toast(tr('Соперник взял паузу')); buildUI(); return; }
   const p = match.players[k]; state.paused = k; state.viewSide = state.side; state.planner = k; state.side = p.side; state.fighters = p.squad; if (!p.squad[sel] || !unitOf(k, sel).alive) sel = Math.max(0, p.squad.findIndex(f => unitOf(k, f.i).alive));
   events.push({ t: state.t, type: 'pause', k }); tone(440, 0.12, 'sine', 0.2); drawOrders(); buildUI();
 }
@@ -4116,7 +4135,7 @@ function orderZone(u, z) {
 }
 /** Send a defender to a spot; the teammate who held it takes his. */
 function orderSpot(u, s) {
-  if (bomb.planter === u && !bomb.planted) { toast(`${u.name} идёт закладывать бомбу`); return; }
+  if (bomb.planter === u && !bomb.planted) { toast(tr`${u.name} идёт закладывать бомбу`); return; }
   const move = (d, name) => { d.slot = d.ref.slot = name; const t = slots.find(q => q.name === name); if (!t) return; d.mode = 'relocate'; d.retook = true; d.hidden = false; d.creep = false; setPath(d, { x: t.x, z: t.z }, t.y); };
   const mate = units.find(d => d !== u && d.owner === u.owner && d.alive && d.slot === s.name), old = u.slot; move(u, s.name); if (mate) { const free = old || (freeSlotNear(mate, mate) || {}).name; if (free) move(mate, free); }
   tone(700, 0.07, 'triangle', 0.15);
@@ -4149,12 +4168,12 @@ addEventListener('pointerup', e => {
   ptrDown = false; if (!state) return;
   if (gear) {
     const g = gear, c = g.moved && dropCard(e), at = g.moved && g.kind === 'u' && state.phase === 'live' && floorAt(e);
-    if (g.moved && g.kind === 'u' && state.phase === 'live' && !c && !at && under(e) === canvas) toast('Сюда не бросить: выберите место на полу');
+    if (g.moved && g.kind === 'u' && state.phase === 'live' && !c && !at && under(e) === canvas) toast(tr('Сюда не бросить: выберите место на полу'));
     if (g.moved) { $('#ghost').style.display = 'none'; controls.enabled = true; suppressClick = true; setTimeout(() => suppressClick = false, 0); if (c) { if (state.phase === 'live' ? give({ c: 'swap', i: g.i, j: +c.dataset.f, kind: g.kind, t: g.t }) : swapGear(g.k, g.i, +c.dataset.f, g.kind, g.t)) { sel = +c.dataset.f; gunFor = -1; } } else if (at) handThrow(g.k, g.i, g.t, at); }
-    else if (g.kind === 'u' && state.phase === 'live' && nadeOf(unitOf(g.k, g.i), g.t)) { aim = aimed(g.k, g.i, g.t) ? null : { k: g.k, i: g.i, t: g.t }; if (aim) toast(`${match.players[g.k].squad[g.i].name}, ${nadeOn(match.players[g.k].side, g.t).name.toLowerCase()}: ${TOUCH ? 'нажмите' : 'кликните'} точку на карте`); }
+    else if (g.kind === 'u' && state.phase === 'live' && nadeOf(unitOf(g.k, g.i), g.t)) { aim = aimed(g.k, g.i, g.t) ? null : { k: g.k, i: g.i, t: g.t }; if (aim) toast(tr`${match.players[g.k].squad[g.i].name}, ${nadeOn(match.players[g.k].side, g.t).name.toLowerCase()}: ${TOUCH ? tr('нажмите') : tr('кликните')} точку на карте`); }
     gear = null; drawAim(null); if (g.moved || state.phase === 'live') { if (state.phase === 'plan') drawPlan(); buildUI(); } return;
   }
-  if (aim && downAt && under(e) === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) { const at = floorAt(e); if (!at) toast('Сюда не бросить: выберите место на полу'); else if (handThrow(aim.k, aim.i, aim.t, at)) aim = null; drawAim(null); downAt = null; buildUI(); return; }
+  if (aim && downAt && under(e) === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) { const at = floorAt(e); if (!at) toast(tr('Сюда не бросить: выберите место на полу')); else if (handThrow(aim.k, aim.i, aim.t, at)) aim = null; drawAim(null); downAt = null; buildUI(); return; }
   if (drag) {
     $('#ghost').style.display = 'none'; controls.enabled = true;
     if (paused()) { const u = unitOf(state.paused, drag.i); if (drag.zone) give({ c: 'zone', i: u.i, v: drag.zone.id }); if (drag.slot) give({ c: 'spot', i: u.i, v: drag.slot.name }); drag = null; drawOrders(); buildUI(); return; }
@@ -4178,28 +4197,28 @@ addEventListener('pointerup', e => {
 // ---- The club: the captain's player cards (players.js holds the rules) ------------------------------------------
 let club = CARDS.openClub(store.get('club'), tune.card_start_coins);
 const saveClub = () => store.set('club', JSON.stringify(club));
-const clubView = { tab: 'mine', slot: 0, form: { name: 'Дон Фернандо', premier: '22000' }, ok: false, say: '', bad: false, code: '' };
+const clubView = { tab: 'mine', slot: 0, form: { name: tr('Дон Фернандо'), premier: '22000' }, ok: false, say: '', bad: false, code: '' };
 /** A player's face: in the five the one his fighter has in the attack, on the shelf any of them, always the same for the same name. */
 const cardFace = c => { const at = club.five.indexOf(c.id), k = CARDS.ALL.findIndex(q => q.id === c.id); return portraits[lookOf({ side: 'atk', i: at >= 0 ? at : k >= 0 ? k : c.name.length })] || ''; };
 const playerCard = (c, tag = 'div', attrs = '', foot = '') => `<${tag} class="pcard t-${CARDS.tier(c)}" ${attrs}><span class="top"><b>${CARDS.rating(c)}</b><span class="pic" style="--img:${cardFace(c) ? `url(${cardFace(c)})` : 'none'}"></span></span><strong>${esc(c.name)}</strong>${numRow(c).replace(/div/g, 'span')}${c.who ? `<small>${esc(c.who)}</small>` : ''}${foot}</${tag}>`;
 /** What the form would make now: a card, or what is wrong with it. */
-function formCard() { const f = clubView.form, name = CARDS.cleanName(f.name), r = CARDS.readStats(f); return r.bad ? r : !name ? { bad: 'Впишите имя' } : { card: { name, ...CARDS.fromStats(r.stats) } }; }
+function formCard() { const f = clubView.form, name = CARDS.cleanName(f.name), r = CARDS.readStats(f); return r.bad ? r : !name ? { bad: tr('Впишите имя') } : { card: { name, ...CARDS.fromStats(r.stats) } }; }
 const previewHTML = () => { const q = formCard(); return q.card ? playerCard(q.card) : `<p class="bad">${esc(q.bad)}</p>`; };
 function drawClub() {
   const v = clubView, five = CARDS.squad(club), box = $('#obox'), at = box.scrollTop, owned = [...club.mine, ...club.own.map(CARDS.byId)].sort((a, b) => CARDS.rating(b) - CARDS.rating(a)), tab = (id, n) => `<button data-club="tab:${id}" aria-pressed="${v.tab === id}">${n}</button>`;
   const lists = {
-    mine: () => `<p>Нажмите карточку, и игрок сядет на место ${v.slot + 1}. Если он уже в составе, они поменяются местами.</p><div class="pgrid">${owned.map(c => { const k = club.five.indexOf(c.id); return `<div class="pcell">${playerCard(c, 'button', `data-club="put:${c.id}"`, k >= 0 ? `<em>в составе, ${k + 1}</em>` : '')}${/^my/.test(c.id) ? `<div class="row"><button data-club="code:${c.id}">Код</button><button data-club="drop:${c.id}">Удалить</button></div>` : ''}</div>`; }).join('')}</div>`,
-    shop: () => `<p>Жетоны дают за матчи: победа ${tune.card_win}, ничья ${tune.card_draw}, поражение ${tune.card_loss}. За настоящие деньги ничего не продаётся.</p><div class="pgrid">${CARDS.ALL.filter(c => !club.own.includes(c.id)).sort((a, b) => CARDS.price(a) - CARDS.price(b)).map(c => `<div class="pcell">${playerCard(c)}<button data-club="buy:${c.id}" ${club.coins < CARDS.price(c) ? 'disabled' : ''}>Купить: ${CARDS.price(c)}</button></div>`).join('')}</div>`,
-    make: () => `<div class="maker"><div class="fields"><label for="pc_name">Имя на карточке<input id="pc_name" maxlength="14" autocomplete="off" value="${esc(v.form.name || '')}"></label>${CARDS.FIELDS.map(([id, n, , , eg]) => `<label for="pc_${id}">${n}<input id="pc_${id}" inputmode="decimal" autocomplete="off" placeholder="${eg}" value="${esc(v.form[id] || '')}"></label>`).join('')}</div><div id="pcview">${previewHTML()}</div></div>
+    mine: () => tr`<p>Нажмите карточку, и игрок сядет на место ${v.slot + 1}. Если он уже в составе, они поменяются местами.</p><div class="pgrid">${owned.map(c => { const k = club.five.indexOf(c.id); return `<div class="pcell">${playerCard(c, 'button', `data-club="put:${c.id}"`, k >= 0 ? tr`<em>в составе, ${k + 1}</em>` : '')}${/^my/.test(c.id) ? tr`<div class="row"><button data-club="code:${c.id}">Код</button><button data-club="drop:${c.id}">Удалить</button></div>` : ''}</div>`; }).join('')}</div>`,
+    shop: () => tr`<p>Жетоны дают за матчи: победа ${tune.card_win}, ничья ${tune.card_draw}, поражение ${tune.card_loss}. За настоящие деньги ничего не продаётся.</p><div class="pgrid">${CARDS.ALL.filter(c => !club.own.includes(c.id)).sort((a, b) => CARDS.price(a) - CARDS.price(b)).map(c => tr`<div class="pcell">${playerCard(c)}<button data-club="buy:${c.id}" ${club.coins < CARDS.price(c) ? 'disabled' : ''}>Купить: ${CARDS.price(c)}</button></div>`).join('')}</div>`,
+    make: () => tr`<div class="maker"><div class="fields"><label for="pc_name">Имя на карточке<input id="pc_name" maxlength="14" autocomplete="off" value="${esc(v.form.name || '')}"></label>${CARDS.FIELDS.map(([id, n, , , eg]) => `<label for="pc_${id}">${n}<input id="pc_${id}" inputmode="decimal" autocomplete="off" placeholder="${eg}" value="${esc(v.form[id] || '')}"></label>`).join('')}</div><div id="pcview">${previewHTML()}</div></div>
       <p>Цифры видны на <a href="https://csdb.gg/" target="_blank" rel="noopener">csdb.gg</a>, если у игрока в Steam открыты «сведения об играх». Пустое поле считается средним для его рейтинга. Реакцию никто не измеряет: здесь это оценка по рейтингу и K/D.</p>
       <label class="agree" for="pc_ok"><input type="checkbox" id="pc_ok" ${v.ok ? 'checked' : ''}> Это моя статистика, или игрок разрешил взять его данные</label>
       <div class="row"><button class="go" data-club="make" ${v.ok ? '' : 'disabled'}>Сделать карточку</button></div>
       <h3>Карточка друга по коду</h3><p>Друг делает карточку у себя, нажимает «Код» и присылает строку вам.</p><div class="row"><input id="pc_code" autocomplete="off" spellcheck="false" placeholder="DUST1.…" value="${esc(v.code)}"><button data-club="friend">Добавить</button></div>`,
   };
-  box.innerHTML = `<div class="clubhead"><h1>Карточки игроков</h1><span class="coins"><b>${club.coins}</b> жетонов</span><button data-menu>В меню</button></div>
-    <h2>Состав · рейтинг ${CARDS.mean(five)}</h2><div class="pfive">${five.map((c, i) => playerCard(c, 'button', `data-club="slot:${i}" aria-pressed="${v.slot === i}" style="--c:${FIGHTER_COL[i]}"`, `<em>боец ${i + 1}</em>`)).join('')}</div>
+  box.innerHTML = tr`<div class="clubhead"><h1>Карточки игроков</h1><span class="coins"><b>${club.coins}</b> жетонов</span><button data-menu>В меню</button></div>
+    <h2>Состав · рейтинг ${CARDS.mean(five)}</h2><div class="pfive">${five.map((c, i) => playerCard(c, 'button', `data-club="slot:${i}" aria-pressed="${v.slot === i}" style="--c:${FIGHTER_COL[i]}"`, tr`<em>боец ${i + 1}</em>`)).join('')}</div>
     <p class="say ${v.bad ? 'bad' : ''}" role="status">${esc(v.say)}</p>
-    <div class="row tabs">${tab('mine', 'Мои карточки')}${tab('shop', 'Купить')}${tab('make', 'Сделать по статистике')}</div>${lists[v.tab]()}`;
+    <div class="row tabs">${tab('mine', tr('Мои карточки'))}${tab('shop', tr('Купить'))}${tab('make', tr('Сделать по статистике'))}</div>${lists[v.tab]()}`;
   $('#overlay').className = 'club'; $('#overlay').hidden = false; box.scrollTop = at;
 }
 document.addEventListener('input', e => {
@@ -4211,14 +4230,14 @@ function clubClick(act) {
   if (a === 'open') { showStats(false); clearUnits(); clearReview(); for (const q of ['#ui', '#topbar', '#dock', '#buy', '#wpop', '#draft']) $(q).hidden = true; v.say = ''; return setScene('club'); }
   if (a === 'tab') v.tab = id;
   else if (a === 'slot') v.slot = +id;
-  else if (a === 'put') { CARDS.put(club, v.slot, id); say = `Боец ${v.slot + 1}: ${CARDS.find(club, id).name}`; }
-  else if (a === 'buy') { const c = CARDS.byId(id); if (CARDS.buy(club, id)) { say = `${c.name} ваш. Поставьте его в состав.`; v.tab = 'mine'; } }
-  else if (a === 'drop') { say = `Карточка удалена: ${CARDS.find(club, id).name}`; CARDS.drop(club, id); }
-  else if (a === 'code') { const code = CARDS.encode(CARDS.find(club, id)); if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {}); say = 'Код карточки: ' + code; }
+  else if (a === 'put') { CARDS.put(club, v.slot, id); say = tr`Боец ${v.slot + 1}: ${CARDS.find(club, id).name}`; }
+  else if (a === 'buy') { const c = CARDS.byId(id); if (CARDS.buy(club, id)) { say = tr`${c.name} ваш. Поставьте его в состав.`; v.tab = 'mine'; } }
+  else if (a === 'drop') { say = tr`Карточка удалена: ${CARDS.find(club, id).name}`; CARDS.drop(club, id); }
+  else if (a === 'code') { const code = CARDS.encode(CARDS.find(club, id)); if (navigator.clipboard) navigator.clipboard.writeText(code).catch(() => {}); say = tr('Код карточки: ') + code; }
   else if (a === 'make' || a === 'friend') {
-    const q = a === 'make' ? formCard() : { card: CARDS.decode(v.code), bad: 'Код не подходит: скопируйте строку целиком' };
+    const q = a === 'make' ? formCard() : { card: CARDS.decode(v.code), bad: tr('Код не подходит: скопируйте строку целиком') };
     if (a === 'make' && !v.ok) return;
-    if (q.card) { const my = CARDS.add(club, q.card, a === 'make' ? 'stats' : 'friend'); if (!club.five.includes(my)) CARDS.put(club, v.slot, my); say = `${q.card.name} в составе, боец ${club.five.indexOf(my) + 1}`; if (a === 'make') { v.form = {}; v.ok = false; } else v.code = ''; v.tab = 'mine'; } else { say = q.bad; bad = true; }
+    if (q.card) { const my = CARDS.add(club, q.card, a === 'make' ? 'stats' : 'friend'); if (!club.five.includes(my)) CARDS.put(club, v.slot, my); say = tr`${q.card.name} в составе, боец ${club.five.indexOf(my) + 1}`; if (a === 'make') { v.form = {}; v.ok = false; } else v.code = ''; v.tab = 'mine'; } else { say = q.bad; bad = true; }
   }
   v.say = say; v.bad = bad; tone(bad ? 160 : 700, 0.07, bad ? 'square' : 'triangle', 0.12); saveClub(); drawClub();
 }
@@ -4249,7 +4268,7 @@ function nextPlanner() {
 /** Hotseat privacy curtain (ТЗ 4): the next player opens the plan himself, the other looks away. */
 function showCurtain(p) {
   scene = 'curtain'; $('#ui').hidden = true; $('#topbar').hidden = true; $('#dock').hidden = true; $('#buy').hidden = true; $('#wpop').hidden = true; $('#draft').hidden = true;
-  $('#obox').innerHTML = `<div class="side-mark" style="background:${p.side === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${SIDE_NAME[p.side].toUpperCase()}</div>
+  $('#obox').innerHTML = tr`<div class="side-mark" style="background:${p.side === 'atk' ? 'var(--blue)' : 'var(--orange)'}">${SIDE_NAME[p.side].toUpperCase()}</div>
     <h1>Ход: ${esc(p.name)}</h1><p>Счёт ${match.players[0].score} : ${match.players[1].score}, раунд ${match.round + 1} из ${matchRounds()}. Второй игрок, отвернитесь.</p>
     <div class="row"><button class="go" data-open>Открыть план (Enter)</button></div>`;
   $('#overlay').className = 'curtain'; $('#overlay').hidden = false;
@@ -4258,10 +4277,10 @@ function showCurtain(p) {
 const NET_PLAN = ['weapon', 'armor', 'util', 'utilTarget', 'nadeSet', 'nadeFrom', 'stance', 'zone', 'slot', 'fall', 'gift', 'own'];
 const netVer = () => { let h = 7; for (const c of JSON.stringify([CONFIG, BUFFS, ARMORY, 'cards1', 'routes3', 'buy1'])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
 /** The enemy's fighters wear his side's colours, not the colours of the person's own squad. */
-function netColours() { for (const p of match.players) { p.name = p === my() ? 'Вы' : 'Соперник'; if (p !== my()) p.squad.forEach((f, i) => f.color = (p.side === 'atk' ? TEAM_COL : DEF_COL)[i]); } }
+function netColours() { for (const p of match.players) { p.name = p === my() ? tr('Вы') : tr('Соперник'); if (p !== my()) p.squad.forEach((f, i) => f.color = (p.side === 'atk' ? TEAM_COL : DEF_COL)[i]); } }
 const netGame = {
   start(seed, mine, ver) {
-    if (ver !== netVer()) return netStop('У соперника другая версия игры. Обновите страницу на обоих устройствах.');
+    if (ver !== netVer()) return netStop(tr('У соперника другая версия игры. Обновите страницу на обоих устройствах.'));
     newMatch('hotseat', 'atk', seed); Object.assign(match, { mode: 'net', spectate: false, mine }); state.planner = mine;
     my().cards = CARDS.squad(club).map(c => ({ ...c })); foeOf(my()).cards = CARDS.AWAY.map(id => ({ ...CARDS.byId(id) })); match.players.forEach(seatCards); // the rival's real five are known with his first plan
     netColours(); $('#overlay').hidden = true; $('#overlay').className = ''; goPlan();
@@ -4269,26 +4288,28 @@ const netGame = {
   plan(r) { if (scene === 'wait' && r === match.round) netPlanned(); },
   obey,
   mark() { let h = 17; for (const u of units) for (const v of [u.x, u.z, u.hp, u.alive ? 1 : 0]) h = (h * 31 + Math.round(v * 1e6)) | 0; return (h * 31 + seed) | 0; },
-  gone() { if (match && match.mode === 'net' && match.over) return; netStop('Соперник вышел из игры.'); },
-  broken(r, t) { events.push({ type: 'net_broken', r, t }); netStop('Бой на двух устройствах разошёлся, матч остановлен.'); },
+  gone() { if (match && match.mode === 'net' && match.over) return; netStop(tr('Соперник вышел из игры.')); },
+  broken(r, t) { events.push({ type: 'net_broken', r, t }); netStop(tr('Бой на двух устройствах разошёлся, матч остановлен.')); },
 };
-function netStop(why) { toTitle(); NET.leave(); scene = 'wait'; $('#obox').innerHTML = `<h1>${esc(why)}</h1><div class="row"><button class="go" data-menu>В меню</button></div>`; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
-function netWait(html) { scene = 'wait'; for (const q of ['#ui', '#topbar', '#dock', '#buy', '#wpop', '#draft']) $(q).hidden = true; $('#obox').innerHTML = html; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
+function netStop(why) { toTitle(); closeMenu(); NET.leave(); scene = 'wait'; $('#obox').innerHTML = tr`<h1>${esc(why)}</h1><div class="row"><button class="go" data-menu>В меню</button></div>`; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
+function netWait(html) { closeMenu(); scene = 'wait'; for (const q of ['#ui', '#topbar', '#dock', '#buy', '#wpop', '#draft']) $(q).hidden = true; $('#obox').innerHTML = html; $('#overlay').className = 'curtain'; $('#overlay').hidden = false; }
+/** Ask for the code of a friend's room. */
+function netAskCode() { netWait(tr('<h1>Код комнаты</h1><p><input id="ncode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24"></p><div class="row"><button class="go" data-net="go">Войти</button><button data-menu>В меню</button></div>')); $('#ncode').focus(); }
 /** Open a room, or come into one by its code. */
 async function netOpen(code) {
-  netWait('<h1>Соединяю…</h1>');
+  netWait(tr('<h1>Соединяю…</h1>'));
   try {
     const l = await NET.open(code, netGame, netVer(), rollSeed()); if (!l || match && match.mode === 'net') return;
-    if (code) return netWait('<h1>Вошли. Ждём начала…</h1><div class="row"><button data-menu>В меню</button></div>');
-    netWait(`<h1>Комната ${esc(l.code)}</h1><p>Отправьте сопернику код или ссылку. Матч начнётся, когда он войдёт. Вы начинаете за атаку.</p><div class="row"><button class="go" data-netlink>Скопировать ссылку</button><button data-menu>В меню</button></div>`);
-  } catch (e) { netStop('Не получилось соединиться: ' + (e.message || e.code || 'нет связи')); }
+    if (code) return netWait(tr('<h1>Вошли. Ждём начала…</h1><div class="row"><button data-menu>В меню</button></div>'));
+    netWait(tr`<h1>Комната ${esc(l.code)}</h1><p>Отправьте сопернику код или ссылку. Матч начнётся, когда он войдёт. Вы начинаете за атаку.</p><div class="row"><button class="go" data-netlink>Скопировать ссылку</button><button data-menu>В меню</button></div>`);
+  } catch (e) { netStop(tr('Не получилось соединиться: ') + (e.message || e.code || tr('нет связи'))); }
 }
 /** This device's plan is ready: send it, and start as soon as the other one is here. */
 function netPlanned() {
   const p = my(), r = match.round;
   if (match.sentPlan !== r) { match.sentPlan = r; NET.sendPlan(r, { buff: p.buff, haz: p.haz, cards: p.cards.map(CARDS.check), squad: p.squad.map(f => Object.fromEntries(NET_PLAN.map(k => [k, f[k]]))) }); }
-  const d = NET.planOf(r); if (!d) return netWait('<h1>План готов</h1><p>Ждём, когда соперник закончит свой.</p><div class="row"><button data-menu>Выйти из матча</button></div>');
-  if (!netTake(foeOf(p), d)) return netStop('От соперника пришёл непонятный план, матч остановлен.');
+  const d = NET.planOf(r); if (!d) return netWait(tr('<h1>План готов</h1><p>Ждём, когда соперник закончит свой.</p><div class="row"><button data-menu>Выйти из матча</button></div>'));
+  if (!netTake(foeOf(p), d)) return netStop(tr('От соперника пришёл непонятный план, матч остановлен.'));
   NET.begin(r); goPlay();
 }
 /** Put the other player's plan into his squad; false when it breaks the rules of the shop or holds something unknown. */
@@ -4318,7 +4339,7 @@ function goPlay() {
   panelOpen = false; wpick = -1; updateFire(0); squadLook(false);
   pull = { t: 0, k: 0, from: cam.position.clone(), target: controls.target.clone(), lens: lensAt };
   scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); setHTML($('#feed'), ''); if (tune.plant_at === 20) announce('plant20'); // the words name the number
-  const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast('Дебаф: сняты бафы, ' + hurt.map(p => p.squad[p.stripped].name).join(', '));
+  const hurt = match.players.filter(p => p.stripped !== null && (p.human || match.mode === 'hotseat')); if (hurt.length) toast(tr('Дебаф: сняты бафы, ') + hurt.map(p => p.squad[p.stripped].name).join(', '));
 }
 const simFast = () => simSpeed > 2;
 let follow = true, followIdx = -1; // live camera: the whole team (or fighter followIdx) until the player moves it
@@ -4343,23 +4364,7 @@ function followCam(dt) {
 let uiTimer = 0;
 const DIGITS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'];
 const scenes = {
-  title: {
-    enter() {
-      $('#obox').innerHTML = `<h1>${esc(GAME.name)}</h1><p class="tag">${esc(GAME.tagline)}</p>
-        <p>Матч идёт ${matchRounds()} раундов: ${tune.half_rounds} за атаку и ${tune.half_rounds} за защиту. Побеждает тот, кто выиграл больше раундов, при равном счёте ничья. На ${tune.plant_at}-й секунде <b class="def">защита</b> закладывает бомбу на пленте, <b class="atk">атака</b> должна обезвредить её за ${tune.bomb_time} с.</p>
-        <p>Раунд начинается с карт: открываются три из колоды бафов, у вас и у соперника одинаковые. Каждый тайно оставляет одну. После раунда есть повтор и три момента, которые его решили.</p>
-        <p>На бойца три решения: <b>место</b>, <b>роль</b> (у атаки Энтри, Поддержка, Люркер, у защиты Якорь, Поддержка, Люркер, а с M24 ещё Снайпер) и <b>снаряжение</b>. Гранаты лежат на панели над карточкой бойца: флеш, дым, осколочная и огонь. Бойцы бросают их сами, когда знают, где враг. Любую оставшуюся бросите вы: нажмите её, круг покажет, докуда боец добросит, потом нажмите точку на карте. На раунд есть ${tune.pause_time} с паузы, чтобы сменить тактику, и один колл капитана.</p>
-        <h3>Ваш состав · рейтинг ${CARDS.mean(CARDS.squad(club))}</h3><p>${CARDS.squad(club).map(c => `${esc(c.name)} <b>${CARDS.rating(c)}</b>`).join(' · ')}</p><div class="row"><button data-club="open">Карточки игроков</button></div>
-        <h3>Впервые здесь?</h3><div class="row"><button data-learn="start">Обучение 2 на 2, три раунда</button></div>
-        <h3>Против бота</h3><div class="row"><button class="go" data-newmatch="bot:atk">За атаку (Enter)</button><button class="go" data-newmatch="bot:def">За защиту</button></div>
-        <h3>Вдвоём</h3><div class="row"><button data-newmatch="hotseat:atk">За одним экраном (Hotseat)</button>${NET.can ? '<button data-net="new">Онлайн: открыть комнату</button><button data-net="join">Войти по коду</button>' : '<button disabled title="Нужен сервер: пробная версия уже собрана">Онлайн по ссылке — скоро</button>'}</div>
-        <h3>Вид бойцов</h3><div class="row"><button data-looks="new" aria-pressed="${looks === 'new'}">${looks === 'new' ? '✓ ' : ''}Новые, по три на сторону</button><button data-looks="old" aria-pressed="${looks === 'old'}">${looks === 'old' ? '✓ ' : ''}Прежние, легче</button></div><p class="tag" id="looksay">${esc(looksNote)}</p>
-        <div class="kv" style="margin-top:12px">${(TOUCH ? CONTROLS_TOUCH : CONTROLS).map(c => `<span>•</span><span>${esc(c)}</span>`).join('')}</div>`;
-      $('#overlay').className = ''; $('#overlay').hidden = false;
-    },
-    update() { if (pressed('Enter') && !swapFighters.busy) { $('#overlay').hidden = true; newMatch('bot', 'atk', rollSeed()); goPlan(); } },
-    draw() {},
-  },
+  title: { enter() { $('#overlay').className = ''; $('#overlay').hidden = true; openMenu(); }, update() {}, draw() {} },
   wait: { update() {}, draw() {} },
   club: { enter() { drawClub(); }, update() { if (pressed('Escape')) toTitle(); }, draw() {} },
   curtain: { update() { if (pressed('Enter')) openPlan(); }, draw() {} },
@@ -4378,7 +4383,7 @@ const scenes = {
         if (state.botReadyAt !== null && !state.foeReady && state.planT >= state.botReadyAt) { state.foeReady = true; buildUI(); }
         const now = Math.ceil(state.planLeft);
         if (now !== before) { const el = $('.ptimer'); if (el) { el.textContent = '0:' + String(Math.max(0, now)).padStart(2, '0'); el.classList.toggle('hot', now <= 5); el.classList.toggle('pulse', state.foeReady); } if (state.foeReady || now <= 5) tone(now <= 5 ? 1200 : 820, 0.03, 'square', 0.04); if (Math.round(state.planT) === 8) buildUI(); }
-        if (state.planLeft <= 0) { toast('Время вышло: свободные бойцы заняли места по умолчанию'); ready(); return; }
+        if (state.planLeft <= 0) { toast(tr('Время вышло: свободные бойцы заняли места по умолчанию')); ready(); return; }
       }
       updateFire(dt);
       for (const u of units) u.view.mixer.update(dt);
@@ -4390,7 +4395,7 @@ const scenes = {
       if (pressed('Escape') && aim) { aim = null; drawAim(null); buildUI(); } else if (pressed('KeyP') || pressed('Escape')) askPause(paused() ? state.paused : 0);
       if (pressed('KeyO') && match.mode === 'hotseat') togglePause(paused() ? state.paused : 1);
       let ran = 0; const net = match.mode === 'net'; if (net) simSpeed = 1;
-      const rest = () => { if (stopped()) { const k = state.paused; state.pauseLeft[k] -= dt; if (state.pauseLeft[k] <= 0) { state.pauseLeft[k] = 0; resume(); toast('Пауза на этот раунд закончилась'); } } };
+      const rest = () => { if (stopped()) { const k = state.paused; state.pauseLeft[k] -= dt; if (state.pauseLeft[k] <= 0) { state.pauseLeft[k] = 0; resume(); toast(tr('Пауза на этот раунд закончилась')); } } };
       if (!net) rest();
       if (pressed('KeyX')) simSpeed = simSpeed === 2 ? 1 : 2;
       DIGITS.forEach((c, i) => { if (pressed(c)) { follow = true; followIdx = i; } }); if (pressed('Digit0')) { follow = true; followIdx = -1; }
@@ -4403,7 +4408,7 @@ const scenes = {
       if (aim && !aimUnit()) aim = null; if (aim || aimGfx.children.length) drawAim(aim || (gear && gear.moved) ? aimAt : null); // he runs, the circle runs with him
       uiTimer -= dt; if (uiTimer <= 0 && !ptrDown) { uiTimer = 0.2; buildUI(); } // never under a finger: a button must live from press to release
       const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = tune.plant_at - state.t;
-      setHTML(tm, net && NET.late > 30 ? '<small>связь</small>ждём' : stopped() ? `<small>${paused() ? 'пауза' : 'пауза соперника'}</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? `<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? '<small>бомбу</small>ставят' : wait > 0 ? `<small>до закладки</small>${wait.toFixed(1)}` : `<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`); tm.className = stopped() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
+      setHTML(tm, net && NET.late > 30 ? tr('<small>связь</small>ждём') : stopped() ? `<small>${paused() ? tr('пауза') : tr('пауза соперника')}</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? tr`<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? tr('<small>бомбу</small>ставят') : wait > 0 ? tr`<small>до закладки</small>${wait.toFixed(1)}` : tr`<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`); tm.className = stopped() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
     },
     draw() {},
   },
@@ -4443,6 +4448,7 @@ let last, acc = 0;
 function tick() {
   const now = clock.now();
   acc += Math.min(now - last, 0.25); last = now;
+  if (menuStops()) { acc = 0; hit.clear(); musicStep('title', false); return; } // the picture lies over the map: nothing to play or to draw
   while (acc >= STEP) { step(); acc -= STEP; }
   drawFrame();
 }
@@ -4487,7 +4493,7 @@ window.game = {
   get units() { return units.map(u => ({ id: u.id, name: u.name, side: u.side, owner: u.owner, hp: u.hp, alive: u.alive, x: +u.x.toFixed(2), y: +u.y.toFixed(2), z: +u.z.toFixed(2), mode: u.mode, clip: u.clip, seen: !!u.seen, seenAt: !!u.seenAt, blind: +u.blind.toFixed(2), stance: u.stance, weapon: weaponOf(u).id })); },
   get bomb() { return { x: bomb.x, y: bomb.y, z: bomb.z, progress: bomb.progress, defuser: bomb.defuser && bomb.defuser.name }; },
   /** Start a match: mode 'bot' or 'hotseat', player 1's side 'atk' or 'def'; planning opens. */
-  newMatch(mode = 'bot', side = 'atk') { $('#overlay').hidden = true; newMatch(mode, side); goPlan(); },
+  newMatch(mode = 'bot', side = 'atk') { closeMenu(); $('#overlay').hidden = true; newMatch(mode, side); goPlan(); },
   /** Take one of the open cards by its place (0–2), or the best one; i is the fighter for a card that goes to one. */
   card(k, i = 0) { const p = me(); if (k === undefined) autoBuff(p); else takeBuff(p, p.hand[k], i); draftPick = null; planStep = 'roles'; showStep(); return p.buff; },
   preset(kind) { applyPreset(me(), kind); drawPlan(); buildUI(); },
@@ -4504,15 +4510,15 @@ window.game = {
 // ---- Boot ----
 async function boot() {
   await THREE.MeshoptSimplifier.ready;
-  const bar = $('#bar i'), step = (t, k) => { $('#lt').textContent = `Загружаю: ${t}…`; bar.style.width = k * 100 + '%'; }, g = {};
-  step('карта', 0); g.map = await loadModel(window.GLB.map); delete window.GLB.map;
+  const step = k => LOADED.show(LOADED.of + (1 - LOADED.of) * k), g = {};
+  step(0); g.map = await loadModel(window.GLB.map); delete window.GLB.map;
   let set = params.get('fighters') || store.get('looks'); if (!FIGHTERS[set]) set = 'new';
   // a phone that ran out of memory reopens the page by itself: after two loads that never finished the lighter fighters come out
-  const tries = +store.get('tries') || 0; if (TOUCH) store.set('tries', tries + 1); if (TOUCH && tries >= 2 && set === 'new' && !params.get('fighters')) { set = 'old'; looksNote = 'Игра два раза не догрузилась, поэтому включены прежние бойцы: они легче.'; }
-  const tick = k => step('бойцы', 0.1 + 0.6 * k);
-  try { await loadFighters(set, tick); } catch (e) { console.warn('fighters', e); if (set === 'old') throw e; looksNote = 'Новые бойцы не загрузились, включены прежние.'; await loadFighters('old', tick); }
-  await loadGuns(() => { step('оружие', 0.8); }); await loadNades();
-  bar.style.width = '100%';
+  const tries = +store.get('tries') || 0; if (TOUCH) store.set('tries', tries + 1); if (TOUCH && tries >= 2 && set === 'new' && !params.get('fighters')) { set = 'old'; looksNote = tr('Игра два раза не догрузилась, поэтому включены прежние бойцы: они легче.'); }
+  const tick = k => step(0.1 + 0.6 * k);
+  try { await loadFighters(set, tick); } catch (e) { console.warn('fighters', e); if (set === 'old') throw e; looksNote = tr('Новые бойцы не загрузились, включены прежние.'); await loadFighters('old', tick); }
+  await loadGuns(() => { step(0.8); }); await loadNades();
+  step(1);
   mapRoot = g.map.scene; scene3.add(mapRoot); openStart(mapRoot);
   mapRoot.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; if (/^Floor|^Bridge_Short/.test(m.name)) floorMeshes.push(m); } });
   if (!floorMeshes.length) mapRoot.traverse(m => { if (m.isMesh) floorMeshes.push(m); });
@@ -4525,7 +4531,7 @@ async function boot() {
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
   ktx.workerPool.dispose(); // the unpackers' memory goes back; they start again if the fighters are changed
-  $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
+  if (looksNote) toast(looksNote); $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
   for (const b of BUFFS) new Image().src = cardArt(b.id); // ready before the first cards turn over
   const want = params.get('scene') || (store.get('learned') ? 'title' : 'learn'); // the game opens with the lesson until it is played or passed by (the person's rule, 2026-12-27)
   if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else if (want === 'learn') learnStart(); else setScene(scenes[want] ? want : 'title');
@@ -4534,7 +4540,7 @@ async function boot() {
   if (params.get('manual') === '1') drawFrame();
   else { requestAnimationFrame(frame); setInterval(timer, 50); }
 }
-boot().catch(e => { $('#lt').textContent = 'Не удалось загрузить: ' + e.message; console.error(e); });
+boot().catch(e => { $('#lt').textContent = tr('Не удалось загрузить: ') + e.message; $('#lt').classList.add('bad'); console.error(e); });
 </script>
 </body>
 </html>

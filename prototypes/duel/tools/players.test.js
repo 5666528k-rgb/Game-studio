@@ -1,5 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Checks of the player cards' rules. Usage: node --test tools/players.test.js
+require('../i18n.js');
 const test = require('node:test'), assert = require('node:assert/strict'), C = require('../players.js');
 const TUNE = { card_aim: 0.006, card_react: 0.002, card_head: 0.003 };
 

@@ -3,7 +3,7 @@
 // Usage: node tools/qa.js <out-dir> [desk|phone|upright] [bot|hotseat]
 const { chromium, devices } = require('playwright');
 const path = require('path');
-const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?scene=title';
+const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?scene=title&lang=ru';
 const O = (process.argv[2] || '/tmp/qa') + '/';
 (async () => {
   const mode = process.argv[3] || 'desk', how = process.argv[4] || 'bot';
@@ -14,7 +14,7 @@ const O = (process.argv[2] || '/tmp/qa') + '/';
   await p.goto(URL); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 }); await p.waitForTimeout(500);
   const shot = n => p.screenshot({ path: O + mode + '-' + how + '-' + n + '.png' });
   await shot('0title');
-  await p.click(`[data-newmatch="${how}:atk"]`); await p.waitForTimeout(500);
+  await p.click(how === 'hotseat' ? '#menu [data-act=net]' : '#menu [data-act=atk]'); if (how === 'hotseat') await p.click('#menu [data-act=two]'); await p.waitForTimeout(500);
   if (how === 'hotseat') { await shot('1curtain'); await p.click('[data-open]'); await p.waitForTimeout(400); }
   // the round opens with three cards: take a weapon if there is one, so the "whom" step is seen too
   const card = async () => { if (!await p.$('[data-buff]')) return; await p.waitForTimeout(1200);
