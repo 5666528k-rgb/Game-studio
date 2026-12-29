@@ -217,6 +217,8 @@ window.CONFIG = {
   smoke_range_cells: { value: 10, min: 2, max: 20, step: 1 },
   flash_range_cells: { value: 6, min: 2, max: 20, step: 1 },
   grenade_fuse: { value: 1.6, min: 0.5, max: 3, step: 0.1 },     // s from the throw to a flash going off
+  nade_time_min: { value: 8, min: 1, max: 30, step: 1 },        // s of the round: the earliest throw the player may set (the person's rule, 2026-12-29)
+  nade_time_max: { value: 40, min: 10, max: 60, step: 1 },      // s: the latest one
   throw_time: { value: 0.5, min: 0.1, max: 2, step: 0.1 },       // s the thrower stands still
   smoke_duration: { value: 18, min: 5, max: 30, step: 1 },       // s
   smoke_radius: { value: 5, min: 1, max: 9, step: 0.1 },       // m

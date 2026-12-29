@@ -673,6 +673,13 @@ globalThis.LANG_EN = {
   "Бросить матч": "Quit the match",
   "Вернуться в игру": "Back to the game",
   "Пропустить": "Skip",
+  "Время броска": "Throw time",
+  "Вернуть": "Give back",
+  "бросок": "throw",
+  "раньше не успеет": "earliest he can",
+  "нет места для броска": "no place to throw from",
+  "сначала поставьте бойца": "place the fighter first",
+  ": нажмите, чтобы выбрать время броска, перетащите, чтобы отдать другому": ": press to set the throw time, drag to hand it to another",
   "Радар": "Radar",
   "Меню": "Menu",
 };

@@ -650,6 +650,12 @@ body.m #sqA+#sqC+#sqB{margin-left:3px}body.m .sqc .nm{font-size:10px;letter-spac
 .nend{--r:32px;z-index:1}.nend::before{content:"";width:13px;height:13px;border-radius:50%;border:2.5px solid #fff;background:var(--c);box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 8px var(--c)}
 body.m .nmark:not(.mine){--r:22px}body.m .nmark:not(.mine) b{display:none}
 #nmarks.drag .nmark,#nmarks.drag .nend{pointer-events:none}
+.nslot.timed{box-shadow:inset 0 0 0 2px #ffd84a!important;background:#ffffff26!important}
+#ntime{position:fixed;z-index:9;width:76px;margin-left:-38px;display:flex;flex-direction:column;align-items:center;padding:6px 4px;border-radius:8px;background:rgba(12,14,18,.94);border:1px solid rgba(255,255,255,.22);box-shadow:0 4px 14px rgba(0,0,0,.5);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize}#ntime[hidden]{display:none}
+#ntime b{font:700 17px/20px var(--num)}#ntime small{font:400 11px/12px Arial,Helvetica,sans-serif;color:#c3ccd6;text-align:center}
+#ntime .tr{position:relative;flex:1;width:100%;min-height:50px;margin:4px 0;outline-offset:-2px}#ntime .tr::before{content:"";position:absolute;left:50%;top:9px;bottom:9px;width:6px;margin-left:-3px;border-radius:3px;background:#46505c}
+#ntime .tr i{position:absolute;left:50%;bottom:9px;width:6px;margin-left:-3px;border-radius:3px;background:var(--c);height:calc((100% - 18px)*var(--k))}#ntime .tr u{position:absolute;left:50%;bottom:calc((100% - 18px)*var(--k));width:30px;height:18px;margin-left:-15px;border-radius:9px;background:#fff;border:3px solid var(--c);box-shadow:0 1px 4px rgba(0,0,0,.6)}
+#ntime button{min-height:26px;width:100%;padding:0 2px;font:400 12px Arial,Helvetica,sans-serif;color:#e8edf2;text-shadow:none;background:#2b333d;border:1px solid #ffffff30;border-image:none;border-radius:4px;box-shadow:none}#ntime button[hidden]{display:none}
 /* the replay, the three moments, the dossier */
 .why{margin:8px 0 10px;display:grid;gap:5px}.why h3{margin:0;font-size:17px;color:var(--gold)}
 #overlay .why button{display:grid;grid-template-columns:46px 1fr;gap:4px 8px;align-items:center;width:100%;padding:5px 10px;text-align:left;border:1px solid rgba(0,0,0,.8);border-image:none;border-radius:4px;color:#fff1da;text-shadow:0 1px 2px #000;background:linear-gradient(rgba(255,226,170,.16),rgba(255,226,170,.04))}
@@ -840,6 +846,7 @@ body.learn:not(.m) #radar{left:auto;right:10px}body.learn:not(.m) #feed{right:20
 <canvas id="radar" hidden aria-label="Радар"></canvas>
 <div id="ghost"></div>
 <div id="nmarks" hidden></div>
+<div id="ntime" hidden><b></b><small></small><div class="tr" role="slider" tabindex="0" aria-orientation="vertical"><i></i><u></u></div><button data-ntsell></button></div>
 <div id="overlay" hidden><div class="box" id="obox"></div></div>
 <div id="menu" class="splash" hidden><nav></nav></div>
 <div id="load" class="splash"><div id="lt" role="status">LOADING</div><div id="bar"><i></i></div></div>
@@ -879,7 +886,7 @@ const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const TITLE = GAME.name;
-document.documentElement.lang = LANG; document.querySelector('#lbar [data-learn=skip]').textContent = tr('Пропустить'); document.querySelector('#radar').setAttribute('aria-label', tr('Радар'));
+document.documentElement.lang = LANG; document.querySelector('#lbar [data-learn=skip]').textContent = tr('Пропустить'); document.querySelector('#radar').setAttribute('aria-label', tr('Радар')); document.querySelector('#ntime .tr').setAttribute('aria-label', tr('Время броска')); document.querySelector('#ntime button').textContent = tr('Вернуть');
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
@@ -1580,7 +1587,7 @@ let scene, state, match = null, bomb = null, sel = 0, planStep = 'map', simSpeed
 /** A fighter: what he carries (and what he already owned from last round), his stance and his place. */
 function newFighter(i, side) {
   return { id: side + i, i, side, name: '', color: FIGHTER_COL[i],
-    weapon: STARTER, armor: 0, util: {}, utilTarget: {}, nadeSet: {}, nadeFrom: {}, own: { weapon: STARTER, armor: 0, util: {} },
+    weapon: STARTER, armor: 0, util: {}, utilTarget: {}, nadeSet: {}, nadeFrom: {}, nadeTime: {}, own: { weapon: STARTER, armor: 0, util: {} },
     stance: side === 'atk' ? ['entry', 'support', 'entry', 'support', 'lurk'][i] : ['anchor', 'support', 'anchor', 'support', 'anchor'][i],
     zone: side === 'atk' ? ['long', 'long', 'short', 'short', 'mid'][i] : null, slot: null,
     fall: i === 1 || i === (side === 'atk' ? 0 : 2) ? 'aggr' : 'save' };
@@ -1915,7 +1922,7 @@ function startRound() {
     const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor({ zone: f.zone, looks: L.looks }, i).slice(), way = f.side === 'atk' && routeFor({ zone: f.zone, looks: L.looks }, i);
     path.knifeLen = way ? way.knifeLen : 0; path.runLen = way ? way.runLen : 0;
     const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : p0.look[0], path, pi: 1,
-      nades: L.nades.map(n => { const q = thrown[p.k].find(m => m.i === i && m.t === n.type); return { ...n, thrown: false, from: q ? q.from : null, at: q ? q.at : null, pop: q ? q.pop : null, hand: !!q && q.hand, pin: f.nadeSet && f.nadeSet[n.type] ? f.nadeFrom[n.type] : null }; }), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
+      nades: L.nades.map(n => { const q = thrown[p.k].find(m => m.i === i && m.t === n.type); return { ...n, thrown: false, from: q ? q.from : null, at: q ? q.at : null, pop: q ? q.pop : null, hand: !!q && q.hand, time: q && q.hand && f.nadeTime[n.type] || null, pin: f.nadeSet && f.nadeSet[n.type] ? f.nadeFrom[n.type] : null }; }), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
       knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: !!L.hides, moves: 0, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), lead: null, odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
   }
@@ -2645,6 +2652,7 @@ function think(u, dt) {
   if (u.side === 'def') return thinkDef(u, dt);
   if (u.mode === 'save') { if (u.path && u.pi < u.path.length) followPath(u, dt, 'run'); else anim(u, 'idle'); return; }
   { const n = dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; } } // the plan of the grenades: routes.js
+  if (waitsToThrow(u)) { anim(u, 'idle'); return; }
   if (plantSmoke(u) || infoNade(u)) return;
   if (u.role === 'lurk' && atkLurk(u, dt)) return;
   if (u.lead) return u.role === 'support' && ownLook(u, dt) ? undefined : followLead(u, dt);
@@ -3500,7 +3508,7 @@ function nadeBtns(u) {
 /** The same tray over a fighter's card: bought and sold before the round, thrown and handed over in a pause. */
 function nadeCells(p, f, i, un, pz) {
   return `<div class="ngrp ${un && !un.alive ? 'dead' : ''}" data-f="${i}" style="--c:${f.color}">${NADES.map(t => { const g = nadeOn(p.side, t), has = pz ? !!(un && un.alive && nadeOf(un, t)) : !!f.util[t], $$ = nadePrice(p.side, t);
-    return `<button class="nslot n-${t} ${has ? 'has' : ''}" ${pz ? (has ? '' : 'disabled') : `data-util="${i}:${t}"`} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${pz ? aimed(p.k, i, t) : has}" title="${esc(g.name + (pz ? has ? tr(': нажмите, круг покажет, докуда он добросит, потом укажите точку; или перетащите другому бойцу') : tr(': нет') : has ? tr(': нажмите, чтобы вернуть, перетащите, чтобы отдать другому') : tr`: купить за ${fmt$($$)}`))}">${nadeImg(t)}${pz || has ? '' : `<small>${fmt$($$)}</small>`}</button>`; }).join('')}</div>`;
+    return `<button class="nslot n-${t} ${has ? 'has' : ''}" ${pz ? (has ? '' : 'disabled') : `data-util="${i}:${t}"`} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${pz ? aimed(p.k, i, t) : has}" title="${esc(g.name + (pz ? has ? tr(': нажмите, круг покажет, докуда он добросит, потом укажите точку; или перетащите другому бойцу') : tr(': нет') : has ? (planStep === 'plan' ? tr(': нажмите, чтобы выбрать время броска, перетащите, чтобы отдать другому') : tr(': нажмите, чтобы вернуть, перетащите, чтобы отдать другому')) : tr`: купить за ${fmt$($$)}`))}">${nadeImg(t)}${pz || has ? '' : `<small>${fmt$($$)}</small>`}</button>`; }).join('')}</div>`;
 }
 /** What a fighter carries, in shop prices: the squad's bank is common, so his card shows the worth of his gear. */
 const gearWorth = (f, u) => price(f.side, (u ? weaponOf(u) : W(f.weapon)).price || 0) + price(f.side, ARMORY.armor[f.armor].price || 0) + NADES.reduce((n, t) => n + ((u ? nadeOf(u, t) : f.util[t]) ? price(f.side, nadeOn(f.side, t).price) : 0), 0);
@@ -3991,6 +3999,8 @@ function onClick(e) {
   else if ('sellall' in d) { for (const f of p.squad) { f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = { ...f.own.util }; f.byHand = false; aimNades(f); } tone(500, 0.07, 'triangle', 0.13); }
   else if (d.wbuy) { const [i, id] = d.wbuy.split(':'), f = p.squad[+i], to = planStep === 'buy' && f.weapon === id ? f.own.weapon : id; sel = +i; if (kept(f.own.weapon === id && f.weapon === id)) { /* nothing to give back */ } else if (setGear(p, f, 'weapon', to)) handBuy(f, to !== f.own.weapon); else toast(tr('Не хватает денег: ') + W(id).name); gunShow = f.weapon; wpick = -1; }
   else if (d.armor !== undefined) { const f = p.squad[+d.armor]; sel = f.i; if (kept(f.own.armor && f.armor)) { /* nothing to give back */ } else if (setGear(p, f, 'armor', f.armor ? 0 : 1)) handBuy(f, f.armor); else toast(tr('Не хватает денег: броня')); }
+  else if ('ntsell' in d) { if (nt) { const f = p.squad[nt.i]; if (setNade(p, f, nt.t, false)) handBuy(f, false); closeTimer(); } }
+  else if (d.util && planStep === 'plan' && p.squad[+d.util.split(':')[0]].util[d.util.split(':')[1]]) { const [i, t] = d.util.split(':'); openTimer(+i, t); tone(660, 0.05, 'triangle', 0.1); }
   else if (d.util) { const [i, t] = d.util.split(':'), f = p.squad[+i]; sel = +i; if (kept(f.own.util[t] && f.util[t])) { /* nothing to give back */ } else if (setNade(p, f, t, !f.util[t])) handBuy(f, f.util[t]); else toast(tr('Не хватает денег: ') + nadeOn(p.side, t).name); }
   else if (d.stance) { const [i, v] = d.stance.split(':'); p.squad[+i].stance = v; sel = +i; if (v === 'sniper' && p.side === 'def' && snipePlace(p, p.squad[+i])) toast(tr`${p.squad[+i].name} встал на место для АВП`); tone(660, 0.05, 'triangle', 0.1); }
   else if (d.order) { const [i, v] = d.order.split(':'); p.squad[+i].fall = v; sel = +i; tone(660, 0.05, 'triangle', 0.1); }
@@ -4015,15 +4025,21 @@ function pick(ev, objs) {
   ray.setFromCamera(mouse, cam); return ray.intersectObjects(objs, true)[0] || null;
 }
 let drag = null, downAt = null;
-function startDrag(i, ev) { drag = { i }; const g = $('#ghost'); g.textContent = state.fighters[i].name; g.style.display = 'block'; moveGhost(ev); controls.enabled = false; }
+function startDrag(i, ev) { drag = { i, x: ev.clientX, y: ev.clientY, moved: false }; $('#nmarks').classList.add('drag'); const g = $('#ghost'); g.textContent = state.fighters[i].name; g.style.display = 'block'; moveGhost(ev); controls.enabled = false; }
 function moveGhost(ev) {
   const g = $('#ghost'); g.style.left = ev.clientX + 'px'; g.style.top = ev.clientY + 'px';
-  const h = under(ev) === canvas ? pick(ev, floorMeshes) : null;
-  if (state.side === 'def') { drag.slot = h ? slotAt(h.point) : null; slotGfx.children.forEach((r, k) => r.scale.setScalar(slots[k] === drag.slot ? 1.6 : 1)); g.style.background = drag.slot ? '#3f9a4a' : 'var(--orange)'; return; }
-  const zn = h ? zoneAt(h.point.x, h.point.z) : null;
+  drag.ev = ev; drag.moved = drag.moved || Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 6;
+  if (state.side === 'def') { drag.slot = drag.moved ? slotUnder(ev) : null; slotGfx.children.forEach((r, k) => r.scale.setScalar(slots[k] === drag.slot ? 1.6 : 1)); g.style.background = drag.slot ? '#3f9a4a' : 'var(--orange)'; return; }
+  const h = under(ev) === canvas ? pick(ev, floorMeshes) : null, zn = h ? zoneAt(h.point.x, h.point.z) : null;
   for (const z of MAPDATA.zones) zoneMeshes[z.id].material.opacity = zn === z ? 0.75 : 0.45;
   g.style.background = zn ? zn.color : 'var(--blue)';
   drag.zone = zn;
+}
+/** The hiding place under the pointer: its figure or its tag on the screen, feet to head, else the one by that point of the floor. A figure seen from low down stands before floor many metres behind it. */
+function slotUnder(e) {
+  const on = under(e); if (on !== canvas && !(on && on.closest && on.closest('#nmarks'))) return null; const v = new THREE.Vector3(), k = THREE.MathUtils.clamp(cam.position.y / 95, 1, 1.5), to = (s, up) => { v.set(s.x, s.y + up, s.z).project(cam); return v.z > 1 ? null : { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; }; let best = null, bd = 1e9;
+  cam.updateMatrixWorld(); for (const s of slots) { const a = to(s, 0), b = to(s, 1.9 * k); if (!a || !b) continue; const top = b.y - (slotGfx.children[slots.indexOf(s)].visible ? 26 : 0), y = Math.max(top, Math.min(a.y, e.clientY)), x = a.x + (b.x - a.x) * Math.max(0, Math.min(1, (a.y - y) / (a.y - b.y || 1))), d = Math.hypot(e.clientX - x, e.clientY - y); if (d < Math.max(e.pointerType === 'touch' ? 30 : 22, (a.y - b.y) * 0.3) && d < bd) { bd = d; best = s; } }
+  if (best) return best; const h = pick(e, floorMeshes); return h ? slotAt(h.point) : null;
 }
 /** The green spot under a point of the floor (within 2.5 m), or null. */
 function slotAt(p) {
@@ -4034,7 +4050,7 @@ function slotAt(p) {
 /** The next fighter after the selected one who has no zone or spot yet (or simply the next one). */
 function nextUnplaced() { const n = state.fighters.length; for (let k = 1; k <= n; k++) { const i = (sel + k) % n; if (!placed(state.fighters[i])) return i; } return (sel + 1) % n; }
 function putOnSlot(i, s) {
-  for (const f of state.fighters) if (f.slot === s.name) f.slot = null; // one fighter per spot
+  const was = state.fighters[i].slot; for (const f of state.fighters) if (f.slot === s.name) f.slot = was; // one fighter per spot: they change places
   state.fighters[i].slot = s.name; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'slot', f: i, slot: s.name });
 }
 // ---- Gear by hand: a weapon or a grenade dragged from one fighter to another, a grenade thrown at the map ----
@@ -4054,7 +4070,7 @@ function obey(k, c) {
   if (c.c === 'call') { const x = (CALLS[p.side] || []).find(q => q[0] === c.type); if (!x || !callCaptain(p.side, c.type)) return false; if (mineNow) toast(tr`Колл: ${x[1]}`); buildUI(); return true; }
   if (c.c === 'throw') return !!u && NADES.includes(c.t) && !!c.at && [c.at.x, c.at.y, c.at.z].every(Number.isFinite) && throwAt(k, c.i, c.t, { x: c.at.x, y: c.at.y, z: c.at.z });
   if (!stopped() || state.paused !== k) return false; // the rest is for a pause of one's own
-  if (c.c === 'nade') { const n = u && u.alive && NADES.includes(c.t) && nadeOf(u, c.t); if (!n || !c.at || ![c.at.x, c.at.y, c.at.z].every(Number.isFinite)) return false; const to = { x: c.at.x, y: c.at.y, z: c.at.z }, pin = c.from && [c.from.x, c.from.y, c.from.z].every(Number.isFinite) ? { x: c.from.x, y: c.from.y, z: c.from.z } : null, q = liveNade(u, { ...n, target: to, pin, hand: true }); if (!q) return false; Object.assign(n, { target: to, pin, from: q.from, at: q.at, hand: true }); replanLive(match.players[u.owner]); if (mineNow) { drawOrders(); buildUI(); } return true; }
+  if (c.c === 'nade') { const n = u && u.alive && NADES.includes(c.t) && nadeOf(u, c.t); if (!n || !c.at || ![c.at.x, c.at.y, c.at.z].every(Number.isFinite)) return false; const to = { x: c.at.x, y: c.at.y, z: c.at.z }, pin = c.from && [c.from.x, c.from.y, c.from.z].every(Number.isFinite) ? { x: c.from.x, y: c.from.y, z: c.from.z } : null, time = Number.isFinite(c.time) && c.time <= tune.nade_time_max ? c.time : null, q = liveNade(u, { ...n, target: to, pin, hand: true, time }); if (!q) return false; Object.assign(n, { target: to, pin, time, from: q.from, at: q.at, hand: true }); replanLive(match.players[u.owner]); if (mineNow) { drawOrders(); buildUI(); } return true; }
   if (c.c === 'swap') return aFighter(c.i) && aFighter(c.j) && (c.kind === 'w' || NADES.includes(c.t)) && swapGear(k, c.i, c.j, c.kind, c.t);
   if (c.c === 'spot') { const s = slots.find(q => q.name === c.v); if (!s || p.side !== 'def' || !u || !u.alive) return false; orderSpot(u, s); }
   else if (c.c === 'zone') { if (!MAPDATA.zones.some(z => z.id === c.v) || p.side !== 'atk' || !u || !u.alive) return false; orderZone(u, c.v); }
@@ -4085,12 +4101,12 @@ let aimAt = null; // the point under the pointer while a grenade is aimed, kept 
 const aimUnit = () => { const g = gear && gear.moved && gear.kind === 'u' ? gear : aim, u = g && state.phase === 'live' && unitOf(g.k, g.i), n = u && u.alive && nadeOf(u, g.t); return n ? { u, n } : null; };
 /** While a grenade is aimed in the fight: a lit circle as far as the fighter throws from where he stands now, and the ground it covers (red: out of range). */
 function drawAim(at) {
-  aimAt = at; for (const c of [...aimGfx.children]) { aimGfx.remove(c); c.geometry.dispose(); c.material.dispose(); }
-  const a = aimUnit(); if (!a) return; const { u, n } = a, COL = { he: 0x9fd05a, flash: 0x9fdcff, smoke: 0xe6e6e6, molotov: 0xff9a3a }[n.type] || 0xfff1c0;
+  aimAt = at; for (const c of [...aimGfx.children]) { aimGfx.remove(c); if (c.geometry) { c.geometry.dispose(); c.material.dispose(); } }
+  const a = aimUnit(); if (!a) return; const { u, n } = a, COL = NADE_COL[n.type];
   const R0 = nadeRange(n.type), ok = !at || Math.hypot(at.x - u.x, at.z - u.z) <= R0, put = (m, p, up) => { m.position.set(p.x, p.y + up, p.z); aimGfx.add(m); }, ring = (r, col, w, op, p) => put(ringMesh(r, col, w, op), p, 0.15);
   const disc = (r, col, op, p) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 72), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); m.rotation.x = -Math.PI / 2; m.renderOrder = 4; put(m, p, 0.12); };
   disc(R0, COL, 0.13, u); ring(R0, COL, 0.55, 0.95, u); ring(0.9, 0xffffff, 0.2, 0.9, u);
-  if (at) { const c = ok ? 0x6fe07a : 0xff4030; disc(nadeSize(n.type), c, 0.18, at); ring(nadeSize(n.type), c, 0.25, 0.95, at); aimGfx.add(lineMesh([u, at], c, true, 0.6)); }
+  if (at) { const c = ok ? 0x6fe07a : 0xff4030; aimGfx.add(boomFrame(n.type, at)); if (!ok) disc(nadeSize(n.type), c, 0.18, at); ring(nadeSize(n.type), c, 0.25, 0.95, at); aimGfx.add(lineMesh([u, at], ok ? COL : c, true, 0.6)); }
 }
 const floorAt = e => { const h = under(e) === canvas && pick(e, floorMeshes); return h ? { x: h.point.x, y: groundY(h.point.x, h.point.z, h.point.y), z: h.point.z } : null; };
 /** The pause button: over the network the other device stops at the same step. */
@@ -4149,13 +4165,13 @@ addEventListener('pointerdown', e => {
   if (!plan && !pz) return;
   const hd = (pz || planStep === 'plan') && e.target.closest && e.target.closest('[data-drag]'); if (hd && !(pz && !unitOf(state.paused, +hd.dataset.drag).alive)) { sel = +hd.dataset.drag; startDrag(sel, e); return; }
   if (plan && e.target === canvas && e.button === 0) {
-    if (planStep === 'plan' && state.side === 'def') { const h = pick(e, units.map(u => u.view.hitbox)); if (h && placed(state.fighters[units.indexOf(h.object.userData.unit)])) { sel = units.indexOf(h.object.userData.unit); panelOpen = true; startDrag(sel, e); return; } }
+    if (planStep === 'plan' && state.side === 'def') { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { sel = units.indexOf(h.object.userData.unit); panelOpen = true; startDrag(sel, e); return; } }
     downAt = { x: e.clientX, y: e.clientY };
   }
 });
 /** The fighter's card under the pointer that can take what is being dragged. */
 function dropCard(e) { const c = under(e), f = c && c.closest('[data-f]'); return f && +f.dataset.f !== gear.i && gear.k === state.planner && !f.classList.contains('dead') ? f : null; }
-addEventListener('pointercancel', () => { ptrDown = false; gear = drag = downAt = null; $('#ghost').style.display = 'none'; controls.enabled = true; drawAim(null); });
+addEventListener('pointercancel', () => { ptrDown = false; gear = drag = downAt = null; $('#nmarks').classList.remove('drag'); $('#ghost').style.display = 'none'; controls.enabled = true; drawAim(null); });
 addEventListener('pointermove', e => {
   if (drag) moveGhost(e);
   if (gear) {
@@ -4175,7 +4191,7 @@ addEventListener('pointerup', e => {
   }
   if (aim && downAt && under(e) === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 8) { const at = floorAt(e); if (!at) toast(tr('Сюда не бросить: выберите место на полу')); else if (handThrow(aim.k, aim.i, aim.t, at)) aim = null; drawAim(null); downAt = null; buildUI(); return; }
   if (drag) {
-    $('#ghost').style.display = 'none'; controls.enabled = true;
+    $('#nmarks').classList.remove('drag'); $('#ghost').style.display = 'none'; controls.enabled = true;
     if (paused()) { const u = unitOf(state.paused, drag.i); if (drag.zone) give({ c: 'zone', i: u.i, v: drag.zone.id }); if (drag.slot) give({ c: 'spot', i: u.i, v: drag.slot.name }); drag = null; drawOrders(); buildUI(); return; }
     if (drag.zone) { state.fighters[drag.i].zone = drag.zone.id; tone(700, 0.07, 'triangle', 0.15); events.push({ type: 'zone', f: drag.i, zone: drag.zone.id }); }
     if (drag.slot) putOnSlot(drag.i, drag.slot);
@@ -4183,12 +4199,12 @@ addEventListener('pointerup', e => {
     drag = null; drawPlan(); buildUI(); return;
   }
   if (downAt && e.target === canvas && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6) {
-    if (paused()) { const f = state.side === 'def' && pick(e, floorMeshes), s = f && slotAt(f.point), u = unitOf(state.paused, sel); if (s && u.alive) give({ c: 'spot', i: u.i, v: s.name });
+    if (paused()) { const s = state.side === 'def' && slotUnder(e), u = unitOf(state.paused, sel); if (s && u.alive) give({ c: 'spot', i: u.i, v: s.name });
     } else if (scene === 'play') { /* a tap on the map in the fight does nothing */
     } else {
-      const f = planStep === 'plan' && state.side === 'def' && pick(e, floorMeshes), s = f && slotAt(f.point); // a tap on a figure: the selected fighter stands there
+      const s = planStep === 'plan' && state.side === 'def' && slotUnder(e); // a tap on a figure: the selected fighter stands there
       if (s && !state.fighters.some(q => q.slot === s.name)) { putOnSlot(sel, s); sel = nextUnplaced(); drawPlan(); buildUI(); }
-      else { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { const i = units.indexOf(h.object.userData.unit); sel = i; drawPlan(); buildUI(); } }
+      else { const h = pick(e, units.map(u => u.view.hitbox)); if (h) { const i = units.indexOf(h.object.userData.unit); sel = i; drawPlan(); buildUI(); } else if (s) { sel = state.fighters.findIndex(q => q.slot === s.name); drawPlan(); buildUI(); } }
     }
   }
   downAt = null;
@@ -4274,8 +4290,8 @@ function showCurtain(p) {
   $('#overlay').className = 'curtain'; $('#overlay').hidden = false;
 }
 // ---- The duel over the network (net.js carries the messages) ----
-const NET_PLAN = ['weapon', 'armor', 'util', 'utilTarget', 'nadeSet', 'nadeFrom', 'stance', 'zone', 'slot', 'fall', 'gift', 'own'];
-const netVer = () => { let h = 7; for (const c of JSON.stringify([CONFIG, BUFFS, ARMORY, 'cards1', 'routes3', 'buy1'])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+const NET_PLAN = ['weapon', 'armor', 'util', 'utilTarget', 'nadeSet', 'nadeFrom', 'nadeTime', 'stance', 'zone', 'slot', 'fall', 'gift', 'own'];
+const netVer = () => { let h = 7; for (const c of JSON.stringify([CONFIG, BUFFS, ARMORY, 'cards1', 'routes4', 'buy1'])) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
 /** The enemy's fighters wear his side's colours, not the colours of the person's own squad. */
 function netColours() { for (const p of match.players) { p.name = p === my() ? tr('Вы') : tr('Соперник'); if (p !== my()) p.squad.forEach((f, i) => f.color = (p.side === 'atk' ? TEAM_COL : DEF_COL)[i]); } }
 const netGame = {
@@ -4322,7 +4338,7 @@ function netTake(p, d) {
   const had = p.squad.map(f => JSON.stringify([f.own.weapon])).sort().join();
   for (const [i, f] of p.squad.entries()) { const q = d.squad[i]; if (!q || !q.own || !gun(q.weapon) || !gun(q.own.weapon) || ![0, 1].includes(q.armor) || atk && !MAPDATA.zones.some(z => z.id === q.zone) || !atk && !slots.some(s => s.name === q.slot)) return false;
     for (const k of NET_PLAN) f[k] = q[k];
-    { const at = f.utilTarget || {}, set = f.nadeSet || {}, ok = t => !!at[t] && [at[t].x, at[t].y, at[t].z].every(Number.isFinite); f.nadeSet = Object.fromEntries(NADES.map(t => [t, !!set[t] && ok(t)])); f.utilTarget = Object.fromEntries(NADES.map(t => [t, ok(t) ? { x: at[t].x, y: at[t].y, z: at[t].z } : null])); const pin = f.nadeFrom || {}; f.nadeFrom = Object.fromEntries(NADES.map(t => [t, pin[t] && [pin[t].x, pin[t].y, pin[t].z].every(Number.isFinite) ? { x: pin[t].x, y: pin[t].y, z: pin[t].z } : null])); } if (q.gift && !gun(q.gift.weapon)) return false; }
+    { const at = f.utilTarget || {}, set = f.nadeSet || {}, ok = t => !!at[t] && [at[t].x, at[t].y, at[t].z].every(Number.isFinite); f.nadeSet = Object.fromEntries(NADES.map(t => [t, !!set[t] && ok(t)])); f.utilTarget = Object.fromEntries(NADES.map(t => [t, ok(t) ? { x: at[t].x, y: at[t].y, z: at[t].z } : null])); const pin = f.nadeFrom || {}; f.nadeFrom = Object.fromEntries(NADES.map(t => [t, pin[t] && [pin[t].x, pin[t].y, pin[t].z].every(Number.isFinite) ? { x: pin[t].x, y: pin[t].y, z: pin[t].z } : null])); const sec = f.nadeTime || {}; f.nadeTime = Object.fromEntries(NADES.map(t => [t, Number.isFinite(sec[t]) && sec[t] >= tune.nade_time_min && sec[t] <= tune.nade_time_max ? sec[t] : null])); } if (q.gift && !gun(q.gift.weapon)) return false; }
   return p.squad.map(f => JSON.stringify([f.own.weapon])).sort().join() === had && spentOf(p) <= p.bank && new Set(p.squad.map(f => f.slot).filter(Boolean)).size === (atk ? 0 : 5);
 }
 function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay').className = ''; showStep(); }
@@ -4425,8 +4441,8 @@ const panV = new THREE.Vector3(), fwdV = new THREE.Vector3(), rightV = new THREE
 /** Keyboard camera: WASD or arrows slide over the map, Q/E turn, Space shows the whole map. */
 function keyCamera(dt) {
   if (/INPUT|SELECT/.test((document.activeElement || {}).tagName || '')) return;
-  const f = (down.has('KeyW') || down.has('ArrowUp')) - (down.has('KeyS') || down.has('ArrowDown'));
-  const r = (down.has('KeyD') || down.has('ArrowRight')) - (down.has('KeyA') || down.has('ArrowLeft'));
+  const e = edgePull(dt), f = e.f || (down.has('KeyW') || down.has('ArrowUp')) - (down.has('KeyS') || down.has('ArrowDown'));
+  const r = e.r || (down.has('KeyD') || down.has('ArrowRight')) - (down.has('KeyA') || down.has('ArrowLeft'));
   const turn = down.has('KeyE') - down.has('KeyQ');
   if (!REPLAY.on && pressed('Space')) { follow = false; pull = null; applyView(); frameMap(); }
   if (!f && !r && !turn) return;
@@ -4437,6 +4453,13 @@ function keyCamera(dt) {
   const t = controls.target.clone().add(panV); t.x = Math.max(-5, Math.min(60, t.x)); t.z = Math.max(0, Math.min(100, t.z));
   panV.subVectors(t, controls.target); cam.position.add(panV); controls.target.copy(t);
   if (turn) { const off = cam.position.clone().sub(controls.target); off.applyAxisAngle(cam.up, -turn * 1.6 * dt); cam.position.copy(controls.target).add(off); }
+  if (e.f || e.r) { cam.updateMatrixWorld(); moveGhost(drag.ev); }
+}
+/** A fighter held at the edge of the open map slides the map that way: most hiding places lie outside the close view of the plan. */
+function edgePull(dt) {
+  const no = { f: 0, r: 0 }; if (!drag || !drag.moved || !drag.ev || state.side !== 'def') return no;
+  const { clientX: x, clientY: y } = drag.ev, top = topEdge(), dock = $('#dock').hidden ? innerHeight : $('#dock').getBoundingClientRect().top, B = 44, go = y > dock ? no : { f: (y < top + B) - (y > dock - B), r: (x > innerWidth - B) - (x < B) };
+  drag.edge = go.f || go.r ? (drag.edge || 0) + dt : 0; return drag.edge > 0.25 ? go : no; // not while it only passes on the way from the card
 }
 function step() {
   keyCamera(STEP);

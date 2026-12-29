@@ -153,7 +153,7 @@ function walkThrough(run, { past, cleared = new Set(), clouds = [], from = 0 }) 
   for (let t = from + dt; t < from + 90 && run.some(r => r && r.s < r.len); t += dt) for (const r of run) {
     if (!r || r.s >= r.len) continue;
     if (r.stop > 0) { r.stop -= dt; if (r.stop <= 0 && r.check) { cleared.add(r.check); r.check = null; } continue; }
-    if (r.todo.length && r.s >= r.todo[0].s) { const n = r.todo.shift(), q = pointAt(r.path, r.s); r.stop = tune.throw_time; if (n.t === 'smoke') clouds.push({ ...n.target, r: tune.smoke_radius, t: t + popDelay('smoke', Math.hypot(q.x - n.target.x, q.z - n.target.z)) }); continue; }
+    if (r.todo.length && r.s >= r.todo[0].s) { if (r.todo[0].time > t) continue; /* the player's second has not come: he waits there */ const n = r.todo.shift(), q = pointAt(r.path, r.s); r.stop = tune.throw_time; if (n.t === 'smoke') clouds.push({ ...n.target, r: tune.smoke_radius, t: t + popDelay('smoke', Math.hypot(q.x - n.target.x, q.z - n.target.z)) }); continue; }
     const wanted = n => !cleared.has(n) && (r.L.looks === 'all' || r.L.looks === 'past' && past.has(n)); let v, ease = false;
     if (r.lead === null) {
       for (const n in r.near) if (r.s >= r.near[n]) cleared.add(n); // passed close by: seen empty without a stop
@@ -211,19 +211,19 @@ function slideNade(path, t, target, s) {
 }
 function planNades(p, ban = new Set()) {
   const out = [], used = new Set(), past = pastOf(p), add = (f, t, n) => { f.utilTarget[t] = n.target; out.push({ i: f.i, t, hand: !!f.nadeSet[t], ...n }); };
-  for (const f of p.squad) { f.nadeSet = f.nadeSet || {}; f.nadeFrom = f.nadeFrom || {}; for (const t of NADES) { if (!f.util[t]) { f.utilTarget[t] = null; f.nadeSet[t] = false; } if (!f.nadeSet[t]) f.nadeFrom[t] = null; } }
+  for (const f of p.squad) { f.nadeSet = f.nadeSet || {}; f.nadeFrom = f.nadeFrom || {}; f.nadeTime = f.nadeTime || {}; for (const t of NADES) { if (!f.util[t]) { f.utilTarget[t] = null; f.nadeSet[t] = false; } if (!f.nadeSet[t]) f.nadeFrom[t] = f.nadeTime[t] = null; } }
   if (p.side === 'def') {
     for (const f of p.squad) { const me0 = slots.find(s => s.name === f.slot); if (!me0) continue;
       for (const t of NADES) { if (!f.util[t]) continue; const far = q => Math.hypot(q.x - me0.x, q.z - me0.z), ok = q => q && far(q) <= nadeRange(t);
         if (!f.nadeSet[t] || !ok(f.utilTarget[t])) { f.nadeSet[t] = false; f.utilTarget[t] = null; }
         if (f.stance === 'anchor' && f.fall === 'save' && !f.nadeSet[t]) continue; // he keeps his for the bomb, unless the player gave them a place
         const calm = f.stance === 'support' && f.fall === 'save', target = f.utilTarget[t] && f.nadeSet[t] ? f.utilTarget[t] : approaches().filter(q => ok(q) && far(q) > nadeSize(t) + 3 && !used.has(t + q.key)).sort((a, b) => calm ? b.back - a.back || far(a) - far(b) : far(a) - far(b))[0]; if (!target) continue;
-        if (target.key) used.add(t + target.key); const at0 = { x: target.x, y: target.y, z: target.z }, pop0 = arrival(at0) - (t === 'smoke' ? 1.5 : 0), wait = popDelay(t, far(at0)), at = Math.max(0.5, pop0 - wait);
+        if (target.key) used.add(t + target.key); const at0 = { x: target.x, y: target.y, z: target.z }, pop0 = arrival(at0) - (t === 'smoke' ? 1.5 : 0), wait = popDelay(t, far(at0)), at = f.nadeTime[t] || Math.max(0.5, pop0 - wait);
         add(f, t, { target: at0, s: null, from: { x: me0.x, y: me0.y, z: me0.z }, at, pop: at + wait }); } }
     return out;
   }
   const lines = p.squad.map(f => f.zone ? planLine(p, planLead(p, f, f.zone)) : null);
-  for (const f of p.squad) for (const t of NADES) if (f.util[t] && f.nadeSet[t] && lines[f.i]) { const s = f.utilTarget[t] ? pinSpot(lines[f.i], t, f.utilTarget[t], f.nadeFrom[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t], -99) : null; if (s === null) f.nadeSet[t] = false; else add(f, t, { target: f.utilTarget[t], s }); }
+  for (const f of p.squad) for (const t of NADES) if (f.util[t] && f.nadeSet[t] && lines[f.i]) { const s = f.utilTarget[t] ? pinSpot(lines[f.i], t, f.utilTarget[t], f.nadeFrom[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t]) ?? throwSpot(lines[f.i], t, f.utilTarget[t], -99) : null; if (s === null) f.nadeSet[t] = false; else add(f, t, { target: f.utilTarget[t], s, time: f.nadeTime[t] }); }
   for (const f of p.squad) { const path = lines[f.i]; if (!path) continue;
     const role = roleOf(f), burns = role === 'entry' && f.fall === 'save';
     for (const t of NADES) { if (!f.util[t] || f.nadeSet[t]) continue; let target = null, s = null, spot = null, key = null;
@@ -236,7 +236,7 @@ function planNades(p, ban = new Set()) {
       if (target) add(f, t, { target, s, spot, key }); else f.utilTarget[t] = null; } }
   const stops = {}; for (const n of out) (stops[n.i] = stops[n.i] || []).push(n);
   const run = rehearse(p, stops);
-  for (const n of out) { const q = pointAt(lines[n.i], n.s); n.path = lines[n.i]; n.from = { x: q.x, y: q.y, z: q.z }; n.at = timeAt(run[n.i], n.s); n.pop = n.at + popDelay(n.t, Math.hypot(q.x - n.target.x, q.z - n.target.z)); }
+  for (const n of out) { const q = pointAt(lines[n.i], n.s); n.path = lines[n.i]; n.from = { x: q.x, y: q.y, z: q.z }; n.at = Math.max(timeAt(run[n.i], n.s), n.time || 0); n.pop = n.at + popDelay(n.t, Math.hypot(q.x - n.target.x, q.z - n.target.z)); }
   // a mate would stand in it by then: another place for this one
   const metresAt = (r, at) => { const k = r.at.findIndex(q => q > at); return k < 0 ? r.len : k / 4; };
   const hit = out.filter(n => n.spot && run.some((r, i) => { if (!r) return false; const q = pointAt(lines[i], metresAt(r, n.at)); return Math.abs(q.y - n.target.y) < 2.5 && Math.hypot(q.x - n.target.x, q.z - n.target.z) < nadeSize(n.t) + tune.nade_safe + 0.3; }));
@@ -260,20 +260,20 @@ function arrival(at) {
 /** The same for a fighter in the middle of the fight: from where he is now, along what is left of his way. Null when he will not come near enough. */
 function liveNade(u, n) {
   if (!n.target || n.thrown || !u.alive) return null; const d0 = Math.hypot(u.x - n.target.x, u.z - n.target.z);
-  if (u.side === 'def') { if (d0 > nadeRange(n.type)) return null; const at = Math.max(state.t + 0.3, arrival(n.target) - popDelay(n.type, d0)); return { from: { x: u.x, y: u.y, z: u.z }, at, pop: at + popDelay(n.type, d0) }; }
+  if (u.side === 'def') { if (d0 > nadeRange(n.type)) return null; const at = Math.max(state.t + 0.3, n.time || arrival(n.target) - popDelay(n.type, d0)); return { from: { x: u.x, y: u.y, z: u.z }, at, pop: at + popDelay(n.type, d0) }; }
   const m = u.lead || u; if (!m.path || m.pi >= m.path.length) return null; const path = wayOn(m), s = (n.hand ? pinSpot(path, n.type, n.target, n.pin) : null) ?? throwSpot(path, n.type, n.target) ?? (n.hand ? throwSpot(path, n.type, n.target, -99) : null); if (s === null) return null;
-  const q = pointAt(path, s), at = state.t + s / Math.max(0.5, moveSpeed(m)); return { s, path, from: { x: q.x, y: q.y, z: q.z }, at, pop: at + popDelay(n.type, Math.hypot(q.x - n.target.x, q.z - n.target.z)) }; // the second is a guess: livePlan works it out
+  const q = pointAt(path, s), at = Math.max(state.t + s / Math.max(0.5, moveSpeed(m)), n.time || 0); return { s, path, from: { x: q.x, y: q.y, z: q.z }, at, pop: at + popDelay(n.type, Math.hypot(q.x - n.target.x, q.z - n.target.z)) }; // the second is a guess: livePlan works it out
 }
 /** All grenades still in hand of one player in the middle of the fight, with the second each goes off: the rest of the way is walked through as before the round. moved: {i, t, target}, a grenade being dragged. */
 function livePlan(k, moved = null) {
   const out = [], mine = units.filter(u => u.owner === k && u.alive), stops = {};
-  for (const u of mine) for (const n of u.nades) { if (n.thrown || !n.target) continue; const w = moved && moved.i === u.i && moved.t === n.type ? { ...n, target: moved.target, pin: moved.pin, hand: true } : n, q = liveNade(u, w); if (q) { const o = { i: u.i, t: n.type, target: w.target, hand: w.hand, ...q }; out.push(o); (stops[u.i] = stops[u.i] || []).push(o); } }
+  for (const u of mine) for (const n of u.nades) { if (n.thrown || !n.target) continue; const w = moved && moved.i === u.i && moved.t === n.type ? { ...n, target: moved.target, pin: moved.pin, hand: true, time: moved.time } : n, q = liveNade(u, w); if (q) { const o = { i: u.i, t: n.type, target: w.target, hand: w.hand, time: w.time, ...q }; out.push(o); (stops[u.i] = stops[u.i] || []).push(o); } }
   if (!mine.length || mine[0].side === 'def') return out;
   const run = match.players[k].squad.map(f => { const u = mine.find(u => u.i === f.i), m = u && (u.lead || u); if (!m || !m.path || m.pi >= m.path.length) return null; const path = wayOn(m);
     return { f, L: { looks: u.looks, check: u.check, peek: u.peek, move: u.move }, path, len: pathLen(path), sights: sightsOn(path), near: closeOn(path, u.check ? 9 : 15), runLeft: path.runLen, s: 0, stop: 0, at: [state.t], lead: m === u ? null : m.i, base: tune.knife_speed * weaponOf(u).speed / 250, gap: 0, todo: (stops[f.i] || []).slice().sort((a, b) => a.s - b.s) }; });
   for (const r of run) if (r && r.lead !== null) { if (!run[r.lead]) r.lead = null; else r.gap = tune.support_gap * (1 + 0.6 * run.filter(q => q && q.lead === r.lead && q.f.i < r.f.i).length); }
   walkThrough(run, { past: state.past || new Set(), cleared: new Set(state.cleared), clouds: smokes.map(c => ({ x: c.x, y: c.y, z: c.z, r: tune.smoke_radius, t: state.t - c.t })), from: state.t });
-  for (const n of out) { const r = run[n.i]; if (r) { const d = n.pop - n.at; n.at = timeAt(r, n.s); n.pop = n.at + d; } }
+  for (const n of out) { const r = run[n.i]; if (r) { const d = n.pop - n.at; n.at = Math.max(timeAt(r, n.s), n.time || 0); n.pop = n.at + d; } }
   return out;
 }
 /** What is left of a fighter's way, from where he stands. */
@@ -286,10 +286,15 @@ function atThrow(u, n) {
   if (n.nearOf !== n.from) { n.nearOf = n.from; n.near = d; } n.near = Math.min(n.near, d);
   return d < 1 && (d < 0.25 || state.t >= n.at || d > n.near + 0.02);
 }
+/** Standing at the place of a throw until the second the player set: only an attacker, a defender waits in his place anyway. He gives it up when the bomb leaves no time or the squad is called on. */
+function waitsToThrow(u) {
+  if (u.side !== 'atk' || u.pushing || !canSpare(u)) return false; const n = u.nades.find(n => !n.thrown && n.from && n.time > state.t && Math.abs(u.y - n.from.y) < 1.5 && atThrow(u, n)); if (!n) return false;
+  u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); return true;
+}
 /** Is it time for a grenade of the plan? An attacker throws at its place on his line, a defender at its second. One the player placed flies whatever happens; the game's own waits when a teammate would be hurt. */
 function dueNade(u) {
   if (aim && unitOf(aim.k, aim.i) === u) return null;
-  return u.nades.filter(n => !n.thrown && n.from && (u.side === 'atk' ? atThrow(u, n) && Math.abs(u.y - n.from.y) < 1.5 : state.t >= n.at && state.t < n.at + 6)
+  return u.nades.filter(n => !n.thrown && n.from && (u.side === 'atk' ? (!n.time || state.t >= n.time || u.pushing || !canSpare(u)) && atThrow(u, n) && Math.abs(u.y - n.from.y) < 1.5 : state.t >= n.at && state.t < n.at + 6)
     && farFrom(u, n.target) <= nadeRange(n.type) && (n.hand || !units.some(m => m.alive && m.side === u.side && Math.abs(m.y - n.target.y) < 2.5 && (n.type === 'flash' ? m !== u && farFrom(m, n.target) < tune.flash_radius * 0.6 && los(eye(m), { x: n.target.x, y: n.target.y + 0.3, z: n.target.z }) : n.type !== 'smoke' && farFrom(m, n.target) < nadeSize(n.type) + tune.nade_safe)))).sort((a, b) => a.at - b.at)[0] || null;
 }
 
@@ -330,14 +335,44 @@ function drawRoutes() {
     if (on) for (const n of checks) { const q = slots.find(s => s.name === n), a = pointAt(path, sightsOn(path)[n]); const ray = lineMesh([a, q], '#ffffff', true, 0.4); ray.material.opacity = 0.35; planGfx.add(ray); const r = ringMesh(0.45, '#ffffff', 0.16, 0.9); r.position.set(a.x, a.y + 0.2, a.z); r.renderOrder = 9; planGfx.add(r); } }
   nadePlan = planNades(p); drawNades(nadePlan, i => p.squad[i]);
 }
-/** Where each grenade lands: the ground it takes, and a thin line there from the place of the throw. */
+/** Where each grenade lands: its own effect on the ground it takes, and a line there from the place of the throw, each kind in its own colour (the person's rule, 2026-12-29). */
 function drawNades(list, who) {
-  for (const n of list) { const f = who(n.i), on = f.i === sel, col = NADE_COL[n.t], r = nadeSize(n.t), a = n.from, b = n.target;
-    if (on) { const d = new THREE.Mesh(new THREE.CircleGeometry(n.t === 'flash' ? 1.2 : r, 40), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.2, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); d.rotation.x = -Math.PI / 2; d.position.set(b.x, b.y + 0.14, b.z); d.renderOrder = 5; planGfx.add(d); }
-    if (Math.hypot(a.x - b.x, a.z - b.z) > 0.5) planGfx.add(bandMesh([a, { ...b, layer: 0 }], on ? '#ffffff' : f.color, { wide: 0.09, glow: 0, op: on ? 0.95 : 0.5, order: on ? 9 : 7 })); }
+  for (const n of list) { const on = who(n.i).i === sel, a = n.from, b = n.target;
+    if (on) planGfx.add(boomFrame(n.t, b));
+    if (Math.hypot(a.x - b.x, a.z - b.z) > 0.5) planGfx.add(bandMesh([a, { ...b, layer: 0 }], NADE_COL[n.t], { ...NADE_LINE[n.t], op: on ? 1 : 0.55, order: on ? 9 : 7 })); }
   drawMarks(list, who);
 }
-const NADE_COL = { he: '#9fd05a', flash: '#9fdcff', smoke: '#e6e6e6', molotov: '#ff9a3a' };
+const NADE_COL = { he: '#ffd21f', flash: '#ffffff', smoke: '#a4abb3', molotov: '#ff2a1c' };
+/** Flash: thin and glowing; smoke: thick; fire and blast in between. */
+const NADE_LINE = { flash: { wide: 0.09, glow: 1 }, smoke: { wide: 0.42, glow: 0 }, molotov: { wide: 0.18, glow: 0.35 }, he: { wide: 0.18, glow: 0.35 } };
+
+// A still frame of each grenade's effect, made of the fight's own particle pictures (fx.js), slightly see-through, with its reach round it.
+const FRAME = {};
+/** Particles of a frame, the back ones first: [picture, added light, list of [x, y, z, size, tile, colour, opacity]]. */
+function framePuffs(t, r) {
+  let sd = 11; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, disc = (k, q = 1) => { const a = k * 2.399, d = Math.sqrt(rnd()) * r * q; return [Math.cos(a) * d, Math.sin(a) * d]; }, many = (n, f) => Array.from({ length: n }, (_, i) => f(i)), pick = () => Math.floor(rnd() * 4);
+  if (t === 'smoke') return [['puff', false, many(40, i => { const up = (i * 0.618) % 1, a = i * 2.399, d = Math.sqrt((i + 0.5) / 40) * (r - 1.15) * (1 - 0.3 * up * up), g = 0.6 + 0.24 * up; return [Math.cos(a) * d, 0.85 + up * 2.3, Math.sin(a) * d, (2.9 + rnd() * 1.2) * r / 5 * 1.1, pick(), [g, g * 0.985, g * 0.955], 0.5]; }).sort((a, b) => a[1] - b[1])]];
+  if (t === 'molotov') return [['puff', false, many(9, i => { const [x, z] = disc(i, 0.8); return [x, 1.2 + rnd(), z, 1.6 + rnd(), pick(), [0.16, 0.13, 0.11], 0.35]; })],
+    ['flame', true, many(70, i => { const [x, z] = disc(i, 0.94); return [x, 0.5 + rnd() * 0.5, z, 1.1 + rnd(), pick(), [1, 0.42 + rnd() * 0.25, 0.12], 0.7]; })]];
+  if (t === 'he') return [['puff', false, many(20, i => { const [x, z] = disc(i, 0.62); return [x, 0.6 + rnd() * 1.6, z, 2.4 + rnd() * 1.6, pick(), [0.3, 0.25, 0.2], 0.4]; })],
+    ['puff', true, many(18, i => { const [x, z] = disc(i, 0.34); return [x, 0.5 + rnd() * 1.6, z, 2.4 + rnd() * 1.4, pick(), [1, 0.5 + rnd() * 0.3, 0.14], 0.42]; })],
+    ['dot', true, [[0, 0.9, 0, r * 0.9, -1, [1, 0.7, 0.3], 0.45], ...many(40, i => { const [x, z] = disc(i, 0.95); return [x, 0.3 + rnd() * 2, z, 0.28 + rnd() * 0.25, -1, [1, 0.75, 0.3], 1]; })]]];
+  return [['dot', true, [[0, 0.8, 0, 13, -1, [1, 1, 1], 0.5], [0, 0.8, 0, 5, -1, [1, 1, 1], 1], ...many(34, i => { const [x, z] = disc(i, 0.42); return [x, 0.3 + rnd() * 1.6, z, 0.25 + rnd() * 0.25, -1, [1, 1, 1], 1]; })]], ['star', true, [[0, 0.9, 0, 6, -1, [1, 1, 1], 0.9]]]];
+}
+function boomFrame(t, at) {
+  const r = nadeSize(t), g = new THREE.Group(); g.position.set(at.x, at.y, at.z); g.name = 'boom_' + t;
+  if (FX.tex && !FRAME[t]) FRAME[t] = framePuffs(t, r).map(([pic, add, list]) => {
+    const pos = [], corner = [], uv = [], col = [], idx = []; list.forEach(([x, y, z, d, tile, c, a], i) => { const w = pic === 'flame' ? 0 : i * 1.7, C = Math.cos(w) * d, S = Math.sin(w) * d;
+      for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { pos.push(x, y, z); corner.push((u - 0.5) * C - (v - 0.5) * S, (u - 0.5) * S + (v - 0.5) * C); uv.push(...(tile < 0 ? [u, v] : [(tile % 2 + 0.02 + u * 0.96) / 2, ((tile >> 1) + 0.02 + v * 0.96) / 2])); col.push(...c, a); }
+      const k = i * 4; idx.push(k, k + 1, k + 2, k, k + 2, k + 3); });
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); q.setAttribute('corner', new THREE.Float32BufferAttribute(corner, 2)); q.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); q.setAttribute('tint', new THREE.Float32BufferAttribute(col, 4)); q.setIndex(idx); q.dispose = () => {}; // kept: the plan is redrawn at every press
+    return [q, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { map: { value: FX.tex[pic] } },
+      vertexShader: 'attribute vec2 corner; attribute vec4 tint; varying vec2 v; varying vec4 c; void main() { v = uv; c = tint; vec4 p = modelViewMatrix * vec4(position, 1.0); p.xy += corner; gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'uniform sampler2D map; varying vec2 v; varying vec4 c; void main() { vec4 t = texture2D(map, v); gl_FragColor = vec4(c.rgb * t.rgb, c.a * t.a * 0.8);\n#include <colorspace_fragment>\n}' })]; });
+  if (FX.tex) FRAME[t].forEach(([q, m], k) => { const o = new THREE.Mesh(q, m); o.renderOrder = 5 + k * 0.1; o.frustumCulled = false; g.add(o); });
+  else { const d = new THREE.Mesh(new THREE.CircleGeometry(t === 'flash' ? 1.2 : r, 40), new THREE.MeshBasicMaterial({ color: NADE_COL[t], transparent: true, opacity: 0.25, depthTest: false, depthWrite: false, side: THREE.DoubleSide })); d.rotation.x = -Math.PI / 2; d.position.y = 0.14; d.renderOrder = 5; g.add(d); }
+  const ring = ringMesh(r, NADE_COL[t], t === 'flash' ? 0.12 : 0.2, t === 'flash' ? 0.45 : 0.8); ring.position.y = 0.16; g.add(ring); return g;
+}
 const boomSecs = s => s.toFixed(1).replace('.', ',') + tr(' с');
 /** What a grenade does, as the picture in its ring (the person's rule, 2026-12-24): blast, flash, fire, smoke. */
 const BOOM_PIC = {
@@ -364,6 +399,7 @@ function underFinger(path, at) {
 }
 /** Every picture: light runs along the lines, and the rings stay on them without covering each other. */
 function placeMarks() {
+  drawTimer();
   const box = $('#nmarks'), show = overlay.visible && planGfx.visible && (scene === 'plan' && planStep === 'plan' || paused()); box.hidden = !show; if (!show) return;
   if (nmDrag && nmDrag.at) moveMark();
   const time = CALM.matches ? 0 : clock.now() % 1000; for (const m of lineMats) m.uniforms.t.value = time;
@@ -399,12 +435,12 @@ function snapNade(i, p) {
 function moveMark() {
   const g = nmDrag, at = g.at, p = me(), f = p.squad[g.i], live = state.phase === 'live', path = wayOf(g.i), n = markList.find(n => n.i === g.i && n.t === g.t); g.at = null; g.bad = true;
   const h = g.end || !path ? floorAt(at) : null; if (n && (h || !g.end && path)) { const slid = h ? null : slideNade(path, g.t, n.target, underFinger(path, at)), to = slid ? slid.target : g.end || !path ? h && snapNade(g.i, h) : null, pin = slid ? slid.from : g.pin || n.from;
-    if (to && live) { const u = unitOf(p.k, g.i), own = nadeOf(u, g.t), q = own && liveNade(u, { ...own, target: to, pin, hand: true }); if (q) { g.to = to; g.pin = pin; g.bad = false; } drawOrders(); }
-    else if (to) { const was = [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t]]; f.utilTarget[g.t] = to; f.nadeSet[g.t] = true; f.nadeFrom[g.t] = path ? pin : null; planNades(p); if (f.nadeSet[g.t]) { g.bad = false; g.to = to; g.pin = pin; } else [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t]] = was; drawPlan(); } }
+    if (to && live) { const u = unitOf(p.k, g.i), own = nadeOf(u, g.t), q = own && liveNade(u, { ...own, target: to, pin, hand: true, time: g.end || !path ? own.time : null }); if (q) { g.to = to; g.pin = pin; g.bad = false; } drawOrders(); }
+    else if (to) { const was = [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t], f.nadeTime[g.t]]; if (!g.end && path) f.nadeTime[g.t] = null; /* a new place on the line: thrown on the way again */ f.utilTarget[g.t] = to; f.nadeSet[g.t] = true; f.nadeFrom[g.t] = path ? pin : null; planNades(p); if (f.nadeSet[g.t]) { g.bad = false; g.to = to; g.pin = pin; } else [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t], f.nadeTime[g.t]] = was; drawPlan(); } }
   const el = $(`[data-nm="${g.i}:${g.t}"]${g.end ? '[data-end]' : ''}`); if (el) el.classList.add(g.bad ? 'bad' : 'held');
 }
 /** The grenades of the squad that has stopped the fight, for the map in a pause. */
-function liveList() { return livePlan(state.paused, nmDrag && nmDrag.to ? { i: nmDrag.i, t: nmDrag.t, target: nmDrag.to, pin: nmDrag.pin } : null); }
+function liveList() { return livePlan(state.paused, nmDrag && nmDrag.to ? { i: nmDrag.i, t: nmDrag.t, target: nmDrag.to, pin: nmDrag.pin, time: nmDrag.end || !wayOf(nmDrag.i) ? nadeOf(unitOf(state.paused, nmDrag.i), nmDrag.t).time : null } : null); }
 addEventListener('pointerdown', e => {
   const b = e.target.closest && e.target.closest('[data-nm]'); if (!b || e.button) return; e.stopImmediatePropagation(); e.preventDefault();
   const [i, t] = b.dataset.nm.split(':'); nmDrag = { i: +i, t, end: 'end' in b.dataset, id: e.pointerId, x: e.clientX, y: e.clientY, dx: b.px - e.clientX, dy: b.py - e.clientY, moved: false, at: null, to: null, pin: null }; ptrDown = true; controls.enabled = false;
@@ -419,9 +455,62 @@ addEventListener('pointermove', e => {
 function dropMark(e) {
   const g = nmDrag; if (!g || e.pointerId !== g.id) return; e.stopImmediatePropagation(); if (g.at && e.type === 'pointerup') moveMark();
   nmDrag = null; ptrDown = false; controls.enabled = true; $('#nmarks').classList.remove('drag'); if (!state || !match) return; const live = state.phase === 'live'; sel = g.i;
+  if (!g.moved && e.type === 'pointerup') { const s = g.end && state.side === 'def' && !live && slotUnder(e); if (s && !state.fighters.some(f => f.slot === s.name)) { putOnSlot(sel, s); sel = nextUnplaced(); } else openTimer(g.i, g.t, true); }
   if (g.moved) { suppressClick = true; setTimeout(() => suppressClick = false, 0);
     if (g.bad && (g.end || !wayOf(g.i))) toast(tr`${me().squad[g.i].name}: ${nadeOn(me().side, g.t).name.toLowerCase()} туда не добросить`);
-    if (g.to) { tone(740, 0.07, 'triangle', 0.15); if (live) { if (e.type === 'pointerup') give({ c: 'nade', i: g.i, t: g.t, at: g.to, from: g.pin }); } else events.push({ type: 'nade', f: g.i, t: g.t }); } }
+    if (g.to) { tone(740, 0.07, 'triangle', 0.15); if (live) { if (e.type === 'pointerup') give({ c: 'nade', i: g.i, t: g.t, at: g.to, from: g.pin, time: g.end || !wayOf(g.i) ? nadeOf(unitOf(me().k, g.i), g.t).time : null }); } else events.push({ type: 'nade', f: g.i, t: g.t }); } }
   if (live) { if (paused()) drawOrders(); } else if (scene === 'plan') drawPlan(); buildUI();
 }
 addEventListener('pointerup', dropMark, true); addEventListener('pointercancel', dropMark, true);
+
+// ---- The second of a throw: a slider at the grenade's cell (the person's rule, 2026-12-29) ----
+let nt = null; // the open one: {i, t, want: second not yet put into the plan, hold: being dragged, t0: the button that opened it is gone}
+const timerNade = () => nt && (state.phase === 'live' ? markList : nadePlan).find(n => n.i === nt.i && n.t === nt.t);
+/** Open the slider of a grenade, or close it when it is open there. */
+function openTimer(i, t, keep = false) {
+  if (nt && nt.i === i && nt.t === t && !keep) return closeTimer(); sel = i; nt = { i, t, want: null, hold: false }; $('#ntime').dataset.at = '';
+  if (state.phase === 'plan' && !nadePlan.some(n => n.i === i && n.t === t)) setNadeTime(i, t, null); // the game left it in his hands: give it a place first
+}
+function closeTimer() { nt = null; document.querySelectorAll('.nslot.timed').forEach(e => e.classList.remove('timed')); $('#ntime').hidden = true; }
+/** Metres along his line from which the grenade still flies to its target and where he is by that second; with time to spare the last such place, and he waits there. */
+function placeByTime(path, r, t, target, at) {
+  const L = pathLen(path), reach = nadeRange(t) * 0.98, near = nearOn(path, target), safe = t === 'he' || t === 'molotov' ? nadeSize(t) + tune.nade_safe + 0.5 : 4, end = near.off < 10 ? near.s : L; let best = null;
+  for (let s = 1; s <= end; s += 0.5) { const p = pointAt(path, s), d = Math.hypot(p.x - target.x, p.z - target.z); if (d > reach || d < safe) continue; if (best !== null && timeAt(r, s) > at) break; best = s; }
+  return best;
+}
+/** Put the player's second into the plan. at null: only give the grenade a place. False when he cannot throw it at all. */
+function setNadeTime(i, t, at) {
+  const p = me(), f = p.squad[i], n = nadePlan.find(n => n.i === i && n.t === t), path = wayOf(i), was = [f.utilTarget[t], f.nadeSet[t], f.nadeFrom[t], f.nadeTime[t]]; if (!f.util[t] || (f.side === 'atk' ? !path : !f.slot)) return false;
+  let target = n ? n.target : null, pin = n && n.from;
+  if (!target) { const near = f.side === 'def' && slots.find(s => s.name === f.slot), q = f.side === 'def' ? [defaultTarget(f, t), ...approaches().slice().sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z))].find(q => Math.hypot(q.x - near.x, q.z - near.z) <= nadeRange(t)) : pointAt(path, keyPoints(path, f, t)[0]); if (!q) return false; target = { x: q.x, y: q.y, z: q.z }; }
+  if (path && at !== null) { const stops = {}; for (const o of nadePlan) if (o !== n) (stops[o.i] = stops[o.i] || []).push(o); const s = placeByTime(path, rehearse(p, stops)[i], t, target, at); if (s !== null) { const q = pointAt(path, s); pin = { x: q.x, y: q.y, z: q.z }; } }
+  f.utilTarget[t] = target; f.nadeSet[t] = true; f.nadeFrom[t] = path ? pin : null; f.nadeTime[t] = at; drawPlan();
+  if (!f.nadeSet[t]) { [f.utilTarget[t], f.nadeSet[t], f.nadeFrom[t], f.nadeTime[t]] = was; drawPlan(); return false; } return true;
+}
+/** Every picture: the slider stands over its cell (or its ring on the map, when the cell is off the screen) and shows the second as it came out. */
+function drawTimer() {
+  const box = $('#ntime'), lo = tune.nade_time_min, hi = tune.nade_time_max; if (!nt) return;
+  const live = scene === 'play' && paused(), own = live ? nadeOf(unitOf(state.paused, nt.i), nt.t) : scene === 'plan' && planStep === 'plan' && me().squad[nt.i] && me().squad[nt.i].util[nt.t]; if (!own) return closeTimer();
+  if (nt.want !== null && !live) { const w = nt.want; nt.want = null; setNadeTime(nt.i, nt.t, w); }
+  const n = timerNade(), f = me().squad[nt.i], want = live && nt.want !== null ? nt.want : n ? n.at : null, from = live ? Math.max(lo, Math.ceil(state.t)) : lo, k = want === null ? 0 : Math.max(0, Math.min(1, (want - lo) / (hi - lo)));
+  const cell = $(`#dock .ngrp[data-f="${nt.i}"] .n-${nt.t}`), c = cell && cell.getBoundingClientRect(), dock = $('#dock .cards') && $('#dock .cards').getBoundingClientRect(), seen = c && dock && c.left + c.width / 2 > dock.left && c.left + c.width / 2 < dock.right, ring = markEls[markList.indexOf(n)], q = seen ? c : ring && !ring.hidden ? ring.getBoundingClientRect() : c; if (!q) return closeTimer();
+  if (cell && !cell.classList.contains('timed')) { document.querySelectorAll('.nslot.timed').forEach(e => e.classList.remove('timed')); cell.classList.add('timed'); }
+  const room = q.top - topEdge() - 14, low = innerHeight < 480 && room < 190, /* a phone on its side: beside the cell, by the whole height */ H = low ? Math.min(230, innerHeight - 12) : Math.max(120, Math.min(230, room)), top = low ? Math.max(6, Math.min(innerHeight - H - 6, q.bottom - H)) : Math.max(6, q.top - H - 8), left = Math.max(44, Math.min(innerWidth - 44, low ? q.right + 44 + (q.right + 90 > innerWidth ? -q.width - 88 : 0) : q.left + q.width / 2)), set = live ? own.time : f.nadeTime[nt.t], late = set && n && n.at > set + 0.6;
+  const sig = [H, top, left, want, k, late, set, own && f.own.util[nt.t]].join(); if (box.dataset.at === sig) return; box.dataset.at = sig; box.hidden = false;
+  box.style.cssText = `left:${left}px;top:${top}px;height:${H}px;--k:${k};--c:${NADE_COL[nt.t]}`;
+  box.querySelector('b').textContent = want === null ? '—' : boomSecs(want); box.querySelector('small').textContent = !n ? (f.side === 'def' && !f.slot ? tr('сначала поставьте бойца') : tr('нет места для броска')) : late ? tr('раньше не успеет') : tr('бросок');
+  const sell = box.querySelector('[data-ntsell]'); sell.hidden = live || !!f.own.util[nt.t]; const bar = box.querySelector('.tr'); bar.setAttribute('aria-valuemin', from); bar.setAttribute('aria-valuemax', hi); bar.setAttribute('aria-valuenow', Math.round(want || lo)); bar.setAttribute('aria-valuetext', want === null ? '' : boomSecs(want));
+}
+/** The second under the finger. */
+function timerAt(e) { const r = $('#ntime .tr').getBoundingClientRect(), lo = tune.nade_time_min, hi = tune.nade_time_max, v = Math.round(lo + (hi - lo) * Math.max(0, Math.min(1, (r.bottom - 9 - e.clientY) / (r.height - 18)))); nt.want = state.phase === 'live' ? Math.min(hi, Math.max(v, Math.ceil(state.t))) : v; }
+/** In a pause the new second goes to both devices when the finger lets go. */
+function sendTimer() { const n = timerNade(); if (state.phase !== 'live') events.push({ type: 'nade_time', f: nt.i, t: nt.t }); else if (n && nt.want !== null) give({ c: 'nade', i: nt.i, t: nt.t, at: n.target, from: n.from, time: nt.want }); if (state.phase === 'live') nt.want = null; tone(740, 0.05, 'triangle', 0.12); }
+addEventListener('pointerdown', e => {
+  if (!nt) return; const box = e.target.closest && e.target.closest('#ntime');
+  if (!box) { if (!(e.target.closest && e.target.closest('.nslot,[data-nm]')) && e.target !== canvas) closeTimer(); return; }
+  e.stopImmediatePropagation(); if (e.target.closest('button')) return; e.preventDefault(); nt.hold = e.pointerId; controls.enabled = false; timerAt(e);
+}, true);
+addEventListener('pointermove', e => { if (!nt || nt.hold !== e.pointerId || nt.hold === false) return; e.stopImmediatePropagation(); timerAt(e); }, true);
+const dropTimer = e => { if (!nt || nt.hold === false || nt.hold !== e.pointerId) return; e.stopImmediatePropagation(); nt.hold = false; controls.enabled = true; suppressClick = true; setTimeout(() => suppressClick = false, 0); if (nt.want !== null && state.phase !== 'live') { const w = nt.want; nt.want = null; setNadeTime(nt.i, nt.t, w); } sendTimer(); buildUI(); };
+addEventListener('pointerup', dropTimer, true); addEventListener('pointercancel', dropTimer, true);
+addEventListener('keydown', e => { if (!nt || document.activeElement !== $('#ntime .tr')) return; const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.code], n = timerNade(); if (!d || !n) return; e.preventDefault(); e.stopImmediatePropagation(); nt.want = Math.max(tune.nade_time_min, Math.min(tune.nade_time_max, Math.round(n.at) + d)); if (state.phase === 'live') sendTimer(); }, true);
