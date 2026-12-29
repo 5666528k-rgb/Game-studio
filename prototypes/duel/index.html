@@ -77,16 +77,22 @@ h3{font-size:13px;margin:10px 0 4px;color:var(--dim);text-transform:uppercase;le
 #lt{bottom:calc(max(24px,5vh) + 26px + env(safe-area-inset-bottom));font:700 clamp(18px,2.4vw,30px)/1.1 "Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.22em;color:#ffe9c2;text-shadow:0 2px 6px #000}
 #bar{bottom:calc(max(24px,5vh) + env(safe-area-inset-bottom));height:14px;padding:2px;background:#140b05d9;border:1px solid #c99a55;border-radius:4px;overflow:hidden}#bar i{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(#ffd68a,#d98a2b);transition:width .5s ease-out}
 #lt.bad{letter-spacing:0;font-size:18px;white-space:normal}
+/* the name and the version stand on top of the picture, while it loads and in the menu: one element, boot() moves it from one to the other */
+.splash>.logo{position:absolute;top:calc(max(14px,4.5vh) + env(safe-area-inset-top));left:max(28px,5vw + 4px,env(safe-area-inset-left));right:auto;margin:0;font:800 clamp(30px,3.6vw,54px)/1 "Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#ffe9c2;text-shadow:0 2px 0 #5a2f10,0 3px 12px #000b}
+.logo small{display:block;margin-top:.22em;font-size:.46em;font-weight:700;letter-spacing:.06em;color:#ffb65c}.logo i{margin-left:.7em;font-style:normal;text-transform:none;color:#f3e6d0}
 #menu{z-index:60}#menu[hidden]{display:none}#menu::before{background:linear-gradient(90deg,#140b05d9,#140b0580 26%,#140b0500 46%)}
 #menu nav{position:absolute;left:max(24px,5vw,env(safe-area-inset-left));top:50%;transform:translateY(-50%);width:min(320px,30vw);display:grid;gap:10px;max-height:100%;overflow:auto;padding:4px}
 #menu button{min-height:52px;padding:6px 16px;font:700 19px/1.15 "Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:.03em;border:1px solid transparent;border-radius:0;background:none;box-shadow:none;border-image:url(assets/ui/btn.webp) 34 fill/11px stretch;color:#2a1a09;text-shadow:0 1px 0 rgba(255,244,220,.55);cursor:pointer}
 #menu button.go,#menu button[aria-pressed=true]{border-image:url(assets/ui/btn_on.webp) 34 fill/11px stretch}
 #menu button:hover:not(:disabled){filter:brightness(1.12)}#menu button:active:not(:disabled){transform:translateY(1px);filter:brightness(.9)}#menu button:focus-visible{outline:3px solid #ffd68a;outline-offset:1px}
 #menu button:disabled{border-image-source:url(assets/ui/btn_off.webp);color:#cbbda6;text-shadow:0 1px 2px #000;cursor:default}
-@media (max-height:520px){#menu nav{gap:5px;width:min(270px,34vw)}#menu button{min-height:44px;font-size:16px;padding:2px 12px}}
+@media (max-height:640px) and (min-aspect-ratio:1/1){.splash>.logo{top:8px;font-size:21px}.logo small{margin-top:1px;font-size:13px}
+  #menu nav{gap:4px;width:min(270px,34vw);top:48px;bottom:6px;max-height:none;transform:none;padding:2px 4px;align-content:center;grid-auto-rows:minmax(34px,46px)}#menu button{min-height:0;font-size:16px;padding:0 12px}}
 @media (max-aspect-ratio:1/1){
   .splash{background-image:url(assets/ui/splash-tall.jpg);background-position:50% 20%}
-  #menu::before{background:linear-gradient(0deg,#140b05e6 12%,#140b0500 52%)}
+  .splash::before{background:linear-gradient(180deg,#140b05cc,#140b0599 11%,#140b0500 21%),linear-gradient(0deg,#140b05e6,#140b0500 34%)}
+  #menu::before{background:linear-gradient(180deg,#140b05cc,#140b0599 11%,#140b0500 21%),linear-gradient(0deg,#140b05e6 12%,#140b0500 52%)}
+  .splash>.logo{left:12px;right:12px;text-align:center;font-size:clamp(34px,11vw,64px)}
   #menu nav{left:max(14px,50% - 260px);right:max(14px,50% - 260px);top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;width:auto;gap:8px;grid-template-columns:1fr 1fr}
   #menu button{min-height:50px;font-size:18px;padding:4px 8px}#menu [data-act=continue],#menu nav:not([data-page=main]) button{grid-column:1/-1}
 }
@@ -849,7 +855,7 @@ body.learn:not(.m) #radar{left:auto;right:10px}body.learn:not(.m) #feed{right:20
 <div id="ntime" hidden><b></b><small></small><div class="tr" role="slider" tabindex="0" aria-orientation="vertical"><i></i><u></u></div><button data-ntsell></button></div>
 <div id="overlay" hidden><div class="box" id="obox"></div></div>
 <div id="menu" class="splash" hidden><nav></nav></div>
-<div id="load" class="splash"><div id="lt" role="status">LOADING</div><div id="bar"><i></i></div></div>
+<div id="load" class="splash"><h1 class="logo">Autochess<small>Battle for Dust <i>v.0.1</i></small></h1><div id="lt" role="status">LOADING</div><div id="bar"><i></i></div></div>
 <script>
 // The bar while the page's own files come in, the longest part of the loading: each file counts by its size, the rest of the bar is boot()'s.
 const LOADED = { got: 0, all: 0, show(k, say = 'LOADING') { const b = document.querySelector('#bar i'); if (b) { b.style.width = k * 100 + '%'; document.querySelector('#lt').textContent = say + ' ' + Math.round(k * 100) + '%'; } } };
@@ -4554,7 +4560,7 @@ async function boot() {
   bomb = { x: 0, y: 0, z: 0 }; buildSand(); buildZones(); buildRadarBase(); setupSpawn(); buildBomb(); buildQMarks();
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
   ktx.workerPool.dispose(); // the unpackers' memory goes back; they start again if the fighters are changed
-  if (looksNote) toast(looksNote); $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
+  if (looksNote) toast(looksNote); $('#menu').prepend($('.logo')); $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
   for (const b of BUFFS) new Image().src = cardArt(b.id); // ready before the first cards turn over
   const want = params.get('scene') || (store.get('learned') ? 'title' : 'learn'); // the game opens with the lesson until it is played or passed by (the person's rule, 2026-12-27)
   if (want === 'play') { goPlan(); autoBuff(me()); applyPreset(me(), 'full'); ready(); } else if (want === 'plan') goPlan(); else if (want === 'learn') learnStart(); else setScene(scenes[want] ? want : 'title');
