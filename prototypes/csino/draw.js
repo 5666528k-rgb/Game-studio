@@ -358,10 +358,10 @@ function nadeBtns(u) {
   return `<div class="ngrp ${u.alive ? '' : 'dead'}" style="--c:${u.ref.color}"><em>${esc(u.name)}</em>${NADES.map(t => { const n = u.alive && nadeOf(u, t), nm = nadeOn(u.side, t).name;
     return `<button class="nslot n-${t} ${n ? 'has' : ''}" ${n ? `data-gdrag="u:${u.owner}:${u.i}:${t}"` : 'disabled'} aria-pressed="${aimed(u.owner, u.i, t)}" title="${esc(u.name + ', ' + nm + (n ? tr(': нажмите, круг покажет, докуда он добросит, потом укажите точку') : tr(': нет')))}">${nadeImg(t)}</button>`; }).join('')}</div>`;
 }
-/** The same tray over a fighter's card: bought and sold before the round, thrown and handed over in a pause. */
-function nadeCells(p, f, i, un, pz) {
-  return `<div class="ngrp ${un && !un.alive ? 'dead' : ''}" data-f="${i}" style="--c:${f.color}">${NADES.map(t => { const g = nadeOn(p.side, t), has = pz ? !!(un && un.alive && nadeOf(un, t)) : !!f.util[t];
-    return `<button class="nslot n-${t} ${has ? 'has' : ''}" ${has ? pz ? '' : `data-util="${i}:${t}"` : 'disabled'} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${pz ? aimed(p.k, i, t) : has}" title="${esc(g.name + (pz ? has ? tr(': нажмите, круг покажет, докуда он добросит, потом укажите точку; или перетащите другому бойцу') : tr(': нет') : has ? tr(': нажмите, чтобы выбрать время броска, перетащите, чтобы отдать другому') : tr(': нет')))}">${nadeImg(t)}</button>`; }).join('')}</div>`;
+/** The same tray over a fighter's card: a press opens the second of the throw, a drag hands it over. */
+function nadeCells(p, f, i) {
+  return `<div class="ngrp" data-f="${i}" style="--c:${f.color}">${NADES.map(t => { const g = nadeOn(p.side, t), has = !!f.util[t];
+    return `<button class="nslot n-${t} ${has ? 'has' : ''}" ${has ? `data-util="${i}:${t}"` : 'disabled'} ${has ? `data-gdrag="u:${p.k}:${i}:${t}"` : ''} aria-pressed="${has}" title="${esc(g.name + (has ? tr(': нажмите, чтобы выбрать время броска, перетащите, чтобы отдать другому') : tr(': нет')))}">${nadeImg(t)}</button>`; }).join('')}</div>`;
 }
 /** What a fighter carries, in shop prices: the squad's bank is common, so his card shows the worth of his gear. */
 const gearWorth = (f, u) => price(f.side, (u ? weaponOf(u) : W(f.weapon)).price || 0) + price(f.side, ARMORY.armor[f.armor].price || 0) + NADES.reduce((n, t) => n + ((u ? nadeOf(u, t) : f.util[t]) ? price(f.side, nadeOn(f.side, t).price) : 0), 0);
@@ -400,7 +400,7 @@ function topbarHTML() {
   const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = tr`<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1} из ${matchRounds()}</small></div>`;
   const st = tr('<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button>');
-  if (live) return ''; // the fight and the pause: all of it is in the row on top
+  if (live) return ''; // the fight: all of it is in the row on top
   const chips = prizeChip(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? tr('Соперник готов') : tr('Время на план')}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
   if (planStep !== 'plan') return tr`<div class="bl">${sc}</div><div class="bt">${tr('<b>Магазин гранат</b><small>Каждая граната стоит монету</small>')}</div>

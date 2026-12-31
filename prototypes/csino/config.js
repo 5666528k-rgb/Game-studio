@@ -15,12 +15,10 @@ window.CONFIG = {
   plant_time: { value: 2, min: 0.5, max: 10, step: 0.5 },      // s to plant it
   bomb_time: { value: 40, min: 10, max: 90, step: 1 },         // s from the plant to the blast: 20 + 2 + 40 keeps the round at about the 60 s the person asked for
   round_time: { value: 60, min: 20, max: 120, step: 1 },       // s: not planted by then, the attack wins the round
-  pause_time: { value: 10, min: 0, max: 60, step: 1 },         // s of tactical pause per side and round, in as many pieces as it likes
   // ---- Match (ТЗ 2026-12-21: MR6, first to 7, sides swap after 6 rounds) ----
   half_rounds: { value: 8, min: 1, max: 15, step: 1 },        // rounds on each side: a match is two halves, all of them are played (the person's rule, 2026-12-27)
   freeze_time: { value: 0, min: 0, max: 90, step: 1 },        // s to plan a round; 0 = no limit (the person's rule, 2026-12-21: no timer)
   timeout_bonus: { value: 20, min: 5, max: 60, step: 1 },      // s a timeout adds, once per half
-  call_delay: { value: 1.75, min: 0, max: 5, step: 0.05 },     // s between the captain's call and the fighters acting on it
   bot_ready_min: { value: 4, min: 0, max: 30, step: 0.5 },     // s: the bot presses READY somewhere in this window
   bot_ready_max: { value: 10, min: 0, max: 30, step: 0.5 },
   review_time: { value: 5, min: 0, max: 20, step: 0.5 },       // s the round review stays before the next round can be skipped to
@@ -229,7 +227,6 @@ window.CONFIG = {
   spawn_from_spot: { value: 9, min: 2, max: 30, step: 1 },       // m: an attacker comes in no nearer to the first hiding place on his line
   spin_price: { value: 1, min: 0, max: 10, step: 1 },            // coins for another spin; there is no limit on their number
   hold_price: { value: 1, min: 0, max: 10, step: 1 },            // coins for each reel left as it is (two at most)
-  coin_prize: { value: 1, min: 0, max: 50, step: 1 },            // coins for three coins in a row
   bot_spins: { value: 6, min: 0, max: 40, step: 1 },             // the bot spins one machine again at most so many times
   bot_reserve: { value: 3, min: 0, max: 50, step: 1 },           // coins the bot keeps for the next round
   bot_gun: { value: 4, min: 0, max: 10, step: 0.5 },             // coins of gun per fighter it is content with
@@ -369,11 +366,12 @@ window.MAPDATA = {
 };
 
 // The slot machines. A number is how many times the symbol is glued on a drum; all three drums of a machine are alike and never change (the person's rule, 2026-12-31:
-// many pistols, fewer rifles, one M24 on the whole drum). joker stands for the third of two equal symbols; three jokers bring a fourth fighter. coin: three give coin_prize coins. spin: three give a free spin.
+// many pistols, fewer rifles, one M24 on the whole drum). joker stands for the third of two equal symbols; three jokers bring a fourth fighter. odds: three of these come once in so many spins with no drum held (the person's numbers, 2026-12-31), whatever the drums alone would give; the rest and every held drum go by the drums.
 // cond: how worn a weapon or armour is: its share, magazines of ammunition in all, points of armour.
 window.SLOTS = {
-  gun: { p_heavy: 10, smg: 4, shotgun: 3, bizon: 3, ssg: 2, p90: 2, rifle_a: 4, rifle_b: 3, aug: 2, sniper: 1, joker: 7, coin: 2, spin: 2 },
-  armor: { vest: 10, helmet: 8, none: 5, joker: 5, coin: 2, spin: 2 },
-  zone: { mid: 8, short: 8, long: 8, joker: 5, coin: 2, spin: 2 },
+  gun: { p_heavy: 14, smg: 4, shotgun: 3, bizon: 3, ssg: 2, p90: 2, rifle_a: 4, rifle_b: 3, aug: 2, sniper: 1, joker: 7 },
+  armor: { vest: 10, helmet: 8, none: 5, joker: 5 },
+  zone: { mid: 8, short: 8, long: 8, joker: 5 },
+  odds: { smg: 56, bizon: 112, shotgun: 112, rifle_a: 228, rifle_b: 228, p90: 228, ssg: 228 },
   cond: { new: { odds: 35, mags: 2, armor: 100, name: tr('новое') }, mid: { odds: 40, mags: 1, armor: 50, name: tr('среднее') }, worn: { odds: 25, mags: 0.5, armor: 10, name: tr('поношенное') } },
 };

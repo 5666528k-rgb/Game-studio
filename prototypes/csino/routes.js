@@ -268,10 +268,10 @@ function liveNade(u, n) {
   const m = u; if (!m.path || m.pi >= m.path.length) return null; const path = wayOn(m), s = (n.hand ? pinSpot(path, n.type, n.target, n.pin) : null) ?? throwSpot(path, n.type, n.target) ?? (n.hand ? throwSpot(path, n.type, n.target, -99) : null); if (s === null) return null;
   const q = pointAt(path, s), at = Math.max(state.t + s / Math.max(0.5, moveSpeed(m)), n.time || 0); return { s, path, from: { x: q.x, y: q.y, z: q.z }, at, pop: at + popDelay(n.type, Math.hypot(q.x - n.target.x, q.z - n.target.z)) }; // the second is a guess: livePlan works it out
 }
-/** All grenades still in hand of one player in the middle of the fight, with the second each goes off: the rest of the way is walked through as before the round. moved: {i, t, target}, a grenade being dragged. */
-function livePlan(k, moved = null) {
+/** All grenades still in hand of one player in the middle of the fight, with the second each goes off: the rest of the way is walked through as before the round. */
+function livePlan(k) {
   const out = [], mine = units.filter(u => u.owner === k && u.alive), stops = {};
-  for (const u of mine) for (const n of u.nades) { if (n.thrown || !n.target) continue; const w = moved && moved.i === u.i && moved.t === n.type ? { ...n, target: moved.target, pin: moved.pin, hand: true, time: moved.time } : n, q = liveNade(u, w); if (q) { const o = { i: u.i, t: n.type, target: w.target, hand: w.hand, time: w.time, ...q }; out.push(o); (stops[u.i] = stops[u.i] || []).push(o); } }
+  for (const u of mine) for (const n of u.nades) { if (n.thrown || !n.target) continue; const w = n, q = liveNade(u, w); if (q) { const o = { i: u.i, t: n.type, target: w.target, hand: w.hand, time: w.time, ...q }; out.push(o); (stops[u.i] = stops[u.i] || []).push(o); } }
   if (!mine.length || mine[0].side === 'def') return out;
   const run = match.players[k].squad.map(f => { const u = mine.find(u => u.i === f.i), m = u; if (!m || !m.path || m.pi >= m.path.length) return null; const path = wayOn(m);
     return { f, L: { looks: u.looks, check: u.check, peek: u.peek, move: u.move }, path, len: pathLen(path), sights: sightsOn(path), near: closeOn(path, u.check ? 9 : 15), runLeft: path.runLen, s: 0, stop: 0, at: [state.t], base: tune.knife_speed * weaponOf(u).speed / 250, todo: (stops[f.i] || []).slice().sort((a, b) => a.s - b.s) }; });
@@ -401,7 +401,7 @@ function underFinger(path, at) {
 /** Every picture: light runs along the lines, and the rings stay on them without covering each other. */
 function placeMarks() {
   drawTimer();
-  const box = $('#nmarks'), show = overlay.visible && planGfx.visible && (scene === 'plan' && planStep === 'plan' || paused()); box.hidden = !show; if (!show) return;
+  const box = $('#nmarks'), show = overlay.visible && planGfx.visible && (scene === 'plan' && planStep === 'plan'); box.hidden = !show; if (!show) return;
   if (nmDrag && nmDrag.at) moveMark();
   const time = CALM.matches ? 0 : clock.now() % 1000; for (const m of lineMats) m.uniforms.t.value = time;
   cam.updateMatrixWorld(); const w = innerWidth, h = innerHeight, sig = cam.matrixWorld.elements.map(v => v.toFixed(3)).join() + w + 'x' + h; if (sig === markAt) return; markAt = sig;
@@ -436,12 +436,9 @@ function snapNade(i, p) {
 function moveMark() {
   const g = nmDrag, at = g.at, p = me(), f = p.squad[g.i], live = state.phase === 'live', path = wayOf(g.i), n = markList.find(n => n.i === g.i && n.t === g.t); g.at = null; g.bad = true;
   const h = g.end || !path ? floorAt(at) : null; if (n && (h || !g.end && path)) { const slid = h ? null : slideNade(path, g.t, n.target, underFinger(path, at)), to = slid ? slid.target : g.end || !path ? h && snapNade(g.i, h) : null, pin = slid ? slid.from : g.pin || n.from;
-    if (to && live) { const u = unitOf(p.k, g.i), own = nadeOf(u, g.t), q = own && liveNade(u, { ...own, target: to, pin, hand: true, time: g.end || !path ? own.time : null }); if (q) { g.to = to; g.pin = pin; g.bad = false; } drawOrders(); }
-    else if (to) { const was = [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t], f.nadeTime[g.t]]; if (!g.end && path) f.nadeTime[g.t] = null; /* a new place on the line: thrown on the way again */ f.utilTarget[g.t] = to; f.nadeSet[g.t] = true; f.nadeFrom[g.t] = path ? pin : null; planNades(p); if (f.nadeSet[g.t]) { g.bad = false; g.to = to; g.pin = pin; } else [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t], f.nadeTime[g.t]] = was; drawPlan(); } }
+    if (to) { const was = [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t], f.nadeTime[g.t]]; if (!g.end && path) f.nadeTime[g.t] = null; /* a new place on the line: thrown on the way again */ f.utilTarget[g.t] = to; f.nadeSet[g.t] = true; f.nadeFrom[g.t] = path ? pin : null; planNades(p); if (f.nadeSet[g.t]) { g.bad = false; g.to = to; g.pin = pin; } else [f.utilTarget[g.t], f.nadeSet[g.t], f.nadeFrom[g.t], f.nadeTime[g.t]] = was; drawPlan(); } }
   const el = $(`[data-nm="${g.i}:${g.t}"]${g.end ? '[data-end]' : ''}`); if (el) el.classList.add(g.bad ? 'bad' : 'held');
 }
-/** The grenades of the squad that has stopped the fight, for the map in a pause. */
-function liveList() { return livePlan(state.paused, nmDrag && nmDrag.to ? { i: nmDrag.i, t: nmDrag.t, target: nmDrag.to, pin: nmDrag.pin, time: nmDrag.end || !wayOf(nmDrag.i) ? nadeOf(unitOf(state.paused, nmDrag.i), nmDrag.t).time : null } : null); }
 addEventListener('pointerdown', e => {
   const b = e.target.closest && e.target.closest('[data-nm]'); if (!b || e.button) return; e.stopImmediatePropagation(); e.preventDefault();
   const [i, t] = b.dataset.nm.split(':'); nmDrag = { i: +i, t, end: 'end' in b.dataset, id: e.pointerId, x: e.clientX, y: e.clientY, dx: b.px - e.clientX, dy: b.py - e.clientY, moved: false, at: null, to: null, pin: null }; ptrDown = true; controls.enabled = false;
@@ -459,14 +456,14 @@ function dropMark(e) {
   if (!g.moved && e.type === 'pointerup') { const s = g.end && state.side === 'def' && !live && slotUnder(e); if (s && !state.fighters.some(f => f.slot === s.name)) { putOnSlot(sel, s); sel = nextUnplaced(); } else openTimer(g.i, g.t, true); }
   if (g.moved) { suppressClick = true; setTimeout(() => suppressClick = false, 0);
     if (g.bad && (g.end || !wayOf(g.i))) toast(tr`${me().squad[g.i].name}: ${nadeOn(me().side, g.t).name.toLowerCase()} туда не добросить`);
-    if (g.to) { tone(740, 0.07, 'triangle', 0.15); if (live) { if (e.type === 'pointerup') give({ c: 'nade', i: g.i, t: g.t, at: g.to, from: g.pin, time: g.end || !wayOf(g.i) ? nadeOf(unitOf(me().k, g.i), g.t).time : null }); } else events.push({ type: 'nade', f: g.i, t: g.t }); } }
-  if (live) { if (paused()) drawOrders(); } else if (scene === 'plan') drawPlan(); buildUI();
+    if (g.to) { tone(740, 0.07, 'triangle', 0.15); events.push({ type: 'nade', f: g.i, t: g.t }); } }
+  if (scene === 'plan') drawPlan(); buildUI();
 }
 addEventListener('pointerup', dropMark, true); addEventListener('pointercancel', dropMark, true);
 
 // ---- The second of a throw: a slider at the grenade's cell (the person's rule, 2026-12-29) ----
 let nt = null; // the open one: {i, t, want: second not yet put into the plan, hold: being dragged, t0: the button that opened it is gone}
-const timerNade = () => nt && (state.phase === 'live' ? markList : nadePlan).find(n => n.i === nt.i && n.t === nt.t);
+const timerNade = () => nt && nadePlan.find(n => n.i === nt.i && n.t === nt.t);
 /** Open the slider of a grenade, or close it when it is open there. */
 function openTimer(i, t, keep = false) {
   if (nt && nt.i === i && nt.t === t && !keep) return closeTimer(); sel = i; nt = { i, t, want: null, hold: false }; $('#ntime').dataset.at = '';
@@ -491,21 +488,21 @@ function setNadeTime(i, t, at) {
 /** Every picture: the slider stands over its cell (or its ring on the map, when the cell is off the screen) and shows the second as it came out. */
 function drawTimer() {
   const box = $('#ntime'), lo = tune.nade_time_min, hi = tune.nade_time_max; if (!nt) return;
-  const live = scene === 'play' && paused(), own = live ? nadeOf(unitOf(state.paused, nt.i), nt.t) : scene === 'plan' && planStep === 'plan' && me().squad[nt.i] && me().squad[nt.i].util[nt.t]; if (!own) return closeTimer();
-  if (nt.want !== null && !live) { const w = nt.want; nt.want = null; setNadeTime(nt.i, nt.t, w); }
-  const n = timerNade(), f = me().squad[nt.i], want = live && nt.want !== null ? nt.want : n ? n.at : null, from = live ? Math.max(lo, Math.ceil(state.t)) : lo, k = want === null ? 0 : Math.max(0, Math.min(1, (want - lo) / (hi - lo)));
+  const own = scene === 'plan' && planStep === 'plan' && me().squad[nt.i] && me().squad[nt.i].util[nt.t]; if (!own) return closeTimer();
+  if (nt.want !== null) { const w = nt.want; nt.want = null; setNadeTime(nt.i, nt.t, w); }
+  const n = timerNade(), f = me().squad[nt.i], want = n ? n.at : null, from = lo, k = want === null ? 0 : Math.max(0, Math.min(1, (want - lo) / (hi - lo)));
   const cell = $(`#dock .ngrp[data-f="${nt.i}"] .n-${nt.t}`), c = cell && cell.getBoundingClientRect(), dock = $('#dock .cards') && $('#dock .cards').getBoundingClientRect(), seen = c && dock && c.left + c.width / 2 > dock.left && c.left + c.width / 2 < dock.right, ring = markEls[markList.indexOf(n)], q = seen ? c : ring && !ring.hidden ? ring.getBoundingClientRect() : c; if (!q) return closeTimer();
   if (cell && !cell.classList.contains('timed')) { document.querySelectorAll('.nslot.timed').forEach(e => e.classList.remove('timed')); cell.classList.add('timed'); }
-  const room = q.top - topEdge() - 14, low = innerHeight < 480 && room < 190, /* a phone on its side: beside the cell, by the whole height */ H = low ? Math.min(230, innerHeight - 12) : Math.max(120, Math.min(230, room)), top = low ? Math.max(6, Math.min(innerHeight - H - 6, q.bottom - H)) : Math.max(6, q.top - H - 8), left = Math.max(44, Math.min(innerWidth - 44, low ? q.right + 44 + (q.right + 90 > innerWidth ? -q.width - 88 : 0) : q.left + q.width / 2)), set = live ? own.time : f.nadeTime[nt.t], late = set && n && n.at > set + 0.6;
+  const room = q.top - topEdge() - 14, low = innerHeight < 480 && room < 190, /* a phone on its side: beside the cell, by the whole height */ H = low ? Math.min(230, innerHeight - 12) : Math.max(120, Math.min(230, room)), top = low ? Math.max(6, Math.min(innerHeight - H - 6, q.bottom - H)) : Math.max(6, q.top - H - 8), left = Math.max(44, Math.min(innerWidth - 44, low ? q.right + 44 + (q.right + 90 > innerWidth ? -q.width - 88 : 0) : q.left + q.width / 2)), set = f.nadeTime[nt.t], late = set && n && n.at > set + 0.6;
   const sig = [H, top, left, want, k, late, set, own && f.own.util[nt.t]].join(); if (box.dataset.at === sig) return; box.dataset.at = sig; box.hidden = false;
   box.style.cssText = `left:${left}px;top:${top}px;height:${H}px;--k:${k};--c:${NADE_COL[nt.t]}`;
   box.querySelector('b').textContent = want === null ? '—' : boomSecs(want); box.querySelector('small').textContent = !n ? (f.side === 'def' && !f.slot ? tr('сначала поставьте бойца') : tr('нет места для броска')) : late ? tr('раньше не успеет') : tr('бросок');
   const bar = box.querySelector('.tr'); bar.setAttribute('aria-valuemin', from); bar.setAttribute('aria-valuemax', hi); bar.setAttribute('aria-valuenow', Math.round(want || lo)); bar.setAttribute('aria-valuetext', want === null ? '' : boomSecs(want));
 }
 /** The second under the finger. */
-function timerAt(e) { const r = $('#ntime .tr').getBoundingClientRect(), lo = tune.nade_time_min, hi = tune.nade_time_max, v = Math.round(lo + (hi - lo) * Math.max(0, Math.min(1, (r.bottom - 9 - e.clientY) / (r.height - 18)))); nt.want = state.phase === 'live' ? Math.min(hi, Math.max(v, Math.ceil(state.t))) : v; }
-/** In a pause the new second goes to both devices when the finger lets go. */
-function sendTimer() { const n = timerNade(); if (state.phase !== 'live') events.push({ type: 'nade_time', f: nt.i, t: nt.t }); else if (n && nt.want !== null) give({ c: 'nade', i: nt.i, t: nt.t, at: n.target, from: n.from, time: nt.want }); if (state.phase === 'live') nt.want = null; tone(740, 0.05, 'triangle', 0.12); }
+function timerAt(e) { const r = $('#ntime .tr').getBoundingClientRect(), lo = tune.nade_time_min, hi = tune.nade_time_max, v = Math.round(lo + (hi - lo) * Math.max(0, Math.min(1, (r.bottom - 9 - e.clientY) / (r.height - 18)))); nt.want = v; }
+/** The finger lets go of the slider. */
+function sendTimer() { events.push({ type: 'nade_time', f: nt.i, t: nt.t }); tone(740, 0.05, 'triangle', 0.12); }
 addEventListener('pointerdown', e => {
   if (!nt) return; const box = e.target.closest && e.target.closest('#ntime');
   if (!box) { if (!(e.target.closest && e.target.closest('.nslot,[data-nm]')) && e.target !== canvas) closeTimer(); return; }

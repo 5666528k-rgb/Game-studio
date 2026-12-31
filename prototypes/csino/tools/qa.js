@@ -10,6 +10,6 @@ await p.waitForFunction(()=>!spinBusy(),null,{timeout:60000});await p.screenshot
 await p.evaluate(()=>{const P=me();P.bank=20;nextMachine(P);spin(P);buildUI()});await p.waitForTimeout(300);await p.screenshot({path:path.join(OUT,'F3.png')});
 await p.evaluate(()=>{const P=me();nextMachine(P);P.spin.lucky=false;const S=SLOTS.zone;const o={...S};for(const k in S)S[k]=k=='joker'?100:0;spin(P);Object.assign(S,o);nextMachine(P);spin(P);buildUI()});await p.waitForTimeout(300);await p.screenshot({path:path.join(OUT,'F4.png')});
 await p.evaluate(()=>{const P=me();P.spin.prize=true;Object.assign(P.squad[0],{weapon:'aug',ammo:60,cond:'worn'});Object.assign(P.squad[1],{weapon:'p90',ammo:50,cond:'mid'});Object.assign(P.squad[2],{weapon:'ssg',ammo:20,cond:'new'});Object.assign(P.squad[3],{weapon:'bizon',ammo:32,cond:'worn'});P.spin.done=true;planStep='plan';showStep(false)});await p.waitForTimeout(1500);await p.screenshot({path:path.join(OUT,'F5.png')});
-await p.evaluate(()=>{game.ready();askPause(0)});await p.waitForTimeout(500);
-await p.evaluate(()=>{const u=units.filter(u=>u.side==='atk');askPause(0);game.step(40);askPause(0);const m=u[1];game.look(m.x,m.z,2.5,3,3.5)});await p.waitForTimeout(400);await p.screenshot({path:path.join(OUT,'F6.png')});
+await p.evaluate(()=>{game.ready()});await p.waitForTimeout(500);
+await p.evaluate(()=>{const u=units.filter(u=>u.side==='atk');game.step(40);const m=u[1];game.look(m.x,m.z,2.5,3,3.5)});await p.waitForTimeout(400);await p.screenshot({path:path.join(OUT,'F6.png')});
 await b.close()})()

@@ -1,6 +1,6 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Sound of the duel: recorded effects and two music themes from assets/sound.js. Loads before the game;
-// `audio`, `muted`, `tune`, `controls`, `fxr` and `simFast` are the game's own and are read when a sound plays.
+// `audio`, `muted`, `tune`, `controls`, `fxr` are the game's own and are read when a sound plays.
 const SND = { buf: {}, last: {}, prev: {}, log: [] };
 
 /** Decode every effect once, right after the first touch (browsers give no sound before it). Music waits for its phase. */
@@ -24,7 +24,7 @@ function hearAt(at, reach, floor) {
  * jitter: how much the pitch may differ each time; gap: the same sound is not started again sooner than this; reach/floor: see hearAt.
  */
 function playSound(k, vol, { at = null, rate = 1, wait = 0, gap = 0.03, reach = 60, floor = 0, jitter = 0.04 } = {}) {
-  if (!audio || muted || simFast()) return false;
+  if (!audio || muted) return false;
   const takes = (SND.buf[k] || []).filter(Boolean), ac = audio.ac, t = ac.currentTime; if (!takes.length || t - (SND.last[k] || -9) < gap) return false;
   const h = hearAt(at, reach, floor), v = vol * h.vol; if (v < 0.01) return false;
   let i = Math.floor(fxr() * takes.length); if (takes.length > 1 && i === SND.prev[k]) i = (i + 1) % takes.length; // never the same take twice in a row

@@ -1,11 +1,9 @@
 'use strict';
 // Автоматы: барабаны, выпадения, призы, четвёртый боец, прокрутки соперника и экран автоматов.
-// Drums and prizes are in config.js (SLOTS, spin_price, hold_price, coin_prize, prize_aim). A drum is a fighter: the first is for the first one, and so on.
+// Drums and prizes are in config.js (SLOTS, spin_price, hold_price, prize_aim). A drum is a fighter: the first is for the first one, and so on.
 const MACHINES = { atk: ['gun', 'armor', 'zone'], def: ['gun', 'armor'] };
 const MACHINE_NAME = { gun: tr('Оружие'), armor: tr('Броня'), zone: tr('Место'), joker: tr('Джокер') };
-/** The plate under each machine. */
-const MACHINE_SAY = { gun: tr('Автомат для оружия'), armor: tr('Автомат для брони'), zone: tr('Автомат для места появления'), joker: tr('Автомат для четвёртого бойца') };
-const SPECIAL = { joker: tr('Джокер'), coin: tr('Монета'), spin: tr('Прокрутка') };
+const SPECIAL = { joker: tr('Джокер') };
 const ARMOR_LEVEL = { none: 0, vest: 1, helmet: 2 };
 /** What drum i of a machine gives: the joker's machine dresses one fighter with a gun, armour and a place. */
 const drumKind = (p, kind, i) => kind !== 'joker' ? kind : ['gun', 'armor', p.side === 'atk' ? 'zone' : 'slot'][i];
@@ -25,15 +23,28 @@ function stripOf(kind) {
   if (STRIPS[kind]) return STRIPS[kind]; const all = Object.entries(SLOTS[kind]).flatMap(([sym, n], q) => Array.from({ length: n }, (_, k) => ({ sym, at: (k + 0.5 + q * 0.037) / n })));
   return STRIPS[kind] = all.sort((a, b) => a.at - b.at).map(s => s.sym);
 }
-/** The chance that the next spin puts three of sym in a row, with the drums that are held: counted from the strip, one joker may be the third. */
+/** How often three of sym come with no drum held, where the person set it himself (SLOTS.odds); else 0. */
+const setOdds = (m, sym) => m.kind === 'gun' && !m.held.some(Boolean) && SLOTS.odds[sym] ? 1 / SLOTS.odds[sym] : 0;
+/** The chance that the next spin puts three of sym in a row, with the drums that are held: the set odds, or counted from the strip, one joker may be the third. */
 function chance3(m, sym) {
+  const set = setOdds(m, sym); if (set) return set; if (m.kind !== 'gun' || m.held.some(Boolean)) return strip3(m, sym);
+  const own = Object.keys(SLOTS.odds); return strip3(m, sym) * (1 - own.reduce((a, s) => a + setOdds(m, s), 0)) / (1 - own.reduce((a, s) => a + strip3(m, s), 0)); // the set ones are drawn first, the rest share what is left
+}
+function strip3(m, sym) {
   const T = SLOTS[m.kind], all = stripOf(m.kind).length, at = (i, s) => m.held[i] ? +(m.reels[i].sym === s) : (T[s] || 0) / all, of = (a, b, c) => at(0, a) * at(1, b) * at(2, c);
   return sym === 'joker' ? of(sym, sym, sym) : of(sym, sym, sym) + of('joker', sym, sym) + of(sym, 'joker', sym) + of(sym, sym, 'joker');
 }
 const itemsOf = kind => Object.fromEntries(Object.entries(SLOTS[kind]).filter(([k]) => !isSpecial(k)));
 const drawCond = p => drawFrom(p, Object.fromEntries(Object.entries(SLOTS.cond).map(([k, c]) => [k, c.odds])));
 const hasCond = (kind, item) => kind === 'gun' || kind === 'armor' && item !== 'none';
-/** A drum that stopped on sym. A joker, a coin or a spin alone still gives the fighter a random thing (the person's rule, 2026-12-31). */
+/** Where free drums stop: first the dice say whether one of the set threes comes, with a joker as the third as often as the strip has it; else the drums turn on their own, and a set three does not count. */
+function rollReels(p, m) {
+  let r = dice(p); const T = SLOTS[m.kind], pick = () => [0, 1, 2].map(() => drawFrom(p, T)), three = s => threeSyms(s) in SLOTS.odds;
+  if (m.kind !== 'gun' || m.held.some(Boolean)) return pick();
+  for (const sym in SLOTS.odds) if ((r -= setOdds(m, sym)) < 0) { const out = [sym, sym, sym], j = 3 * T.joker / (T[sym] + 3 * T.joker); if (dice(p) < j) out[Math.floor(dice(p) * 3)] = 'joker'; return out; }
+  let out; do out = pick(); while (three(out)); return out;
+}
+/** A drum that stopped on sym. A joker alone still gives the fighter a random thing (the person's rule, 2026-12-31). */
 function drum(p, kind, sym) {
   const item = kind === 'slot' ? sym : isSpecial(sym) ? drawFrom(p, itemsOf(kind)) : sym;
   return { kind, sym, item, cond: hasCond(kind, item) ? drawCond(p) : null, far: kind === 'zone' ? dice(p) : 0 }; // far: how far along the zone he comes in
@@ -57,9 +68,10 @@ function holdDrum(p, i) {
   const m = machineOf(p); if (!m.reels || !(i in m.held)) return false;
   if (!m.held[i] && m.held.filter(Boolean).length >= 2) return false; m.held[i] = !m.held[i]; return true;
 }
-/** Three in a row: 'joker', 'coin', 'spin', a thing, or null. One joker stands for the third of two equal symbols. */
-function threeOf(m) {
-  if (m.kind === 'joker') return null; const syms = m.reels.map(r => r.sym), rest = syms.filter(s => s !== 'joker');
+/** Three in a row: 'joker', a thing, or null. One joker stands for the third of two equal symbols. */
+const threeOf = m => m.kind === 'joker' ? null : threeSyms(m.reels.map(r => r.sym));
+function threeSyms(syms) {
+  const rest = syms.filter(s => s !== 'joker');
   return !rest.length ? 'joker' : rest.length >= 2 && rest.every(s => s === rest[0]) ? rest[0] : null;
 }
 /** Turn the drums of the machine the player stands at. False when there are not enough coins. */
@@ -67,14 +79,13 @@ function spin(p) {
   const s = p.spin, m = machineOf(p), cost = spinCost(m); if (cost > p.bank) return false;
   p.bank -= cost; if (m.free > 0) m.free--;
   const lucky = s.lucky && !m.spins && m.kind !== 'joker' && (({ none, ...good }) => drawFrom(p, good))(itemsOf(m.kind)); // after three in a row the next machines start with three in a row
+  const roll = m.kind !== 'joker' && !lucky && rollReels(p, m);
   m.reels = [0, 1, 2].map(i => {
     if (m.held[i]) return m.reels[i]; const kind = drumKind(p, m.kind, i);
-    return drum(p, kind, lucky || (kind === 'slot' ? freeSlot(p) : drawFrom(p, m.kind === 'joker' ? itemsOf(kind) : SLOTS[kind])));
+    return drum(p, kind, lucky || (kind === 'slot' ? freeSlot(p) : roll ? roll[i] : drawFrom(p, itemsOf(kind))));
   });
   m.turned = m.held.map(h => !h); m.spins++; m.win = threeOf(m); s.shown++;
-  if (m.win === 'coin') p.bank = Math.min(tune.max_bank, p.bank + tune.coin_prize);
-  else if (m.win === 'spin') m.free++;
-  else if (m.win === 'joker') { if (s.extra) m.free++; else hire(p); }
+  if (m.win === 'joker') { if (s.extra) m.free++; else hire(p); }
   else if (m.win) {
     for (const r of m.reels) if (r.sym === 'joker') { r.item = m.win; r.open = true; if (!r.cond && hasCond(m.kind, m.win)) r.cond = drawCond(p); }
     if (m.win !== 'none') s.lucky = true; if (m.win === 'sniper') s.prize = true;
@@ -89,7 +100,7 @@ function hire(p) {
 const ammoOf = r => Math.ceil(W(r.item).mag * SLOTS.cond[r.cond].mags);
 const gunWorth = g => W(g.weapon).price * 10 + Math.min(9, g.ammo / W(g.weapon).mag); // the dearer gun, of two alike the fuller one
 const armorWorth = a => a.armor ? a.pts + (a.armor > 1 ? 20 : 0) : 0;
-/** A thing that lies under a special symbol. Where the joker made three in a row it is no secret: everybody sees what it stands for. */
+/** A thing that lies under a joker. Where the joker made three in a row it is no secret: everybody sees what it stands for. */
 const hides = (p, r) => !!r && isSpecial(r.sym) && !r.open;
 /** Put on the fighters what the drums show. A survivor keeps his own thing where it is the better one. */
 function dress(p) {
@@ -100,11 +111,13 @@ function dress(p) {
     const g = gun && { weapon: gun.item, ammo: ammoOf(gun), cond: gun.cond }, a = armor && { armor: ARMOR_LEVEL[armor.item], pts: armor.cond ? SLOTS.cond[armor.cond].armor : 0 };
     Object.assign(f, g && gunWorth(g) > gunWorth(own) ? g : { weapon: own.weapon, ammo: own.ammo, cond: own.cond }, a && armorWorth(a) > armorWorth(own) ? a : { armor: own.armor, pts: own.pts });
     f.util = { ...own.util, ...f.bought };
-    f.secret = { gun: hides(p, gun), armor: hides(p, armor) }; // under a joker, a coin or a spin: nobody is told until the fight (the person's rule, 2026-12-31)
+    f.secret = { gun: hides(p, gun), armor: hides(p, armor) }; // under a joker: told when the plan begins (the person's rule, 2026-12-31)
     if (place && place.kind === 'zone') { f.zone = place.item; f.spawn = spawnAt(place.item, place.far, taken); taken.push(f.spawn); } else if (place) f.slot = place.item;
     if (f.zone || p.side === 'def') aimNades(f);
   });
 }
+/** The plan begins: what lay under the jokers is out in the open. */
+function reveal(p) { for (const f of p.squad) f.secret = null; }
 /** On to the next machine; false after the last one. */
 function nextMachine(p) { const s = p.spin; if (s.at < s.list.length - 1) { s.at++; return true; } s.done = true; return false; }
 /** Whatever is left unspun gets its free spin: the time is over, or a check hurries. */
@@ -167,10 +180,10 @@ function magPic(cond) {
 const itemName = r => r.kind === 'gun' ? W(r.item).name : r.kind === 'armor' ? ARMORY.armor[ARMOR_LEVEL[r.item]].name : r.kind === 'zone' ? lineName(r.item) : slots.find(s => s.name === r.item).label;
 const itemPic = r => r.kind === 'gun' ? gunPic(r.item) : r.kind === 'armor' ? `<img src="${slotArt(r.item)}" alt="">` : placePic(r);
 const condLine = r => !r.cond ? '' : r.kind === 'gun' ? tr`<span class="ammo">${magPic(r.cond)}<em>${SLOTS.cond[r.cond].name}<br>${ammoOf(r)} патр.</em></span>` : tr`<em>${SLOTS.cond[r.cond].name}, ${SLOTS.cond[r.cond].armor} ед.</em>`;
-/** One symbol on a drum. What a special one brings stays unknown until the fight. */
+/** One symbol on a drum. What a joker brings stays unknown until the plan. */
 function cellHTML(r) {
   const sp = isSpecial(r.sym);
-  return `<div class="cell ${sp ? 'sp' : ''} k-${r.kind} ${!sp && r.cond ? 'c-' + r.cond : ''}"><span class="pic">${sp ? `<img src="${slotArt(r.sym)}" alt="">` : itemPic(r)}</span><b>${esc(sp ? SPECIAL[r.sym] : itemName(r))}</b>${sp ? `<small>${r.open ? esc(itemName(r)) : tr('что под ним, узнаете в бою')}</small>` : condLine(r)}</div>`;
+  return `<div class="cell ${sp ? 'sp' : ''} k-${r.kind} ${!sp && r.cond ? 'c-' + r.cond : ''}"><span class="pic">${sp ? `<img src="${slotArt(r.sym)}" alt="">` : itemPic(r)}</span><b>${esc(sp ? SPECIAL[r.sym] : itemName(r))}</b>${sp ? `<small>${r.open ? esc(itemName(r)) : tr('что под ним, узнаете на плане')}</small>` : condLine(r)}</div>`;
 }
 /** Symbols that run past before a drum stops, in the order they are glued on it; only for the eye. */
 function runners(p, m, i) {
@@ -180,7 +193,7 @@ function runners(p, m, i) {
 const drumFor = (p, m, i) => m.kind === 'joker' ? [tr('Оружие'), tr('Броня'), p.side === 'atk' ? tr('Место') : tr('Нычка')][i] : p.squad[i].name;
 /** What three in a row of a symbol is called and gives. */
 const threeName = (kind, sym) => isSpecial(sym) ? SPECIAL[sym] : itemName({ kind, item: sym });
-const threeGives = sym => sym === 'joker' ? tr('четвёртый боец') : sym === 'coin' ? tr`+${tune.coin_prize} ◉` : sym === 'spin' ? tr('бесплатная прокрутка') : sym === 'sniper' ? tr`точность всех +${Math.round(tune.prize_aim * 100)}%` : '';
+const threeGives = sym => sym === 'joker' ? tr('четвёртый боец') : sym === 'sniper' ? tr`точность +${Math.round(tune.prize_aim * 100)}%` : '';
 const oneIn = c => c <= 0 ? '—' : c >= 0.1 ? Math.round(c * 100) + '%' : tr`1 к ${Math.round(1 / c).toLocaleString('ru-RU')}`;
 /** Everything that can come three in a row, the likeliest at the bottom. The row nearest to three on the next spin is lit. */
 const threesOf = m => { const none = { ...m, held: [false, false, false] }; return Object.keys(SLOTS[m.kind]).filter(s => s !== 'none').map(sym => ({ sym, base: chance3(none, sym), now: chance3(m, sym) })).sort((a, b) => a.base - b.base); };
@@ -190,7 +203,7 @@ function bestPair(m) {
   for (const held of [[true, true, false], [true, false, true], [false, true, true]]) for (const { sym, now } of threesOf({ ...m, held })) if (now > 0.02 && (!best || now > best.now)) best = { sym, held, now }; return best;
 }
 function oddsHTML(p, m) {
-  if (m.kind === 'joker') return tr`<aside class="odds note"><h3>Прокрутка Джокера</h3><p>Три джокера привели четвёртого бойца. Эта прокрутка только для него: первый барабан даёт ему оружие, второй броню, третий ${p.side === 'atk' ? tr('место появления') : tr('нычку')}.</p><p>Джокер играет один раунд.</p></aside>`;
+  if (m.kind === 'joker') return tr`<aside class="odds note"><h3>Четвёртый боец</h3><p>Эта прокрутка только для Джокера: оружие, броня и ${p.side === 'atk' ? tr('место появления') : tr('нычка')}.</p><p>Он играет один раунд.</p></aside>`;
   const rows = threesOf(m), top = rows.reduce((b, q) => q.now >= b.now ? q : b), even = rows.filter(q => q.now > top.now * 0.999).length > 1, sure = p.spin.lucky && !m.spins, pic = q => isSpecial(q.sym) ? `<img src="${slotArt(q.sym)}" alt="">` : itemPic({ kind: m.kind, item: q.sym });
   return tr`<aside class="odds"><h3>Три в ряд</h3><ul>${rows.map(q => `<li class="${q === top && !sure && !even ? 'top' : ''} ${m.win === q.sym && !spinBusy() ? 'won' : ''}"><span class="pic">${pic(q)}</span><b>${esc(threeName(m.kind, q.sym))}${threeGives(q.sym) ? `<small>${threeGives(q.sym)}</small>` : ''}</b><em>${oneIn(q.base)}</em></li>`).join('')}</ul>
     <p>${sure ? tr('Первая прокрутка точно даст три в ряд') : even ? tr('Самые вероятные равны между собой') : m.held.some(Boolean) ? tr`Ближе всего: ${esc(threeName(m.kind, top.sym))}, шанс ${oneIn(top.now)}` : tr`Вероятнее всего: ${esc(threeName(m.kind, top.sym))}`}</p></aside>`;
@@ -200,26 +213,23 @@ function winText(p, m) {
   const last = p.spin.at >= p.spin.list.length - 1;
   if (!m.reels) return m.kind === 'joker' ? tr('Прокрутка для четвёртого бойца') : p.spin.lucky ? tr('Первая прокрутка даст три в ряд') : tr('Первая прокрутка бесплатно');
   if (m.win === 'joker') return tr('Три джокера: к вам идёт четвёртый боец!');
-  if (m.win === 'coin') return tr`Три монеты: +${tune.coin_prize}`;
-  if (m.win === 'spin') return tr('Бесплатная прокрутка!');
   if (m.win === 'sniper') return tr`СУПЕРПРИЗ: точность всех +${Math.round(tune.prize_aim * 100)}% на раунд`;
   if (m.win && m.win !== 'none') return last ? tr('Три в ряд!') : tr('Три в ряд! Дальше тоже выпадет три в ряд');
   const pair2 = m.kind !== 'joker' && !m.held.some(Boolean) && bestPair(m); if (pair2) return tr`Держите ${pair2.held.map((h, i) => h ? i + 1 : 0).filter(Boolean).join(tr(' и '))}: ${esc(threeName(m.kind, pair2.sym))}, шанс ${oneIn(pair2.now)}`;
   return tr('Крутите ещё или идите дальше');
 }
-/** The squad under the machine: what each has now, a question mark for what a special symbol hides. */
-const spinSquad = p => p.squad.map(f => { const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), dark = f.secret || {}; return tr`<div class="who" style="--c:${f.color}"><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span><b>${esc(f.name)}</b><span class="g ${dark.gun ? 'qq' : 'c-' + f.cond}">${dark.gun ? '?' : wIcon(w)}</span><small>${dark.gun ? tr('узнаете в бою') : esc(w.name) + (w.starter ? '' : tr`, ${f.ammo} патр.`)}</small><small>${dark.armor ? tr('Броня: ?') : f.armor ? tr`${f.armor > 1 ? tr('Броня и шлем') : tr('Броня')} ${f.pts}` : tr('Без брони')}</small><small>${p.side === 'atk' ? f.zone ? esc(lineName(f.zone)) : '' : f.i >= p.size && s ? esc(s.label) : ''}</small></div>`; }).join('');
+/** The squad under the machine: what each has now, a question mark for what a joker hides. */
+const spinSquad = p => p.squad.map(f => { const w = W(f.weapon), s = f.slot && slots.find(s => s.name === f.slot), dark = f.secret || {}; return tr`<div class="who" style="--c:${f.color}"><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span><b>${esc(f.name)}</b><span class="g ${dark.gun ? 'qq' : 'c-' + f.cond}">${dark.gun ? '?' : wIcon(w)}</span><small>${dark.gun ? tr('узнаете на плане') : esc(w.name) + (w.starter ? '' : tr`, ${f.ammo} патр.`)}</small><small>${dark.armor ? tr('Броня: ?') : f.armor ? tr`${f.armor > 1 ? tr('Броня и шлем') : tr('Броня')} ${f.pts}` : tr('Без брони')}</small><small>${p.side === 'atk' ? f.zone ? esc(lineName(f.zone)) : '' : f.i >= p.size && s ? esc(s.label) : ''}</small></div>`; }).join('');
 /** Coloured lights and paper for three in a row: only for the eye. */
 const party = big => `<div class="party" aria-hidden="true">${Array.from({ length: big ? 70 : 42 }, (_, k) => `<i style="--x:${(k * 61.8) % 100}%;--d:${(k * 0.137 % 0.9).toFixed(2)}s;--t:${(1.6 + k * 0.31 % 1.3).toFixed(2)}s;--r:${k * 97 % 360}deg;--s:${(k * 37 % 80) - 40}px;--h:${['#ff3b30', '#ffd23c', '#35c85a', '#2f8cff', '#e25bff', '#ff8a1f'][k % 6]}"></i>`).join('')}</div>`;
-const bulbs = `<div class="bulbs" aria-hidden="true">${Array.from({ length: 22 }, (_, k) => { const t = k / 22 * 4, e = Math.floor(t), q = (t - e) * 100; return `<i style="left:${[q, 100, 100 - q, 0][e]}%;top:${[0, q, 100, 100 - q][e]}%;--k:${k % 5};--h:${['#ff4a3d', '#ffd23c', '#4fe07a', '#59b4ff', '#e77bff'][k % 5]}"></i>`; }).join('')}</div>`;
 function spinHTML() {
   const p = me(), m = machineOf(p), busy = spinBusy(), cost = spinCost(m), i0 = p.spin.at, last = i0 >= p.spin.list.length - 1, squad = busy ? spinHeld.squad : spinSquad(p), won = !busy && m.win && m.win !== 'none', can = !busy && cost <= p.bank;
   const reels = [0, 1, 2].map(i => { const r = m.reels && m.reels[i], run = busy && m.turned[i];
     return `<div class="reel r${i} ${won ? 'won' : ''} ${m.held[i] ? 'held' : ''}">${run ? `<div class="strip" style="--n:${9 + i * 4};--d:${0.9 + i * 0.45}s">${runners(p, m, i).map(cellHTML).join('')}${cellHTML(r)}</div>` : r ? cellHTML(r) : '<div class="cell ask"><b>?</b></div>'}</div>`; }).join('');
   const holds = [0, 1, 2].map(i => tr`<button class="hold h${i}" data-hold="${i}" aria-pressed="${m.held[i]}" ${!m.reels || busy || !m.held[i] && m.held.filter(Boolean).length > 1 ? 'disabled' : ''} title="Барабан стоит на всех прокрутках, пока кнопка зажата. Каждая прокрутка с ним на монету дороже">${m.held[i] ? tr('Держу') : tr`Держать · ${tune.hold_price} ◉`}</button>`).join('');
   return tr`<div class="stop"><span class="sr">Раунд ${match.round + 1} из ${matchRounds()}</span><span class="path">${p.spin.list.map((q, i) => `<i class="${i === i0 ? 'on' : i < i0 ? 'ok' : ''}">${MACHINE_NAME[q.kind]}</i>`).join('')}</span><span class="coins2"><img src="${slotArt('coin')}" alt="Монеты"><b>${p.bank}</b></span><button data-dossier>Досье</button><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button></div>
-    <div class="mrow"><div class="unit"><div class="cabinet k-${m.kind} ${busy ? 'busy' : ''} ${won ? 'lit' : ''}"><div class="sign"><img src="${slotArt('joker-face')}" alt="Джокер"></div>${bulbs}${[0, 1, 2].map(i => `<div class="dn r${i}">${esc(drumFor(p, m, i))}</div>`).join('')}${reels}${holds}<div class="tray" role="status">${busy ? '…' : winText(p, m)}</div>
-      <button class="lever ${busy ? 'down' : ''}" data-spin ${can ? '' : 'disabled'} aria-label="Крутить" title="Крутить"><i></i></button>${won ? party(m.win === 'sniper' || m.win === 'joker') : ''}</div><div class="plate">${MACHINE_SAY[m.kind]}</div></div>${busy ? spinHeld.odds : oddsHTML(p, m)}</div>
+    <div class="cabinet k-${m.kind} ${busy ? 'busy' : ''} ${won ? 'lit' : ''}"><h2 class="mouth">${MACHINE_NAME[m.kind]}</h2>${[0, 1, 2].map(i => `<div class="dn r${i}">${esc(drumFor(p, m, i))}</div>`).join('')}${reels}${holds}<div class="tray" role="status"><span>${busy ? '…' : winText(p, m)}</span></div>${busy ? spinHeld.odds : oddsHTML(p, m)}
+      <button class="lever ${busy ? 'down' : ''}" data-spin ${can ? '' : 'disabled'} aria-label="Крутить" title="Крутить"><i></i><b></b></button>${won ? party(m.win === 'sniper' || m.win === 'joker') : ''}</div>
     <div class="sacts"><button class="go2" data-spin ${can ? '' : 'disabled'}>${m.spins ? tr('Ещё раз') : tr('Крутить')} · ${cost ? cost + ' ◉' : tr('бесплатно')}</button><button data-machine ${busy || !m.spins ? 'disabled' : ''}>${last ? tr('К гранатам →') : tr('Дальше →')}</button></div>
     <div class="crew">${squad}</div>`;
 }
@@ -246,7 +256,7 @@ function spinStep() {
 function shopHTML(p) {
   const cols = p.squad.map((f, i) => { const w = W(f.weapon), dark = f.secret || {}; return tr`<div class="col ${i === sel ? 'sel' : ''}" style="--c:${f.color}" data-f="${i}">
     <div class="bh"><span class="pic" style="--img:${portrait(f) ? `url(${portrait(f)})` : 'none'}"></span><b>${esc(f.name)}</b>${ovrTag(f)}</div>
-    <p class="has">${dark.gun ? tr('Оружие: узнаете в бою') : esc(w.name) + (w.starter ? '' : tr`, ${f.ammo} патр.`)}<br>${dark.armor ? tr('Броня: узнаете в бою') : f.armor ? tr`${f.armor > 1 ? tr('Броня и шлем') : tr('Броня')} ${f.pts}` : tr('Без брони')}</p>
+    <p class="has">${dark.gun ? tr('Оружие: узнаете на плане') : esc(w.name) + (w.starter ? '' : tr`, ${f.ammo} патр.`)}<br>${dark.armor ? tr('Броня: узнаете на плане') : f.armor ? tr`${f.armor > 1 ? tr('Броня и шлем') : tr('Броня')} ${f.pts}` : tr('Без брони')}</p>
     ${NADES.map(t => { const g = nadeOn(p.side, t), own = f.util[t] && !f.bought[t], on = !!f.util[t]; return `<button class="ware n-${t}" data-buy="${i}:${t}" aria-pressed="${on}" ${own || !on && p.bank < g.price ? 'disabled' : ''} title="${esc(g.name)}"><i>${nadeImg(t)}</i><span>${esc(g.name)}</span><em>${own ? tr('есть') : on ? '✓' : g.price + ' ◉'}</em></button>`; }).join('')}</div>`; }).join('');
   return tr`<div class="cols">${cols}</div><div class="acts"><button class="to" data-step="plan">К плану →</button></div>`;
 }

@@ -50,7 +50,7 @@ function applyView() {
   lensAt = { x, y }; if (x || y) cam.setViewOffset(w, h, x, y, w, h); else cam.clearViewOffset();
 }
 /** Whose end of the map lies near the player: the attack's start or, for the defence, the plant (the person's rule, 2026-12-28). */
-const fromT = () => !!state && !(match.spectate && scene !== 'plan') && (state.paused != null ? state.viewSide : state.side) === 'def'; // two players at one screen watch the fight from the attack's end
+const fromT = () => !!state && !(match.spectate && scene !== 'plan') && state.side === 'def'; // two players at one screen watch the fight from the attack's end
 const nearZ = () => fromT() ? -1 : 1; // where the camera stands from its target: +1 on the attack's side
 const toCamera = () => fromT() ? 1.25 + Math.PI : 1.25; // how a fighter turns to face the camera (the rifle stance stands side-on)
 let turned = null; const plantSide = []; // what stands behind the plant and hides it from that end: walls, their fittings, houses, palms

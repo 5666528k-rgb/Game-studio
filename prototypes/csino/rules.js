@@ -14,13 +14,9 @@ const isSniper = f => W(f.weapon).cls === 'sniper';
     unless as a defender he was told to sit still. A rifle nobody knows of yet changes nothing. */
 const roleOf = f => isSniper(f) && !(f.secret && f.secret.gun) && !(f.side === 'def' && f.fall === 'save') ? 'sniper' : f.side === 'def' ? 'anchor' : 'entry';
 /** The two orders of a side: f.fall is 'aggr' or 'save' (the person's words, 2026-12-31). */
-const TACTS = { atk: [['aggr', tr('Быстро / Шумно')], ['save', tr('Медленно / Тихо')]], def: [['aggr', tr('Стрелять первым')], ['save', tr('Сидеть до конца')]] };
+const TACTS = { atk: [['aggr', tr('Быстро')], ['save', tr('Медленно')]], def: [['aggr', tr('Стрелять первым')], ['save', tr('Сидеть до конца')]] };
 const TACT_SAY = { atk: { aggr: tr('Бежит к бомбе и не проверяет нычки. Враги слышат бег'), save: tr('Идёт тихо и проверяет обычные нычки по дороге. Врагам его не слышно') },
   def: { aggr: tr('Если известно, где враг, выглядывает и стреляет первым'), save: tr('Сидит в укрытии до конца и сам бой не начинает. Стреляет, только если на него вышли') } };
-const CALLS = {
-  atk: [['push', tr('Дожать'), tr('Все бегут к заряду и обезвреживают')], ['save', tr('Сейв'), tr('Все отходят назад и сохраняют оружие')], ['switch', tr('Разворот'), tr('Появится вместе со второй точкой карты')]],
-  def: [['collapse', tr('Стянуться'), tr('Все бегут к месту последнего контакта')], ['retake', tr('Ретейк'), tr('Все к заряду')], ['save', tr('Сейв'), tr('Все прячутся и не стреляют первыми')]],
-};
 const nadeRange = id => tune[NADE(id).rangeKey] * CELL_M; // cells to metres
 const price = (side, n) => n;
 const NADES = ARMORY.grenades.map(g => g.id); // the slots of a fighter, in order; f.util[id] is true while he has that grenade
@@ -28,7 +24,7 @@ const nadeOn = (side, id) => ({ ...NADE(id), ...(NADE(id).by || {})[side] }); //
 const fmt$ = n => Math.round(n) + ' ◉'; // coins
 
 // ---- Match and squads --------------------------------------------------------------------------
-let scene, state, match = null, bomb = null, sel = 0, planStep = 'map', simSpeed = 1;
+let scene, state, match = null, bomb = null, sel = 0, planStep = 'map';
 /** What a fighter has who lost everything. ammo: rounds in all for the weapon, pts: points of armour. */
 const bare = () => ({ weapon: STARTER, ammo: 0, cond: 'new', armor: 0, pts: 0, util: {} });
 /** A fighter: what he carries (and what he already owned from last round), his stance and his place. */
@@ -111,7 +107,7 @@ function snipePlace(p, f) {
 }
 /** The bot's plan: the machines, the shop, then ways or places and orders, with some chance in each. */
 function botPlan(p) {
-  botSpins(p); botShop(p);
+  botSpins(p); botShop(p); reveal(p);
   for (const f of p.squad) f.fall = rng() < 0.5 ? 'aggr' : 'save';
   if (p.side === 'atk') { for (const f of p.squad) if (rng() < tune.bot_turn) f.zone = ['long', 'short', 'mid'][Math.floor(rng() * 3)]; }
   else {

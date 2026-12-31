@@ -123,7 +123,7 @@ function thinkDef(u, dt) {
   }
   // the attack got to the plant (or started the defuse): every defender drops what he does and defends the bomb (the person's rule, 2026-12-27)
   if (!state.plantAlarm && (bomb.defuser || units.some(c => c.side === 'atk' && c.alive && onPlant(c)))) { state.plantAlarm = true; events.push({ t: state.t, type: 'plant_alarm' }); }
-  if (state.plantAlarm && !u.retook && (!calm || bomb.defuser || state.recall)) { // one told to sit to the end leaves his place only for the defuse
+  if (state.plantAlarm && !u.retook && (!calm || bomb.defuser)) { // one told to sit to the end leaves his place only for the defuse
     Object.assign(u, { creep: false, retook: true, hidden: false, opened: true, knife: false });
     if (!(u.mode === 'hold' && farFrom(u, bomb) < tune.guard_from && levelSee(u, bomb) && los({ x: u.x, y: u.y + 1.6, z: u.z }, { x: bomb.x, y: bomb.y + 1.1, z: bomb.z }))) { u.mode = 'retake'; setPath(u, bomb.node); } // who has the bomb before him defends it from his cover
   }
@@ -173,41 +173,9 @@ function followPath(u, dt, clip) {
   anim(u, clip);
 }
 function anim(u, clip) { u.clip = clip; }
-function freeSlotNear(c, u) {
-  let best = null, bd = 1e9;
-  for (const s of slots) { if (units.some(t => t !== u && t.alive && t.side === 'def' && t.slot === s.name)) continue; const d = Math.hypot(s.x - c.x, s.z - c.z) + Math.abs(s.y - c.y) * 3; if (d < bd) { bd = d; best = s; } }
-  return best;
-}
-/** The captain's call (ТЗ 6.5): once a round per side, carried out after a short delay, like a voice order. */
-function callCaptain(side, type) {
-  if (state.phase !== 'live' || state.callUsed[side] || type === 'switch') return false;
-  state.callUsed[side] = type; state.calls.push({ side, type, at: state.t + tune.call_delay });
-  events.push({ t: state.t, type: 'call', side, call: type }); tone(520, 0.12, 'sine', 0.2); tone(780, 0.12, 'sine', 0.15);
-  return true;
-}
-function runCalls() {
-  // the bot calls too: a late push when the clock runs out, a retake when its spots are lost
-  for (const p of match.players) {
-    if (p.human || state.callUsed[p.side]) continue;
-    const left = bombLeft(), mine = units.filter(u => u.alive && u.side === p.side).length;
-    if (p.side === 'atk' && left < 14 && !bomb.defuser && mine) callCaptain('atk', 'push');
-    if (p.side === 'def' && state.contact.def && mine >= 3 && units.filter(u => u.alive && u.side === 'atk').length <= 2) callCaptain('def', 'retake');
-  }
-  for (const c of state.calls) {
-    if (c.done || state.t < c.at) continue; c.done = true;
-    const mine = units.filter(u => u.alive && u.side === c.side);
-    if (c.side === 'atk' && c.type === 'push') for (const u of mine) { Object.assign(u, { help: null, task: 'defuse', move: 'run', check: false, wait: 0, checking: null, reached: true, mode: 'arrived', path: null }); }
-    if (c.side === 'atk' && c.type === 'save') for (const u of mine) { u.help = null; u.mode = 'save'; u.wait = 0; u.defusing = false; if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; } setPath(u, { x: u.trail[0].x, z: u.trail[0].z }, 0); }
-    if (c.side === 'def' && c.type === 'retake') state.plantAlarm = state.recall = true;
-    if (c.side === 'def' && c.type === 'collapse') { const at = state.contact.def || { x: bomb.x, y: bomb.y, z: bomb.z };
-      for (const u of mine) { const s = freeSlotNear(at, u); if (s) { u.slot = s.name; u.mode = 'relocate'; u.hidden = false; u.retook = true; setPath(u, { x: s.x, z: s.z }, s.y); } } }
-    if (c.side === 'def' && c.type === 'save') for (const u of mine) { u.style = 'rat'; u.opened = false; u.hidden = true; u.spotted = false; u.hear = 'sit'; u.retook = true; }
-    events.push({ t: state.t, type: 'call_done', side: c.side, call: c.type });
-  }
-}
 function endRound(winner, title, why, how = 'elim') {
   state.result = { winner, title, why, how };
-  if (stopped()) resume(); aim = gear = null; drawAim(null); $('#ghost').style.display = 'none'; controls.enabled = true;
+  aim = gear = null; drawAim(null); $('#ghost').style.display = 'none'; controls.enabled = true;
   state.phase = 'over'; events.push({ t: state.t, type: 'round_end', winner, title });
   for (const u of units) u.view.wrap.visible = true; // the round is over: show everyone
   tone(winner === 'atk' ? 784 : 196, 0.5, 'triangle', 0.2);

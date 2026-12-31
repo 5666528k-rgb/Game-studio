@@ -114,9 +114,9 @@
   model: gpt-image-2.5-sunburst
   date: 2026-12-31
   ships: true
-- path: "assets/ui/slot-cab-cloth.webp, assets/ui/slot-cab-stone.webp"
+- path: "assets/ui/slot-cab*.webp, assets/ui/slot-ball.webp, assets/ui/slot-rod.webp, assets/ui/wheel-cab*.webp"
   origin: ai
-  tool: "slot-cab.webp with its paint replaced by cloth and stone textures and its cartridges by armour and arrows, both drawn by gpt-image-2.5-sunburst (ElevenLabs) from a text; put together with Pillow"
+  tool: "drawn by gpt-image-2.5-sunburst (ElevenLabs) from a text, green keyed out; cloth, stone and joker paints and the split lever made from the same pictures with Pillow"
   model: gpt-image-2.5-sunburst
   date: 2026-12-31
   ships: true

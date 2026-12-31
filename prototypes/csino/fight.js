@@ -5,12 +5,12 @@ const smokes = [], flying = [], tracers = [], booms = [], fires = [];
 let slots = [];
 function startRound() {
   seed = match.seed + match.round * 7919;
-  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.hits = []; state.dossier = null; state.cleared = new Set(); state.plantAlarm = state.recall = false;
-  state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.held = new Set(); state.past = new Set(sideOwner('atk').past.slice(0, tune.past_rounds).flatMap(q => [...q])); state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
+  state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.hits = []; state.dossier = null; state.cleared = new Set(); state.plantAlarm = false;
+  state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.held = new Set(); state.past = new Set(sideOwner('atk').past.slice(0, tune.past_rounds).flatMap(q => [...q])); state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
   FX.clear(); for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
-  for (const p of match.players) for (const f of p.squad) f.secret = null; // the fight begins: everything is out in the open
+  for (const p of match.players) reveal(p);
   Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
-  state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
+  aim = null;
   clearDrops(); smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan(); clearReview();
   for (const p of match.players) for (const f of p.squad) f.own = { weapon: f.weapon, ammo: f.ammo, cond: f.cond, armor: f.armor, pts: f.pts, util: { ...f.util } };
@@ -322,7 +322,7 @@ function dropGun(u, id, killer, mag, stock, cond = u.ref.cond) {
 const inView = d => units.some(u => u.alive && u.side === state.side && farFrom(u, d) < tune.sight_range && levelSee(u, d) && los(eye(u), { x: d.x, y: d.y + 0.5, z: d.z }));
 const betterGun = (u, d) => W(d.id).price - weaponOf(u).price >= tune.pickup_gain;
 /** Nothing more pressing: no enemy, no bomb work, no order to save himself, and the bomb leaves the time. */
-const freeToLoot = u => u.alive && !u.hidden && !u.target && !u.falling && !u.duck && !u.defusing && !u.planting && u.blind <= 0 && u.mode !== 'save' && !u.help && !bomb.defuser && bomb.planter !== u && (u.side === 'atk' ? canSpare(u) : !state.plantAlarm || u.retook && u.mode === 'hold');
+const freeToLoot = u => u.alive && !u.hidden && !u.target && !u.falling && !u.duck && !u.defusing && !u.planting && u.blind <= 0 && !u.help && !bomb.defuser && bomb.planter !== u && (u.side === 'atk' ? canSpare(u) : !state.plantAlarm || u.retook && u.mode === 'hold');
 const inFlames = d => fires.some(f => Math.hypot(f.x - d.x, f.z - d.z) < tune.fire_radius + 0.3 && Math.abs(f.y - d.y) < 1.5);
 /** Five times a second: every free gun on the ground goes to the worst armed of those near enough, then to the nearest. */
 function lootStep() {
@@ -597,7 +597,7 @@ function moveHens(dt) {
     if (from && h.fear < 0.9) { // off she goes: the freest way that leads away
       const away = Math.atan2(h.x - from.x, h.z - from.z); h.to = null;
       for (const turn of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4]) { const a = away + turn + (henRnd() - 0.5) * 0.4; let d = 0; while (d < 5 && henFree(h.x + Math.sin(a) * (d + 0.3), h.z + Math.cos(a) * (d + 0.3), h.y)) d += 0.3; if (d > 1.2) { h.to = { x: h.x + Math.sin(a) * d, z: h.z + Math.cos(a) * d }; break; } }
-      if (h.fear === 0 && h.g.visible && live && !simFast()) for (const [k, f] of [[0, 900], [90, 1150], [190, 820]]) setTimeout(() => tone(f, 0.07, 'sawtooth', 0.025), k);
+      if (h.fear === 0 && h.g.visible && live) for (const [k, f] of [[0, 900], [90, 1150], [190, 820]]) setTimeout(() => tone(f, 0.07, 'sawtooth', 0.025), k);
       h.fear = 1.6; h.peck = 0;
     }
     if (h.to) {
@@ -709,7 +709,7 @@ function simStep(dt) {
     if (t.side !== 'def' || !t.alive) continue;
     for (const c of units) if (c.side === 'atk' && c.alive && c.moving && (c.knife || !walks(c)) && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
-  intelStep(); lootStep(); runCalls(); plantStep(dt);
+  intelStep(); lootStep(); plantStep(dt);
   if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) { u.trail.push({ x: u.x, y: u.y, z: u.z }); if (u.side !== state.side) u.seenTrail.push(u.seen ? { x: u.x, z: u.z } : null); }
   for (const u of units) if (u.alive) think(u, dt);
   // fog of war: an enemy shows only while one of the player's fighters sees him
@@ -771,7 +771,6 @@ function think(u, dt) {
   if (state.t - u.lastShot > 0.4) u.burst = 0;
   if (u.loot && goLoot(u, dt)) return;
   if (u.side === 'def') return thinkDef(u, dt);
-  if (u.mode === 'save') { if (u.path && u.pi < u.path.length) followPath(u, dt, 'run'); else anim(u, 'idle'); return; }
   { const n = dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; } } // the plan of the grenades: routes.js
   if (waitsToThrow(u)) { anim(u, 'idle'); return; }
   if (plantSmoke(u) || infoNade(u)) return;
