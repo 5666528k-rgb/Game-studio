@@ -8,7 +8,7 @@ fs.rmSync(web, { recursive: true, force: true }); fs.mkdirSync(web, { recursive:
 // Names stay as they are: the scripts share them through the page.
 const squeeze = (code, loader) => transformSync(code, { loader, minifyWhitespace: true, legalComments: 'none', charset: 'utf8', target: 'es2022' }).code;
 const put = (rel, data) => { const f = path.join(web, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
-const DATA = /\.glb\.js$|^assets\/(skin|floor|sound|nav)\.js$|^vendor\//; // already packed
+const DATA = /\.glb\.js$|^assets\/(skin|floor|sound|music|nav)\.js$|^vendor\//; // already packed
 for (const dir of ['', 'assets', 'assets/cards', 'assets/ui', 'vendor']) for (const name of fs.readdirSync(path.join(game, dir))) {
   const rel = path.posix.join(dir, name), src = path.join(game, rel);
   if (!/\.(js|jpg|webp|html)$/.test(name) || /\.test\.js$/.test(name) || rel === 'vendor/colyseus.js') continue; // Colyseus is only for our own server
