@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<!-- PROTOTYPE - NOT FOR PRODUCTION -->
+<html lang="ru"><head><meta charset="utf-8"><title>Нычки на карте</title>
+<meta name="claude:search" content="Редактор нычек для карты автобаттлера: вид сверху, на нём кружки с номерами. Нычку можно двигать пальцем, поворачивать, куда она смотрит, переименовать, удалить или добавить новую. Расстановка сохраняется сама.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1610);--ink:light-dark(#22180f,#f6ecdd);--soft:light-dark(#f1e4cc,#33271b);--dim:light-dark(#6b5842,#c0aa8c);--red:#d3261f;--blue:#1769d6}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);background:var(--bg);color:var(--ink);font:16px/1.35 Rubik,system-ui,sans-serif;height:100dvh}
+header{display:flex;align-items:center;gap:12px;padding:8px 14px}
+h1{font-size:20px;line-height:1.1;margin:0;font-weight:700}
+#save{margin-left:auto;font-size:14px;color:var(--dim);text-align:right}#save.bad{color:light-dark(#b3150f,#ff8d80);font-weight:500}
+#stage{position:relative;overflow:hidden;background:#9c8868;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#stage.add{cursor:crosshair}
+#map{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;max-width:none}
+#over{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#over text{font:700 13px Rubik,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+#over .nm{font-size:13px;font-weight:500;paint-order:stroke;stroke:#fff;stroke-width:4px;fill:#22180f}
+#zoom{position:absolute;right:10px;top:10px;display:grid;gap:8px}
+#loupe{position:absolute;top:10px;left:10px;width:132px;height:132px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 12px #0008;background-repeat:no-repeat;pointer-events:none}
+#loupe:after{content:'';position:absolute;inset:0;margin:auto;width:16px;height:16px;border:3px solid var(--red);border-radius:50%}
+#tip{position:absolute;left:10px;top:10px;pointer-events:none;background:#22180ff0;color:#fff;border-radius:10px;padding:9px 14px;width:max-content;max-width:min(420px,calc(100% - 76px));font-size:15px}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;background:var(--soft);padding:0 14px;font-weight:500;cursor:pointer}
+button:disabled{opacity:.4}button[aria-pressed=true]{background:var(--blue);color:#fff}
+button.go{background:var(--red);color:#fff}button.del{color:light-dark(#b3150f,#ff8d80)}
+#zoom button{width:44px;padding:0;font-size:24px;background:var(--bg);box-shadow:0 1px 5px #0005}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+footer{padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row>button{flex:1 1 auto;padding-inline:10px}
+#name{flex:1 1 150px;height:44px;border:2px solid var(--soft);border-radius:10px;background:var(--bg);padding:0 12px;font-weight:500}
+#num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;display:grid;place-items:center}
+#warn{font-size:14px;color:var(--dim)}
+@media(min-width:900px){body{max-width:none}footer{padding-inline:20px}.row>button{flex:0 0 auto}}
+@media(max-height:480px){header{padding-block:4px}footer{gap:6px;padding-block:6px}}
+</style></head><body>
+<header><h1>Нычки: <span id="count">0</span></h1><div id="save" role="status">Загружаю…</div></header>
+<div id="stage" aria-label="Карта сверху. Кружки можно двигать">
+  <img id="map" src="map.jpg" alt="" draggable="false"><svg id="over" aria-hidden="true"></svg><div id="loupe" hidden></div>
+  <div id="zoom"><button id="in" aria-label="Приблизить">+</button><button id="out" aria-label="Отдалить">−</button></div>
+  <div id="tip">Тяните кружок, чтобы передвинуть нычку. Нажмите на него, чтобы повернуть</div>
+</div>
+<footer>
+  <div id="edit" hidden><div class="row" style="margin-bottom:8px"><span id="num"></span><input id="name" maxlength="24" aria-label="Название нычки" autocomplete="off"><button id="close">Готово</button></div>
+    <div class="row"><button data-fit="anchor">Якорь</button><button data-fit="support">Поддержка</button><button data-fit="sniper">АВП</button><button id="two">+ направление</button><button id="less">− направление</button><button id="del" class="del">Удалить</button></div><div id="warn"></div></div>
+  <div id="main" class="row"><button id="add">Добавить</button><button id="undo">Отменить</button><button id="gone">Удалённые</button><button id="reset" title="Вернуть вашу разметку с картинки">К разметке</button><button id="copy">Копия</button><button id="done" class="go">Всё расставил</button></div>
+</footer>
+<script src="data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), stage = $('stage'), img = $('map'), over = $('over'), M = window.MAP, KEY = 'spots-v1';
+const clone = o => JSON.parse(JSON.stringify(o)), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let spots = clone(window.START), sel = null, showGone = false, adding = false, ready = false, undo = [], finished = false;
+const view = { s: 8, x: 0, y: 0 };
+const ROLES = ['anchor', 'support', 'sniper'];
+/** Only well-formed spots come in from storage. */
+const clean = list => Array.isArray(list) ? list.filter(s => s && /^N\d+$/.test(s.id) && isFinite(s.x) && isFinite(s.z)).map(s => ({ id: s.id, name: String(s.name || '').slice(0, 24), fits: ROLES.filter(r => (s.fits || []).includes(r)), x: +s.x, z: +s.z, look: (Array.isArray(s.look) ? s.look : [0]).map(Number).filter(isFinite).slice(0, 3), ...(s.guess ? { guess: true } : {}), ...(s.off ? { off: true } : {}) })) : null;
+
+// ---- the picture ----
+const toX = x => view.x + (x - M.x0) * view.s, toY = z => view.y + (z - M.z0) * view.s;
+const byId = id => spots.find(s => s.id === id), box = () => stage.getBoundingClientRect();
+const floorAt = (x, z) => (M.floor[Math.floor(z / M.cell)] || '')[Math.floor(x / M.cell)] || '0';
+function fit() { const b = box(); view.s = Math.max(4, Math.min(b.width / M.w, b.height / M.h)); view.x = (b.width - M.w * view.s) / 2; view.y = (b.height - M.h * view.s) / 2; }
+function hold() { const b = box(), w = M.w * view.s, h = M.h * view.s, m = 60; view.x = Math.min(b.width - m, Math.max(m - w, view.x)); view.y = Math.min(b.height - m, Math.max(m - h, view.y)); }
+const minZoom = () => { const b = box(); return Math.min(b.width / M.w, b.height / M.h) * 0.9; };
+function zoomAt(k, px, py) { const s = Math.min(70, Math.max(minZoom(), view.s * k)), q = s / view.s; view.x = px - (px - view.x) * q; view.y = py - (py - view.y) * q; view.s = s; hold(); draw(); }
+/** Keeps the selected spot and its turning handles inside the picture (the panel below makes the picture shorter). */
+function reveal() { const s = sel && byId(sel); if (!s || act) return; const b = box(), m = arm() + 22, x = toX(s.x), y = toY(s.z); view.x += Math.max(m, Math.min(b.width - m, x)) - x; view.y += Math.max(m, Math.min(b.height - m, y)) - y; }
+const arm = () => Math.max(46, Math.min(90, view.s * 3));
+const tip = (s, a) => { const r = a * Math.PI / 180; return [toX(s.x) + Math.sin(r) * arm(), toY(s.z) + Math.cos(r) * arm()]; };
+function wedge(s, a, on) {
+  const c = [toX(s.x), toY(s.z)], R = on ? arm() : Math.max(28, Math.min(46, view.s * 2.6)), p = d => { const r = (a + d) * Math.PI / 180; return (c[0] + Math.sin(r) * R).toFixed(1) + ' ' + (c[1] + Math.cos(r) * R).toFixed(1); };
+  return `<path d="M${c[0].toFixed(1)} ${c[1].toFixed(1)}L${p(-24)}A${R} ${R} 0 0 0 ${p(24)}Z" fill="${on ? '#1769d6' : '#d3261f'}" fill-opacity="${s.guess ? .2 : .55}" stroke="${on ? '#1769d6' : '#d3261f'}" stroke-width="1.5" ${s.guess ? 'stroke-dasharray="4 3"' : ''}/>`;
+}
+function draw() {
+  img.style.width = M.w * 22 + 'px'; img.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.s / 22})`;
+  const r = view.s < 7 ? 10 : 13; let h = '';
+  const list = spots.filter(s => (!s.off || showGone) && s.id !== sel); if (sel && byId(sel)) list.push(byId(sel));
+  for (const s of list) if (!s.off) for (const a of s.look) h += wedge(s, a, s.id === sel);
+  for (const s of list) { const x = toX(s.x), y = toY(s.z), on = s.id === sel;
+    if (on && !s.off) for (const a of s.look) { const [tx, ty] = tip(s, a); h += `<circle cx="${tx}" cy="${ty}" r="13" fill="#fff" stroke="#1769d6" stroke-width="4"/>`; }
+    h += `<circle cx="${x}" cy="${y}" r="${on ? r + 3 : r}" fill="${s.off ? '#77706a' : on ? '#1769d6' : '#d3261f'}" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y}" fill="#fff" style="font-size:${r < 12 ? 11 : 13}px">${s.off ? '×' : s.id.slice(1)}</text>`;
+    if (on || view.s > 15) h += `<text class="nm" x="${x}" y="${y + r + 14}">${esc(s.name)}</text>`; }
+  over.innerHTML = h;
+}
+function panel() {
+  const s = sel && byId(sel); $('edit').hidden = !s; $('main').hidden = !!s; $('count').textContent = spots.filter(s => !s.off).length; $('undo').disabled = !undo.length;
+  const n = spots.filter(s => s.off).length; $('gone').textContent = 'Удалённые ' + n; $('gone').setAttribute('aria-pressed', showGone); $('add').setAttribute('aria-pressed', adding); stage.classList.toggle('add', adding);
+  if (!s) return; $('num').textContent = s.id.slice(1); if (document.activeElement !== $('name')) $('name').value = s.name;
+  for (const b of document.querySelectorAll('[data-fit]')) b.setAttribute('aria-pressed', s.fits.includes(b.dataset.fit));
+  $('two').disabled = !!s.off || s.look.length > 2; $('less').hidden = !!s.off || s.look.length < 2; $('del').textContent = s.off ? 'Вернуть' : 'Удалить';
+  const f = floorAt(s.x, s.z); $('warn').textContent = s.off ? 'Удалена: в игре этой нычки не будет.' : f === '1' ? (s.guess ? 'Направление здесь угадал я, на разметке линии не было. Поверните, если не так.' : '') : f === '2' ? 'Здесь ящик или бортик. На ящик боец встанет сверху.' : 'Здесь стена. Сдвиньте на пол, иначе поставлю на ближайшее место.';
+}
+const all = () => { panel(); reveal(); draw(); };
+
+// ---- changes, undo, saving ----
+let act = null, doc = null, busy = false, again = false, timer = 0;
+const say = (t, bad) => { $('save').textContent = t; $('save').classList.toggle('bad', !!bad); };
+const pack = () => ({ spots: clone(spots), done: finished, at: new Date().toISOString() });
+function keep() { try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch (e) {} }
+async function push() {
+  if (!doc) return say('Сохранено только здесь. Нажмите «Копия»', true);
+  if (busy) { again = true; return; } busy = true; say('Сохраняю…');
+  try { await doc.set(pack()); say(finished ? 'Расстановка отправлена' : 'Сохранено'); } catch (e) { say('Не сохранилось. Нажмите «Копия»', true); }
+  busy = false; if (again) { again = false; push(); }
+}
+function saved() { finished = false; keep(); clearTimeout(timer); timer = setTimeout(() => { timer = 0; push(); }, 500); all(); }
+const mark = () => { undo.push(JSON.stringify(spots)); if (undo.length > 100) undo.shift(); };
+let tipT = 0; const hint = (t, ms = 3500) => { $('tip').textContent = t; $('tip').hidden = false; clearTimeout(tipT); tipT = setTimeout(() => $('tip').hidden = true, ms); };
+
+// ---- fingers and the mouse ----
+const fingers = new Map();
+const at = e => { const b = box(); return [e.clientX - b.left, e.clientY - b.top]; };
+function hit(x, y, touch) {
+  const reach = touch ? 26 : 17, s = sel && byId(sel);
+  if (s && !s.off) for (let k = 0; k < s.look.length; k++) { const [tx, ty] = tip(s, s.look[k]); if (Math.hypot(tx - x, ty - y) < reach) return { turn: k, s }; }
+  let best = null, bd = reach; for (const q of spots) { if (q.off && !showGone) continue; const d = Math.hypot(toX(q.x) - x, toY(q.z) - y) - (q.id === sel ? 4 : 0); if (d < bd) { bd = d; best = q; } }
+  return best && { s: best };
+}
+function loupe(s, x, y) { const L = $('loupe'), k = 30, b = box(); L.hidden = false; L.style.left = x < 170 && y < 190 ? 'auto' : '10px'; L.style.right = x < 170 && y < 190 ? '64px' : 'auto'; L.style.backgroundImage = 'url(map.jpg)'; L.style.backgroundSize = M.w * k + 'px ' + M.h * k + 'px'; L.style.backgroundPosition = 63 - (s.x - M.x0) * k + 'px ' + (63 - (s.z - M.z0) * k) + 'px'; }
+stage.addEventListener('pointerdown', e => {
+  if (!ready || e.target.closest('button')) return; e.preventDefault(); if (document.activeElement) document.activeElement.blur(); stage.setPointerCapture(e.pointerId); const [x, y] = at(e); fingers.set(e.pointerId, [x, y]);
+  if (fingers.size === 2) { if (act && act.moved && act.s) saved(); act = { pinch: true }; $('loupe').hidden = true; return; } if (fingers.size > 2) return;
+  if (adding) { act = { add: true, x, y }; return; }
+  $('tip').hidden = true; const h = hit(x, y, e.pointerType !== 'mouse'); act = h ? { ...h, x, y, ox: h.s.x, oz: h.s.z, moved: false, touch: e.pointerType !== 'mouse' } : { pan: true, x, y, vx: view.x, vy: view.y, moved: false };
+});
+stage.addEventListener('pointermove', e => {
+  if (!fingers.has(e.pointerId) || !act) return; const [x, y] = at(e), old = fingers.get(e.pointerId);
+  if (act.pinch) { const o = [...fingers.entries()].find(([id]) => id !== e.pointerId); if (!o) return; const q = o[1], d0 = Math.hypot(old[0] - q[0], old[1] - q[1]) || 1, d1 = Math.hypot(x - q[0], y - q[1]); view.x += (x - old[0]) / 2; view.y += (y - old[1]) / 2; fingers.set(e.pointerId, [x, y]); zoomAt(d1 / d0, (x + q[0]) / 2, (y + q[1]) / 2); return; }
+  fingers.set(e.pointerId, [x, y]); if (act.add) return;
+  if (!act.moved) { if (Math.hypot(x - act.x, y - act.y) < 5) return; act.moved = true; if (act.s) { if (act.s.off) { act = { pan: true, x, y, vx: view.x, vy: view.y, moved: true }; } else { mark(); if (sel !== act.s.id) { sel = act.s.id; } } } }
+  if (act.pan) { view.x = act.vx + x - act.x; view.y = act.vy + y - act.y; hold(); draw(); return; }
+  const s = act.s;
+  if (act.turn !== undefined) { s.look[act.turn] = Math.round(Math.atan2(x - toX(s.x), y - toY(s.z)) * 180 / Math.PI); delete s.guess; }
+  else { s.x = Math.round(Math.min(M.x0 + M.w - 1, Math.max(M.x0 + 1, act.ox + (x - act.x) / view.s)) * 10) / 10; s.z = Math.round(Math.min(M.z0 + M.h - 1, Math.max(M.z0 + 1, act.oz + (y - act.y) / view.s)) * 10) / 10; if (act.touch) loupe(s, x, y); }
+  draw();
+});
+function up(e) {
+  if (!fingers.delete(e.pointerId)) return; $('loupe').hidden = true; const a = act; if (a && a.pinch) { if (!fingers.size) act = null; return; } act = null; if (!a) return;
+  if (a.add) { if (e.type === 'pointercancel') return; mark(); const n = Math.max(45, ...spots.map(s => +s.id.slice(1))) + 1, s = { id: 'N' + n, name: 'Нычка ' + n, fits: ['support'], x: Math.round((M.x0 + (a.x - view.x) / view.s) * 10) / 10, z: Math.round((M.z0 + (a.y - view.y) / view.s) * 10) / 10, look: [0] }; spots.push(s); sel = s.id; adding = false; hint('Потяните белый кружок, чтобы повернуть'); return saved(); }
+  if (a.moved) { if (a.s) saved(); return; }
+  sel = a.s ? a.s.id : null; if (sel) hint('Белый кружок поворачивает нычку'); all();
+}
+stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+stage.addEventListener('wheel', e => { e.preventDefault(); const [x, y] = at(e); zoomAt(Math.exp(-e.deltaY * 0.0015), x, y); }, { passive: false });
+for (const t of ['gesturestart', 'touchmove']) document.addEventListener(t, e => { if (e.target.closest('#stage')) e.preventDefault(); }, { passive: false });
+
+// ---- buttons ----
+const mid = k => { const b = box(); zoomAt(k, b.width / 2, b.height / 2); };
+$('in').onclick = () => mid(1.5); $('out').onclick = () => mid(1 / 1.5);
+$('close').onclick = () => { sel = null; all(); };
+$('add').onclick = () => { adding = !adding; if (adding) hint('Нажмите на карту там, где нужна нычка', 6000); all(); };
+$('undo').onclick = () => { if (!undo.length) return; spots = JSON.parse(undo.pop()); if (sel && !byId(sel)) sel = null; saved(); };
+$('gone').onclick = () => { showGone = !showGone; if (showGone) hint('Серые удалены. Нажмите на серую, чтобы вернуть'); all(); };
+$('reset').onclick = () => { if (!ready) return; mark(); spots = clone(window.START); sel = null; saved(); hint('Вернул вашу разметку. «Отменить» вернёт как было'); };
+$('del').onclick = () => { const s = byId(sel); if (!s) return; mark(); if (s.off) delete s.off; else { s.off = true; sel = null; hint('Удалил. «Отменить» вернёт'); } saved(); };
+$('two').onclick = () => { const s = byId(sel); if (!s || s.look.length > 2) return; mark(); const far = a => Math.min(...s.look.map(l => Math.abs(((a - l + 540) % 360) - 180))); let best = 0; for (let a = -180; a < 180; a += 15) if (far(a) > far(best)) best = a; s.look.push(best); saved(); hint('Потяните новый белый кружок туда, куда ещё смотрит боец'); };
+$('less').onclick = () => { const s = byId(sel); if (!s || s.look.length < 2) return; mark(); s.look.pop(); saved(); };
+for (const b of document.querySelectorAll('[data-fit]')) b.onclick = () => { const s = byId(sel); if (!s) return; mark(); s.fits = ROLES.filter(r => r === b.dataset.fit ? !s.fits.includes(r) : s.fits.includes(r)); saved(); };
+let named = null; $('name').onfocus = () => { named = null; }; $('name').oninput = () => { const s = byId(sel); if (!s) return; if (named !== sel) { mark(); named = sel; } s.name = $('name').value; saved(); };
+$('name').onkeydown = e => { if (e.key === 'Enter') e.target.blur(); };
+$('copy').onclick = async () => { const t = 'Нычки ' + JSON.stringify(spots); try { await navigator.clipboard.writeText(t); hint('Скопировано. Вставьте это в чат'); } catch (e) { hint('Скопировать не получилось'); } };
+$('done').onclick = async () => { if (!ready) return; finished = true; keep(); clearTimeout(timer); timer = 0; await push(); if (doc && !$('save').classList.contains('bad')) hint('Готово. Напишите Claude в чат «расставил», и он поставит нычки в игру', 9000); };
+
+// ---- start: what was saved comes first ----
+function open(data, note, bad) { if (ready) return; const l = data && clean(data.spots); if (l && l.length) { spots = l; finished = !!data.done; } ready = true; say(note, bad); all(); }
+/** What was changed elsewhere (another device, Claude) comes in while nothing of one's own waits to be saved. */
+function follow(d) { if (d.onSnapshot) d.onSnapshot(snap => { if (!ready || act || busy || timer || !snap.exists) return; const v = snap.data(), l = clean(v.spots); if (!l || !l.length || JSON.stringify(l) === JSON.stringify(clean(spots))) return; undo.push(JSON.stringify(spots)); spots = l; finished = !!v.done; if (sel && !byId(sel)) sel = null; keep(); all(); }, () => {}); }
+const local = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+new ResizeObserver(() => { if (!view.set || view.s <= minZoom() / 0.9 * 1.02) { fit(); view.set = true; } hold(); reveal(); draw(); }).observe(stage); all(); hint($('tip').textContent, 12000);
+(async () => {
+  const late = setTimeout(() => open(local(), 'Сохраняю только здесь', true), 10000);
+  try { const db = window.claude && window.claude.use ? await window.claude.use('db') : null; if (!db) throw 0;
+    const d = db.doc('plan/spots'), snap = await d.get(); if (ready) return; if (!snap.exists && snap.metadata && snap.metadata.fromCache) throw 0; doc = d; follow(d); open(snap.exists ? snap.data() : null, snap.exists ? 'Сохранено' : 'Ваша разметка с картинки'); }
+  catch (e) { open(local(), 'Сохраняю только здесь', true); }
+  clearTimeout(late);
+})();
+}
+</script></body></html>

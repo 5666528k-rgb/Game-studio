@@ -1,0 +1,8 @@
+{
+  "name": "duel-server",
+  "private": true,
+  "type": "module",
+  "description": "PROTOTYPE - NOT FOR PRODUCTION. Colyseus rooms for the duel over the network.",
+  "scripts": { "start": "node index.mjs" },
+  "dependencies": { "colyseus": "0.18.12" }
+}

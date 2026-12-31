@@ -3,6 +3,12 @@
 Indie game development managed through 49 coordinated Claude Code subagents.
 Each agent owns a specific domain, enforcing separation of concerns and quality.
 
+## The Game
+
+- `prototypes/csino/`: CSino Autochess, version 0.2, the one in work. Its `CLAUDE.md` says which file does what and how to check a change.
+- `prototypes/duel/`: version 0.1, published. Do not change it.
+- Read only the file the task needs. Check without heavy graphics, and print short results, not long logs.
+
 ## Technology Stack
 
 - **Engine**: [CHOOSE: Web / Godot 4 / Unity / Unreal Engine 5]
