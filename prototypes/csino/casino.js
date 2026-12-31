@@ -193,7 +193,7 @@ function runners(p, m, i) {
 const drumFor = (p, m, i) => m.kind === 'joker' ? [tr('Оружие'), tr('Броня'), p.side === 'atk' ? tr('Место') : tr('Нычка')][i] : p.squad[i].name;
 /** What three in a row of a symbol is called and gives. */
 const threeName = (kind, sym) => isSpecial(sym) ? SPECIAL[sym] : itemName({ kind, item: sym });
-const threeGives = sym => sym === 'joker' ? tr('четвёртый боец') : sym === 'sniper' ? tr`точность +${Math.round(tune.prize_aim * 100)}%` : '';
+const threeGives = sym => sym === 'joker' ? tr('четвёртый боец') : sym === 'sniper' ? tr`+${Math.round(tune.prize_aim * 100)}% всем` : '';
 const oneIn = c => c <= 0 ? '—' : c >= 0.1 ? Math.round(c * 100) + '%' : tr`1 к ${Math.round(1 / c).toLocaleString('ru-RU')}`;
 /** Everything that can come three in a row, the likeliest at the bottom. The row nearest to three on the next spin is lit. */
 const threesOf = m => { const none = { ...m, held: [false, false, false] }; return Object.keys(SLOTS[m.kind]).filter(s => s !== 'none').map(sym => ({ sym, base: chance3(none, sym), now: chance3(m, sym) })).sort((a, b) => a.base - b.base); };

@@ -451,7 +451,7 @@ globalThis.LANG_EN = {
   "Убрать ставки": "Clear bets",
   "На карточках: куда бежать и как. Боец стоит там, где появится. Толстая линия: бежит коротким путём, тонкая: идёт тихо и проверяет нычки. Круг на линии: отсюда бросит гранату, рядом секунда взрыва, тонкая линия ведёт к месту взрыва. {} круг по линии или точку на конце.": "On the cards: where to run and how. A fighter stands where he comes in. Thick line: runs the short way, thin line: walks quietly and checks hiding spots. A circle on the line: he throws a grenade from here, the second of the blast beside it, a thin line leads to where it goes off. {} the circle along the line or the dot at its end.",
   "что под ним, узнаете на плане": "what is under it shows on the plan",
-  "точность +{}%": "aim +{}%",
+  "+{}% всем": "all +{}%",
   "Четвёртый боец": "Fourth fighter",
   "Эта прокрутка только для Джокера: оружие, броня и {}.": "This spin is only for the Joker: a weapon, armour and {}.",
   "Он играет один раунд.": "He plays for one round.",
