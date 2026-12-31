@@ -139,6 +139,12 @@
   model: eleven_text_to_sound_v3
   date: 2026-12-23
   ships: true
+- path: assets/music.js
+  origin: ai
+  tool: "Suno (paid Premier plan, exported through Suno Studio): the calm theme of the buy and the plan, the tense theme of the fight; cut to loops by tools/music.py; originals in the project files, art/sound/suno"
+  model: suno-v6.1
+  date: 2026-12-29
+  ships: true
 - path: assets/ui/*.webp
   origin: ai
   tool: "ElevenLabs, Nano Banana 3 (paid Starter plan): panel frames and buttons on transparent sheets; cut by tools/ui.py; originals in the project files, art/ui"

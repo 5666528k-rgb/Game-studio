@@ -63,18 +63,18 @@ function blastSound(k, at) { playSound(k, { he: 0.9, bomb: 1, flash: 0.7, smoke:
 const MUSIC = { now: null, playing: {} };
 /** Which theme the current screen needs. */
 const themeFor = sc => sc === 'play' ? 'battle' : 'plan';
-/** Called on every step: cross-fades to the theme of the screen, louder in the last ten seconds of the bomb. */
+/** Called on every step: cross-fades to the theme of the screen, louder in the last ten seconds of the bomb. Only the playing theme is kept decoded. */
 function musicStep(sc, hot) {
-  if (!audio) return; const want = themeFor(sc), ac = audio.ac, t = ac.currentTime;
-  if (window.SOUND && SOUND['music_' + want]) {
-    decodeSound('music_' + want); const b = SND.buf['music_' + want][0]; if (!b) return;
-    if (MUSIC.now !== want) {
-      const old = MUSIC.playing[MUSIC.now]; if (old) { old.g.gain.setTargetAtTime(0, t, 0.35); old.s.stop(t + 2.5); delete MUSIC.playing[MUSIC.now]; }
-      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(audio.out); s.start(t);
-      MUSIC.playing[want] = { s, g }; MUSIC.now = want; SND.log.push('music_' + want);
-    }
-    MUSIC.playing[want].g.gain.setTargetAtTime(tune.music_volume * (hot ? 1.35 : 1), t, 0.4);
-  } else synthMusic(want, hot);
+  if (!audio) return; const want = themeFor(sc), key = 'music_' + want, ac = audio.ac, t = ac.currentTime;
+  if (!window.SOUND || !SOUND[key]) { synthMusic(want, hot); return; }
+  if (MUSIC.now !== want) {
+    decodeSound(key); const b = SND.buf[key][0]; if (!b) return; // the old theme plays on until this one is ready
+    const old = MUSIC.playing[MUSIC.now]; if (old) { old.g.gain.setTargetAtTime(0, t, 0.35); old.s.stop(t + 2.5); delete MUSIC.playing[MUSIC.now]; delete SND.buf['music_' + MUSIC.now]; }
+    const s = ac.createBufferSource(), g = ac.createGain(), { at, len } = THEMES[key]; s.buffer = b; s.loop = true; s.loopStart = at; s.loopEnd = at + len;
+    g.gain.value = 0; s.connect(g).connect(audio.out); s.start(t); // the intro is heard once
+    MUSIC.playing[want] = { s, g }; MUSIC.now = want; SND.log.push(key);
+  }
+  MUSIC.playing[want].g.gain.setTargetAtTime(tune.music_volume * (hot ? 1.35 : 1), t, 0.4);
 }
 /** Without the recorded themes: a small synthesised one, D minor and tense for the fight, D major and sparse for the plan. */
 const SYN = { next: 0, step: 0, bus: null, theme: null };

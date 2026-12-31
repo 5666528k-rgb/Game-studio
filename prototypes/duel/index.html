@@ -859,7 +859,7 @@ body.learn:not(.m) #radar{left:auto;right:10px}body.learn:not(.m) #feed{right:20
 <script>
 // The bar while the page's own files come in, the longest part of the loading: each file counts by its size, the rest of the bar is boot()'s.
 const LOADED = { got: 0, all: 0, show(k, say = 'LOADING') { const b = document.querySelector('#bar i'); if (b) { b.style.width = k * 100 + '%'; document.querySelector('#lt').textContent = say + ' ' + Math.round(k * 100) + '%'; } } };
-LOADED.of = 0.65; LOADED.total = 21.4; // the share of the bar, and what data-mb below add up to
+LOADED.of = 0.65; LOADED.total = 24.35; // the share of the bar, and what data-mb below add up to
 document.addEventListener('load', e => { const mb = e.target.dataset && +e.target.dataset.mb; if (mb) LOADED.show(LOADED.of * Math.min(1, (LOADED.got += mb) / LOADED.total)); }, true);
 </script>
 <script src="vendor/three.js" data-mb="1.11"></script>
@@ -870,6 +870,7 @@ document.addEventListener('load', e => { const mb = e.target.dataset && +e.targe
 <script src="players.js"></script>
 <script src="net.js"></script>
 <script src="assets/sound.js" data-mb="0.46"></script>
+<script src="assets/music.js" data-mb="2.95"></script>
 <script src="snd.js"></script>
 <script src="fx.js"></script>
 <script src="routes.js"></script>
