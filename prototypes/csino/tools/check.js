@@ -1,27 +1,35 @@
 // PROTOTYPE - NOT FOR PRODUCTION
 // Quick check after any change (not part of the game): cheap drawing, no pictures, one line per screen, only failures in full.
-// Usage: node tools/check.js [rounds=2]   - presses the real buttons on a computer, an upright phone and a phone on its side. Exit code 1 if anything failed.
+// Usage: node tools/check.js [rounds=2] [folder for pictures]  - presses the real buttons on a computer, an upright phone and a phone on its side. Exit code 1 if anything failed.
 const { chromium } = require('playwright');
 const path = require('path');
 const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?render=cheap&manual=1&fighters=old&scene=title&lang=ru';
 const SCREENS = { computer: [1440, 860], upright: [390, 844], sideways: [844, 390] };
 (async () => {
-  const rounds = +process.argv[2] || 2; let failed = 0;
+  const rounds = +process.argv[2] || 2, dir = process.argv[3];
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-  for (const [name, [width, height]] of Object.entries(SCREENS)) {
+  const run = async ([name, [width, height]]) => {
     const ctx = await b.newContext({ viewport: { width, height }, hasTouch: name !== 'computer', isMobile: name !== 'computer' }), p = await ctx.newPage(), bad = [], score = [];
-    p.setDefaultTimeout(15000); p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(m.text()); });
+    const shot = n => dir && p.screenshot({ path: path.join(dir, `${name}-${n}.png`) });
+    p.setDefaultTimeout(30000); p.on('pageerror', e => bad.push(e.message)); p.on('console', m => { if (m.type() === 'error') bad.push(m.text()); });
     try {
       await p.goto(URL); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 180000 });
-      await p.click('#menu [data-act=atk]');
+      await p.click(`#menu [data-act=${name === 'sideways' ? 'def' : 'atk'}]`);
       for (let r = 0; r < rounds; r++) {
         if (r) await p.click('[data-next]');
-        await p.evaluate(() => game.card()); await p.click('[data-step=buy]'); await p.click('[data-preset=force]'); await p.click('[data-step=plan]');
-        const end = await p.evaluate(() => { game.ready(); for (let k = 0; k < 400 && game.scene === 'play'; k++) game.step(30, false); game.step(1); return { scene: game.scene, score: game.match.players.map(q => q.score).join(':') }; });
-        if (end.scene === 'play') bad.push('round ' + (r + 1) + ' never ended'); score.push(end.score);
+        for (let k = 0; await p.evaluate(() => document.body.classList.contains('drafting')); k++) {
+          await p.click('[data-spin]'); if (!r) await shot('machine' + k);
+          if (k === 0 && await p.isEnabled('[data-spin]')) { await p.click('[data-hold="1"]'); if (await p.isEnabled('[data-spin]')) await p.click('[data-spin]'); }
+          await p.click('[data-machine]');
+        }
+        if (!r) await shot('roles'); await p.click('[data-step=plan]'); if (!r) await shot('plan');
+        const end = await p.evaluate(() => { game.ready(); game.step(120); return game.scene; }); if (!r) await shot('fight');
+        const done = await p.evaluate(() => { for (let k = 0; k < 400 && game.scene === 'play'; k++) game.step(30, false); game.step(1); return { scene: game.scene, score: game.match.players.map(q => q.score).join(':') }; });
+        if (!r) await shot('result'); if (done.scene === 'play') bad.push('round ' + (r + 1) + ' never ended, began as ' + end); score.push(done.score);
       }
-    } catch (e) { bad.push(e.message.split('\n')[0]); }
-    console.log(`${name}: ${bad.length ? 'FAILED ' + [...new Set(bad)].slice(0, 5).join(' | ') : 'ok'}, score ${score.join(' ')}`); failed += bad.length; await ctx.close();
-  }
+    } catch (e) { bad.push(e.message.split('\n').slice(0, 4).join(' ')); }
+    console.log(`${name}: ${bad.length ? 'FAILED ' + [...new Set(bad)].slice(0, 5).join(' | ') : 'ok'}, score ${score.join(' ')}`); await ctx.close(); return bad.length;
+  };
+  const failed = (await Promise.all(Object.entries(SCREENS).map(run))).reduce((a, n) => a + n, 0);
   await b.close(); process.exit(failed ? 1 : 0);
 })();

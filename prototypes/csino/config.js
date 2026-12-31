@@ -6,7 +6,7 @@
 // Prices, damage, armour penetration and fire rate are tuned against the genre's usual numbers;
 // every name in this file (game, weapons, places) is our own.
 /** The game's name, in one place: the title screen, the tab and the header read it (the person's pick, 2026-12-21). */
-window.GAME = { name: 'Autochess: Battle for Dust', online: 'https://patch.gg/play/kuanysh-serikbayev/dust-autochess' }; // online: where the menu sends for a match over the network when this page cannot carry one
+window.GAME = { name: 'CSino Autochess', online: 'https://patch.gg/play/kuanysh-serikbayev/dust-autochess' }; // online: where the menu sends for a match over the network when this page cannot carry one
 window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.4, min: 0, max: 1, step: 0.05 },
@@ -34,20 +34,16 @@ window.CONFIG = {
   replay_height: { value: 24, min: 10, max: 60, step: 1 },       // m above the ground at the least
   replay_trade: { value: 4, min: 1, max: 10, step: 0.5 },        // s: the killer falling within them counts as a trade
   replay_combo: { value: 4, min: 1, max: 10, step: 0.5 },        // s between two kills of one enemy that make one moment
-  replay_gun_gap: { value: 1500, min: 0, max: 5000, step: 100 }, // $ by which the enemy's gun must be dearer to be named as the reason
+  replay_gun_gap: { value: 3, min: 0, max: 20, step: 1 }, // $ by which the enemy's gun must be dearer to be named as the reason
   dossier_plant: { value: 12, min: 4, max: 30, step: 1 },        // m around the bomb that the dossier calls the plant and no line
-  // ---- The lesson the game opens with (learn.js): two against two, three rounds; the numbers are mine ----
-  learn_bank_first: { value: 4200, min: 1600, max: 20000, step: 100 }, // $ of a squad of two in its first round: SMGs and a little more
-  learn_bank: { value: 9600, min: 1600, max: 20000, step: 100 },       // $ at the least in the next two: rifles, armour, grenades
-  learn_rival: { value: 45, min: 1, max: 99, step: 1 },                // mean rating the lesson's bot is picked near: weaker than the player's 60
   // ---- Economy: one bank per squad (amounts are per fighter and paid x5 into the bank) ----
-  start_money: { value: 800, min: 800, max: 16000, step: 50 }, // $ per fighter at the start of each half
-  max_bank: { value: 80000, min: 10000, max: 200000, step: 1000 },
-  win_elim: { value: 3250, min: 0, max: 6000, step: 50 },      // per fighter: won by killing everyone
-  win_obj: { value: 3500, min: 0, max: 6000, step: 50 },       // per fighter: won by the bomb (defused or gone off)
-  loss_base: { value: 1400, min: 0, max: 5000, step: 50 },     // per fighter: first loss in a row
-  loss_step: { value: 500, min: 0, max: 2000, step: 50 },      // per further loss in a row
-  loss_max: { value: 3400, min: 0, max: 6000, step: 50 },
+  start_money: { value: 2, min: 0, max: 50, step: 1 }, // $ per fighter at the start of each half
+  max_bank: { value: 50, min: 1, max: 200, step: 1 },
+  win_elim: { value: 7, min: 0, max: 50, step: 1 },      // per fighter: won by killing everyone
+  win_obj: { value: 7, min: 0, max: 50, step: 1 },       // per fighter: won by the bomb (defused or gone off)
+  loss_base: { value: 3, min: 0, max: 50, step: 1 },     // per fighter: first loss in a row
+  loss_step: { value: 1, min: 0, max: 50, step: 1 },      // per further loss in a row
+  loss_max: { value: 7, min: 0, max: 50, step: 1 },
   atk_price: { value: 1, min: 0.5, max: 1.5, step: 0.05 },     // price multiplier for the attack (ТЗ: lower it if the defence is too strong)
   defenders: { value: 5, min: 1, max: 5, step: 1 },            // defence bots on the map
   defuse_time: { value: 4, min: 1, max: 15, step: 0.5 },       // s; the card "Сапёрный набор" changes it for a round
@@ -123,7 +119,7 @@ window.CONFIG = {
   // ---- A better gun from the dead (the person's rule, 2026-12-23): the numbers are mine ----
   pickup_range: { value: 12, min: 0, max: 60, step: 1 },       // m on foot: how far a fighter goes for the gun of anyone, friend or enemy, who fell near him
   pickup_killer: { value: 25, min: 0, max: 80, step: 1 },      // m on foot: how far the killer himself goes for it
-  pickup_gain: { value: 400, min: 1, max: 5000, step: 50 },    // $ dearer than his own, or it is not better: an AK-47 and an M4A1 count as equal
+  pickup_gain: { value: 1, min: 1, max: 20, step: 1 },    // $ dearer than his own, or it is not better: an AK-47 and an M4A1 count as equal
   pickup_time: { value: 0.5, min: 0, max: 3, step: 0.1 },      // s standing over the gun
   nade_info: { value: 5, min: 0, max: 15, step: 0.5 },         // s: fighters throw at an enemy called this lately; 0 = they never throw by themselves on a call
   nade_gap: { value: 2.5, min: 0, max: 15, step: 0.5 },        // s between two such throws of one squad
@@ -241,22 +237,18 @@ window.CONFIG = {
   hen_roam: { value: 3.5, min: 1, max: 10, step: 0.5 },          // m from home a calm hen wanders
   hen_scare: { value: 2.6, min: 0.5, max: 8, step: 0.1 },        // m: a fighter moving this near scares her
   hen_noise: { value: 11, min: 2, max: 40, step: 1 },            // m: a shot or an explosion this near scares her
-  // ---- Buff cards (the person's rule, 2026-12-22): three cards to choose from at the start of every round; the deck is BUFFS below ----
-  buff_choices: { value: 3, min: 1, max: 5, step: 1 },           // cards opened each round
-  buff_coach_aim: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер: точность": added to every shot's hit chance (+1 percentage point) to the end of the match, adds up
-  buff_pistol_head: { value: 0.1, min: 0, max: 0.5, step: 0.01 },// the M1911 card: added to the share of hits on the head
-  buff_luck_head: { value: 0.1, min: 0, max: 0.5, step: 0.01 },  // "Удача": the same for one fighter
-  buff_coach_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Тренер: крит": added to all five's share of hits on the head to the end of the match, adds up
-  buff_coach_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s off all five's reaction with "Тренер: реакция", to the end of the match, adds up
-  buff_killer: { value: 0.01, min: 0, max: 0.1, step: 0.005 },   // "Киллер": added to one fighter's accuracy and crit for each enemy he kills, to the end of the match
-  buff_killer_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s off his reaction for each of those kills (one step of the reaction coach)
-  buff_support_react: { value: 0.04, min: 0, max: 0.1, step: 0.005 },// "Поддержка": s off one fighter's reaction for each time he has died in the match
-  buff_fear_head: { value: 0.01, min: 0, max: 0.1, step: 0.005 },// "Мандраж: крит": off the whole enemy squad's share of hits on the head, to the end of the match, adds up
-  buff_fear_aim: { value: 0.01, min: 0, max: 0.1, step: 0.005 }, // "Мандраж: точность": off every enemy shot's hit chance
-  buff_fear_react: { value: 0.02, min: 0, max: 0.05, step: 0.005 },// s added to every enemy's reaction by "Мандраж: реакция"
-  buff_aim_floor: { value: 0.5, min: 0, max: 1, step: 0.05 },    // a shot never drops below this share of its own hit chance, however many "Мандраж" are on
-  buff_kit_mult: { value: 0.5, min: 0.1, max: 1, step: 0.05 },   // x defuse time with "Сапёрный набор"
-  buff_kit_def_mult: { value: 1.5, min: 1, max: 3, step: 0.05 }, // x the same time when the defence holds the card: both sides now draw it
+  buff_aim_floor: { value: 0.5, min: 0, max: 1, step: 0.05 },    // a shot never drops below this share of its own hit chance
+  // ---- Slot machines (the person's rules, 2026-12-30 and 31); what they give and how often is SLOTS below ----
+  start_gap: { value: 1.6, min: 0.8, max: 5, step: 0.1 },        // m between two attackers who start at the same zone
+  spin_price: { value: 1, min: 0, max: 10, step: 1 },            // coins for another spin; there is no limit on their number
+  hold_price: { value: 1, min: 0, max: 10, step: 1 },            // coins for each reel left as it is (two at most)
+  coin_prize: { value: 1, min: 0, max: 50, step: 1 },            // coins for three coins in a row
+  bot_spins: { value: 6, min: 0, max: 40, step: 1 },             // the bot spins one machine again at most so many times
+  bot_reserve: { value: 3, min: 0, max: 50, step: 1 },           // coins the bot keeps for the next round
+  bot_gun: { value: 4, min: 0, max: 10, step: 0.5 },             // coins of gun per fighter it is content with
+  bot_armor: { value: 3, min: 0, max: 6, step: 0.5 },            // the same for armour: 6 is new armour with a helmet
+  bot_hunt: { value: 14, min: 0, max: 50, step: 1 },             // with more coins than this and two jokers it tries for the third
+  prize_aim: { value: 0.2, min: 0, max: 1, step: 0.05 },         // three M24 in a row: every fighter's chance to hit is this much higher to the end of the round
   // ---- Player cards (the person's idea, 2026-12-24; rules and cards in players.js): 60 on the card changes nothing, every point away from it does ----
   card_aim: { value: 0.006, min: 0, max: 0.02, step: 0.001 },    // of the hit chance per point of "Точность": 90 hits 18% more often than 60
   card_react: { value: 0.002, min: 0, max: 0.004, step: 0.0005 },// s off the reaction per point of "Реакция": ten points are one "Тренер: реакция"
@@ -266,25 +258,29 @@ window.CONFIG = {
   card_win: { value: 300, min: 0, max: 5000, step: 10 },         // coins for a match won
   card_draw: { value: 200, min: 0, max: 5000, step: 10 },        // for a draw
   card_loss: { value: 120, min: 0, max: 5000, step: 10 },        // and lost
-  buff_cash: { value: 3000, min: 0, max: 20000, step: 250 },     // $ into the bank at once
   fire_dps: { value: 40, min: 5, max: 100, step: 1 },            // hp per second inside, armour does not help
 };
 
 // Weapons: four tiers (ТЗ 5.5), every name our own. dmg: per bullet (per pellet for shotguns).
 // pen: share of damage kept against armour. rpm: rounds per minute. rm: range modifier per 12.7 m.
 // speed: move speed (250 = with a knife). acc: chance a stationary shot hits at close range.
-// side: only this side may buy it (the person's rule, 2026-12-22); a card can still give it to anyone.
-// range: m where that chance falls to almost nothing. kill: $ into the bank for a kill with it.
+// price: coins, 1 = $500 of CS2; nothing is sold, a survivor keeps the dearer gun.
+// range: m where that chance falls to almost nothing. kill: coins into the bank for a kill with it.
 window.ARMORY = {
   tiers: [['pistol', tr('Пистолеты')], ['smg', tr('ПП и дробовики')], ['rifle', tr('Винтовки')], ['sniper', tr('Снайперская')]],
   weapons: [
-    { id: 'p_std', name: 'M9', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, mag: 15, load: 2.0, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 300, starter: true },
-    { id: 'p_heavy', name: 'M1911', cls: 'pistol', price: 600, dmg: 53, pen: 0.93, rpm: 267, mag: 7, load: 2.0, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 300 },
-    { id: 'smg', name: 'PP-91', cls: 'smg', price: 1200, dmg: 28, pen: 0.6, rpm: 820, mag: 30, load: 2.3, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 600 },
-    { id: 'shotgun', name: 'KS-23', cls: 'smg', price: 1100, dmg: 26, pen: 0.5, rpm: 68, mag: 3, load: 2.8, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 900 },
-    { id: 'rifle_a', name: 'AK-47', cls: 'rifle', side: 'def', price: 2700, dmg: 36, pen: 0.775, rpm: 600, mag: 30, load: 2.5, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 300 },
-    { id: 'rifle_b', name: 'M4A1', cls: 'rifle', side: 'atk', price: 3000, dmg: 34, pen: 0.7, rpm: 640, mag: 30, load: 2.5, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 300 },
-    { id: 'sniper', name: 'M24', cls: 'sniper', price: 4750, dmg: 115, pen: 0.975, rpm: 41, mag: 5, load: 3.0, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 100, card: true }, // card: not sold, only its buff card gives it (the person's rule)
+    { id: 'p_std', name: 'M9', cls: 'pistol', price: 0, dmg: 33, pen: 0.5, rpm: 380, mag: 15, load: 2.0, rm: 0.9, speed: 240, acc: 0.48, range: 36, kill: 1, starter: true },
+    { id: 'p_heavy', name: 'M1911', cls: 'pistol', price: 1, dmg: 53, pen: 0.93, rpm: 267, mag: 7, load: 2.0, rm: 0.81, speed: 230, acc: 0.45, range: 45, kill: 1 },
+    { id: 'smg', name: 'PP-91', cls: 'smg', price: 2, dmg: 28, pen: 0.6, rpm: 820, mag: 30, load: 2.3, rm: 0.84, speed: 240, acc: 0.42, range: 32, kill: 1 },
+    { id: 'shotgun', name: 'KS-23', cls: 'smg', price: 2, dmg: 26, pen: 0.5, rpm: 68, mag: 3, load: 2.8, rm: 0.7, speed: 220, acc: 0.55, range: 14, pellets: 9, kill: 2 },
+    { id: 'rifle_a', name: 'AK-47', cls: 'rifle', price: 5, dmg: 36, pen: 0.775, rpm: 600, mag: 30, load: 2.5, rm: 0.98, speed: 215, acc: 0.47, range: 65, kill: 1 },
+    { id: 'rifle_b', name: 'M4A1', cls: 'rifle', price: 6, dmg: 34, pen: 0.7, rpm: 640, mag: 30, load: 2.5, rm: 0.98, speed: 225, acc: 0.5, range: 65, kill: 1 },
+    { id: 'sniper', name: 'M24', cls: 'sniper', price: 10, dmg: 115, pen: 0.975, rpm: 41, mag: 5, load: 3.0, rm: 0.99, speed: 200, acc: 0.88, range: 140, kill: 0 },
+    // CS2 numbers: tradeit.gg/blog/cs2-weapon-stats and bloxodes.com/wiki/counter-strike-2/weapons, read 2026-12-31; accuracy and range are ours
+    { id: 'aug', name: 'StG 77', cls: 'rifle', price: 7, dmg: 28, pen: 0.9, rpm: 600, mag: 30, load: 3.3, rm: 0.98, speed: 220, acc: 0.53, range: 72, kill: 1 },
+    { id: 'ssg', name: 'SSG 69', cls: 'sniper', price: 3, dmg: 88, pen: 0.85, rpm: 48, mag: 10, load: 3.7, rm: 0.98, speed: 230, acc: 0.8, range: 120, kill: 1 },
+    { id: 'p90', name: 'P90', cls: 'smg', price: 5, dmg: 26, pen: 0.69, rpm: 857, mag: 50, load: 3.3, rm: 0.86, speed: 230, acc: 0.43, range: 34, kill: 1 },
+    { id: 'bizon', name: 'PP-19', cls: 'smg', price: 3, dmg: 27, pen: 0.63, rpm: 750, mag: 64, load: 2.4, rm: 0.8, speed: 240, acc: 0.41, range: 30, kill: 1 },
   ],
   // how a weapon sits in the hands: length in metres (a little over life size, to read from above), the grip under the
   // slide and the forend for the left hand, both in the model's own units (x along the barrel from the centre, y up)
@@ -296,16 +292,21 @@ window.ARMORY = {
     rifle_a: { len: 0.98, grip: [-0.24, 0.04], fore: [0.22, 0.05] },
     rifle_b: { len: 0.94, grip: [-0.28, -0.05], fore: [0.22, 0.04] },
     sniper: { len: 1.25, grip: [-0.52, -0.1], fore: [-0.05, -0.1] },
+    aug: { len: 0.86, grip: [-0.01, -0.06], fore: [0.25, -0.06] },
+    ssg: { len: 1.15, grip: [-0.17, -0.05], fore: [0.18, 0] },
+    p90: { len: 0.56, grip: [0.12, -0.11], fore: [0.3, -0.12] },
+    bizon: { len: 0.72, grip: [-0.12, -0.07], fore: [0.25, -0.02] },
   },
   armor: [ // index = armour level on a fighter
     { id: 'none', name: tr('Без брони'), price: 0 },
-    { id: 'helmet', name: tr('Броня со шлемом'), price: 1000 }, // one kind only (the person's rule, 2026-12-22); CS2 sells the vest with a helmet for the same $1000
+    { id: 'vest', name: tr('Броня без шлема'), price: 1 },
+    { id: 'helmet', name: tr('Броня со шлемом'), price: 2 },
   ],
   grenades: [ // a slot of its own for every kind on each fighter (the person's rule, 2026-12-23); CS2 prices, where the attackers' fire grenade costs $500 since May 2024
-    { id: 'flash', name: tr('Флеш'), price: 200, rangeKey: 'flash_range_cells' },
-    { id: 'smoke', name: tr('Дым'), price: 300, rangeKey: 'smoke_range_cells' },
-    { id: 'he', name: tr('Осколочная'), price: 300, rangeKey: 'he_range_cells' },
-    { id: 'molotov', name: tr('Молотов'), price: 400, by: { atk: { name: tr('Зажигательная'), price: 500 } }, fire: true, rangeKey: 'fire_range_cells' },
+    { id: 'flash', name: tr('Флеш'), price: 1, rangeKey: 'flash_range_cells' },
+    { id: 'smoke', name: tr('Дым'), price: 1, rangeKey: 'smoke_range_cells' },
+    { id: 'he', name: tr('Осколочная'), price: 1, rangeKey: 'he_range_cells' },
+    { id: 'molotov', name: tr('Молотов'), price: 1, by: { atk: { name: tr('Зажигательная'), price: 1 } }, fire: true, rangeKey: 'fire_range_cells' },
   ],
 };
 
@@ -321,6 +322,7 @@ window.MAPDATA = {
     west: [[17.6, 26.3, -3.2], [61.3, 74.3, 0]] }, // where only a kerb closes the map on the west: from z, to z, floor there
   spawn: { name: tr('Старт атаки'), color: '#4c8fe0', area: [0.9, 16.15, 4.2, 16.8] },
   plan_view: [33, 38, 66, 78], // the camera of the plan: middle x, z and width, depth in metres that must fit, so every hiding place shows
+  plan_view_atk: [33, 47, 66, 98], // the same for the attack: from the starts of its zones to the plant
   doors_swapped: ['mid'],      // door pairs whose left leaf opens toward the attack and the right one away; the others the other way round
   // Live hens (the person's rule, 2026-12-23): one to three at the attack's start, one in the yard over the pit, one or two on the plant
   hens: [{ at: 'spawn', min: 1, max: 3 }, { x: 43, z: 67, y: 0, min: 1, max: 1 }, { at: 'plant', min: 1, max: 2 }],
@@ -379,27 +381,13 @@ window.MAPDATA = {
   ],
 };
 
-// The deck of 17 buff cards (the person's idea and first eight cards; of the added ones they kept only money and grenades, 2026-12-22). Each round both players open the same three
-// and keep one. lasts: 'round' (this round), 'match' (to the end, adds up), 'death' (a weapon, until its fighter dies), 'now' (at once).
-// pick: the player then chooses one fighter ('foe': one of the enemy's). bot: how much the bot wants it (0–10).
-// sum: what one copy of a card that adds up gives; the card then also shows the total. {name} in a text is the tuning value of that name above, {name%} the same in per cent.
-window.BUFFS = [
-  { id: 'm24', name: tr('Снайпер'), kind: 'gun', lasts: 'death', pick: true, weapon: 'sniper', bot: 7, text: tr('Винтовка M24 одному бойцу. В магазине её нет.') },
-  { id: 'm1911', name: tr('Точный калибр'), kind: 'gun', lasts: 'death', pick: true, weapon: 'p_heavy', bot: 4, text: tr('Пистолет M1911 одному бойцу: шанс крита +{buff_pistol_head%}.') },
-  { id: 'm4', name: tr('Подарок: M4A1'), kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_b', bot: 8, text: tr('Винтовка M4A1 одному бойцу бесплатно.') },
-  { id: 'ak', name: tr('Подарок: AK-47'), kind: 'gun', lasts: 'death', pick: true, weapon: 'rifle_a', bot: 8, text: tr('Автомат AK-47 одному бойцу бесплатно.') },
-  { id: 'crit', name: tr('Тренер: крит'), kind: 'fight', lasts: 'match', bot: 6, sum: '+{buff_coach_head%}', text: tr('Шанс крита (в голову) +{buff_coach_head%} всем бойцам.') },
-  { id: 'aim', name: tr('Тренер: точность'), kind: 'fight', lasts: 'match', bot: 7, sum: '+{buff_coach_aim%}', text: tr('Точность +{buff_coach_aim%} всем бойцам.') },
-  { id: 'react', name: tr('Тренер: реакция'), kind: 'fight', lasts: 'match', bot: 7, sum: tr('−{buff_coach_react} с'), text: tr('Реакция быстрее на {buff_coach_react} с у всех бойцов.') },
-  { id: 'kit', name: tr('Сапёрный набор'), kind: 'bomb', lasts: 'round', bot: 6, text: tr('Атаке: обезвреживание вдвое быстрее. Защите: у врага оно в {buff_kit_def_mult} раза дольше.') },
-  { id: 'luck', name: tr('Удача'), kind: 'fight', lasts: 'round', pick: true, bot: 5, text: tr('Шанс крита +{buff_luck_head%} одному бойцу.') },
-  { id: 'killer', name: tr('Киллер'), kind: 'fight', lasts: 'match', pick: true, bot: 7, text: tr('За каждое убийство бойца: точность и крит +{buff_killer%}, реакция −{buff_killer_react} с.') },
-  { id: 'support', name: tr('Поддержка'), kind: 'fight', lasts: 'match', pick: true, bot: 5, text: tr('Одному бойцу: реакция −{buff_support_react} с за каждую его смерть в матче.') },
-  { id: 'dispel', name: tr('Дебаф'), kind: 'curse', lasts: 'now', pick: 'foe', bot: 0, text: tr('Снимает все бафы с одного бойца врага. Оружие остаётся.') },
-  { id: 'fearcrit', name: tr('Мандраж: крит'), kind: 'curse', lasts: 'match', bot: 6, sum: '−{buff_fear_head%}', text: tr('Шанс крита (в голову) −{buff_fear_head%} всем врагам.') },
-  { id: 'fearaim', name: tr('Мандраж: точность'), kind: 'curse', lasts: 'match', bot: 7, sum: '−{buff_fear_aim%}', text: tr('Точность −{buff_fear_aim%} всем врагам.') },
-  { id: 'fearreact', name: tr('Мандраж: реакция'), kind: 'curse', lasts: 'match', bot: 7, sum: tr('+{buff_fear_react} с'), text: tr('Реакция медленнее на {buff_fear_react} с у всех врагов.') },
-  { id: 'cash', name: tr('Чемодан денег'), kind: 'money', lasts: 'now', bot: 6, text: tr('+${buff_cash} в банк отряда.') },
-  { id: 'nades', name: tr('Ящик гранат'), kind: 'money', lasts: 'round', bot: 5, text: tr('Гранаты в магазине бесплатны.') },
-];
-window.BUFF_LASTS = { round: tr('на 1 раунд'), match: tr('до конца игры'), death: tr('до смерти бойца'), now: tr('сразу') };
+// The slot machines. A number is the chance of the symbol on one reel, per cent; each machine adds up to 100.
+// joker stands for the third of two equal symbols; three jokers bring a fourth fighter. coin: three give coin_prize coins. spin: three give a free spin.
+// cond: how worn a weapon or armour is: its share, magazines of ammunition in all, points of armour.
+window.SLOTS = {
+  gun: { p_heavy: 12, shotgun: 11, smg: 11, bizon: 9, ssg: 7, p90: 6, rifle_a: 5, rifle_b: 5, aug: 3, sniper: 1, joker: 16, coin: 7, spin: 7 },
+  armor: { helmet: 28, vest: 29, none: 13, joker: 16, coin: 7, spin: 7 },
+  zone: { mid: 24, short: 24, long: 24, joker: 16, coin: 6, spin: 6 },
+  nade: { flash: 22, smoke: 18, he: 18, molotov: 12, joker: 16, coin: 7, spin: 7 },
+  cond: { new: { odds: 35, mags: 2, armor: 100, name: tr('новое') }, mid: { odds: 40, mags: 1, armor: 50, name: tr('среднее') }, worn: { odds: 25, mags: 0.5, armor: 10, name: tr('поношенное') } },
+};

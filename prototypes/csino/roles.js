@@ -345,7 +345,7 @@ function runCalls() {
     if (c.done || state.t < c.at) continue; c.done = true;
     const mine = units.filter(u => u.alive && u.side === c.side);
     if (c.side === 'atk' && c.type === 'push') for (const u of mine) { Object.assign(u, { help: null, task: 'defuse', move: 'run', check: false, wait: 0, checking: null, reached: true, mode: 'arrived', path: null }); }
-    if (c.side === 'atk' && c.type === 'save') for (const u of mine) { u.help = null; u.mode = 'save'; u.wait = 0; u.defusing = false; if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; } setPath(u, { x: spawnPts[u.i].x, z: spawnPts[u.i].z }, 0); }
+    if (c.side === 'atk' && c.type === 'save') for (const u of mine) { u.help = null; u.mode = 'save'; u.wait = 0; u.defusing = false; if (bomb.defuser === u) { bomb.defuser = null; bomb.progress = 0; } setPath(u, { x: u.trail[0].x, z: u.trail[0].z }, 0); }
     if (c.side === 'def' && c.type === 'retake') state.plantAlarm = state.recall = true;
     if (c.side === 'def' && c.type === 'collapse') { const at = state.contact.def || { x: bomb.x, y: bomb.y, z: bomb.z };
       for (const u of mine) { const s = freeSlotNear(at, u); if (s) { u.slot = s.name; u.mode = 'relocate'; u.hidden = false; u.retook = true; setPath(u, { x: s.x, z: s.z }, s.y); } } }
@@ -373,9 +373,9 @@ function settle(winner, how) {
   lose.loss = Math.min(4, lose.loss + 1); win.loss = Math.max(0, win.loss - 1);
   for (const u of units) {
     const f = u.ref;
-    if (!u.alive) f.gift = null;
-    f.own = u.alive ? { weapon: f.weapon, armor: u.armor > 0 ? f.armor : 0, util: Object.fromEntries(u.nades.filter(n => !n.thrown).map(n => [n.type, true])) } : { weapon: STARTER, armor: 0, util: {} };
-    f.weapon = f.own.weapon; f.armor = f.own.armor; f.util = { ...f.own.util }; aimNades(f);
+    f.own = u.alive ? { weapon: f.weapon, ammo: u.stock === Infinity ? 0 : u.stock, cond: f.cond, armor: u.armor >= 1 ? f.armor : 0, pts: Math.max(0, Math.floor(u.armor)), util: Object.fromEntries(u.nades.filter(n => !n.thrown).map(n => [n.type, true])) } : bare();
+    if (!f.own.ammo) Object.assign(f.own, { weapon: STARTER, cond: 'new' }); // an empty gun is thrown away
+    Object.assign(f, f.own, { util: { ...f.own.util } }); aimNades(f);
   }
   { const p = sideOwner('atk'); p.past.unshift(state.held); p.past.length = Math.min(5, p.past.length); }
   for (const p of match.players) { p.ghosts.unshift([...state.spotted[p.side].values()]); p.ghosts.length = Math.min(2, p.ghosts.length); }

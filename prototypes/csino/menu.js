@@ -6,19 +6,16 @@
 const MENU = { on: false, page: 'main', then: null, wasMuted: false };
 /** Is there a match to go back to? */
 const menuHeld = () => !!match && !match.over && scene !== 'title' && scene !== 'club' && scene !== 'wait';
-/** Does the menu stop the game's time? Not in a match over the network: the other player goes on. */
-const menuStops = () => MENU.on && !(match && match.mode === 'net' && menuHeld());
+/** The menu stops the game's time. */
+const menuStops = () => MENU.on;
 const LANGS = [['ru', 'Русский'], ['en', 'English']]; // each by its own name, whatever the language now
 const menuButton = (act, text, attrs = '') => `<button data-act="${act}" ${attrs}>${text}</button>`;
 const MENU_PAGES = {
   main: () => menuButton('continue', tr('Продолжить'), menuHeld() ? 'class="go"' : 'disabled')
     + menuButton('atk', tr('Старт за атаку')) + menuButton('def', tr('Старт за защиту'))
     + menuButton('lang', LANGS.find(l => l[0] === LANG)[1], `aria-label="${tr('Язык')}: ${LANGS.find(l => l[0] === LANG)[1]}"`)
-    + menuButton('learn', tr('Обучение')) + menuButton('net', tr('Игра по сети')) + menuButton('exit', tr('Выход')),
+    + menuButton('two', tr('Вдвоём за одним экраном')) + menuButton('exit', tr('Выход')),
   lang: () => LANGS.map(([id, name]) => menuButton('lang:' + id, name, `lang="${id}" aria-pressed="${id === LANG}"`)).join('') + menuButton('back', tr('← Назад')),
-  // over the network the game plays only where something carries the messages: on patch.gg, or with a server of our own (net.js)
-  net: () => (NET.can ? menuButton('room', tr('Открыть комнату')) + menuButton('code', tr('Войти по коду')) : menuButton('patch', tr('Играть на patch.gg ↗')))
-    + menuButton('two', tr('Вдвоём за одним экраном')) + menuButton('back', tr('← Назад')),
   sure: () => menuButton('continue', tr('Продолжить матч'), 'class="go"') + menuButton('drop', tr('Бросить матч')) + menuButton('back', tr('← Назад')),
   bye: () => menuButton('return', tr('Вернуться в игру')),
 };
@@ -47,12 +44,7 @@ function menuClick(act) {
   else if (what === 'back') { MENU.then = null; drawMenu('main'); }
   else if (what === 'atk' || what === 'def') menuStart(MENU_RUN.match('bot', what));
   else if (what === 'two') menuStart(MENU_RUN.match('hotseat', 'atk'));
-  else if (what === 'learn') menuStart(learnStart);
   else if (what === 'lang') { if (!arg) drawMenu('lang'); else if (arg === LANG) drawMenu('main'); else menuStart(MENU_RUN.lang(arg)); }
-  else if (what === 'net') drawMenu('net');
-  else if (what === 'room') menuStart(() => netOpen(null));
-  else if (what === 'code') menuStart(netAskCode);
-  else if (what === 'patch') window.open(GAME.online, '_blank', 'noopener');
   else if (what === 'drop') { const run = MENU.then; toTitle(); closeMenu(); run(); }
   else if (what === 'exit') leaveGame();
   else if (what === 'return') { setMuted(MENU.wasMuted); drawMenu('main'); }

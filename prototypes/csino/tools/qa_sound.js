@@ -13,8 +13,7 @@ const { chromium, devices } = require('playwright'), path = require('path');
   await p.evaluate(() => { const an = audio.ac.createAnalyser(); an.fftSize = 32768; window.peak = 0; window.pre = an; audio.out.connect(an); const d = new Float32Array(32768); setInterval(() => { an.getFloatTimeDomainData(d); for (const v of d) peak = Math.max(peak, Math.abs(v)); }, 300);
     // the drawing is far too slow without a video card: run the rules by the real clock, draw nothing
     renderer.render = () => {}; window.count = {}; const ps = SND.log.push.bind(SND.log); SND.log.push = k => { count[k] = (count[k] || 0) + 1; return ps(k); }; });
-  if (await p.$('[data-buff]')) { const id = await p.evaluate(() => me().hand.find(i => !BUFF(i).pick) || me().hand[0]); await p.click(`[data-buff="${id}"]`); await p.waitForTimeout(300); if (await p.$('[data-give="0"]')) await p.click('[data-give="0"]'); }
-  await p.click('[data-step=buy]'); await p.click('[data-preset=full]'); await p.click('[data-step=plan]'); await p.waitForTimeout(300); await p.click('[data-ready]');
+  await p.evaluate(() => game.machines()); await p.click('[data-step=plan]'); await p.waitForTimeout(300); await p.click('[data-ready]');
   for (let k = 0; k < (+process.argv[4] || 110); k++) { await p.waitForTimeout(1000); if (await p.evaluate(() => scene !== 'play')) break; }
   await p.waitForTimeout(1500);
   console.log(side, JSON.stringify(await p.evaluate(() => ({ scene, t: state.t, count, kills: state.kills.length, heads: state.kills.filter(k => k.head).length, peakBeforeLimiter: +peak.toFixed(2), music: SND.log.filter(k => /^(music|synth)_/.test(k)) }))));

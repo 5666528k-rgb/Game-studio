@@ -12,16 +12,14 @@ function startRound() {
   state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
   clearDrops(); smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan(); clearReview();
-  // the bank pays for what was bought; from now on the squad owns it
-  for (const p of match.players) { p.bank -= spentOf(p); for (const f of p.squad) { f.byHand = false; f.own = { weapon: f.weapon, armor: f.armor, util: { ...f.util } }; if (f.gift && f.gift.weapon !== f.weapon) f.gift = null; } }
-  for (const p of match.players) if (hasBuff(p, 'dispel')) stripBuffs(foeOf(p), p.buff.f);
+  for (const p of match.players) for (const f of p.squad) f.own = { weapon: f.weapon, ammo: f.ammo, cond: f.cond, armor: f.armor, pts: f.pts, util: { ...f.util } };
   const thrown = match.players.map(p => p.side === 'def' && !p.human ? planNades(p).filter(n => p.squad[n.i].stance === 'support') : planNades(p)); // the bot's other defenders throw on contact, as before
   for (const p of match.players) for (const f of p.squad) {
     const i = f.i, L = legacy(f, p);
     // defenders start on their spots (the person's rule); attackers start on their spawn
-    const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startPts(f.side)[i], path = f.side === 'def' ? [p0] : routeFor({ zone: f.zone, looks: L.looks }, i).slice(), way = f.side === 'atk' && routeFor({ zone: f.zone, looks: L.looks }, i);
+    const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startOf(f), path = f.side === 'def' ? [p0] : routeFor({ zone: f.zone, looks: L.looks }, i).slice(), way = f.side === 'atk' && routeFor({ zone: f.zone, looks: L.looks }, i);
     path.knifeLen = way ? way.knifeLen : 0; path.runLen = way ? way.runLen : 0;
-    const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : p0.look[0], path, pi: 1,
+    const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, magOf: f.weapon, mag: f.weapon === STARTER ? W(STARTER).mag : Math.min(W(f.weapon).mag, f.ammo), stock: f.weapon === STARTER ? Infinity : f.ammo, reload: 0, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : p0.look[0], path, pi: 1,
       nades: L.nades.map(n => { const q = thrown[p.k].find(m => m.i === i && m.t === n.type); return { ...n, thrown: false, from: q ? q.from : null, at: q ? q.at : null, pop: q ? q.pop : null, hand: !!q && q.hand, time: q && q.hand && f.nadeTime[n.type] || null, pin: f.nadeSet && f.nadeSet[n.type] ? f.nadeFrom[n.type] : null }; }), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
       knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: !!L.hides, moves: 0, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), lead: null, odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
@@ -33,14 +31,28 @@ function startRound() {
 }
 const weaponOf = u => W(u.primary || u.pistol);
 const enemies = u => units.filter(e => e.alive && e.side !== u.side);
-// ---- Magazines (the person's rule, 2026-12-27): rounds are counted, spare ones are not ----
-/** Rounds left in the gun he holds. Another gun in his hands comes with a full magazine. */
-function rounds(u) { const w = weaponOf(u); if (u.magOf !== w.id) { u.magOf = w.id; u.mag = w.mag; u.reload = 0; } return u.mag; }
-function startReload(u) { if (u.reload > 0 || rounds(u) >= weaponOf(u).mag) return; u.reload = weaponOf(u).load; u.duckTried = false; u.burst = 0; if (u.side === state.side || u.seen) reloadSound(u); events.push({ t: state.t, type: 'reload', by: u.name, left: u.mag }); }
+// ---- Magazines (the person's rule, 2026-12-30): a gun off the machine has two magazines, one or half of one; the free pistol never runs dry ----
+/** Rounds in the magazine of the gun he holds; u.stock: all he has for it, these included. */
+const rounds = u => u.mag;
+/** Put a gun into his hands with this many rounds in all. */
+function takeGun(u, id, stock, mag = W(id).mag, cond = 'new') {
+  const w = W(id); if (w.cls === 'pistol') { u.primary = null; u.pistol = id; } else u.primary = id;
+  Object.assign(u, { magOf: id, stock: w.starter ? Infinity : stock, reload: 0, burst: 0, fireCd: 0 }); u.mag = Math.min(mag, w.mag, u.stock); u.ref.weapon = id; u.ref.cond = cond;
+}
+function startReload(u) {
+  if (u.reload > 0 || u.mag >= weaponOf(u).mag) return;
+  if (u.stock <= u.mag) { if (u.mag <= 0) outOfAmmo(u); return; }
+  u.reload = weaponOf(u).load; u.duckTried = false; u.burst = 0; if (u.side === state.side || u.seen) reloadSound(u); events.push({ t: state.t, type: 'reload', by: u.name, left: u.mag });
+}
+/** Not a round left: the gun goes away and the free pistol comes out. */
+function outOfAmmo(u) {
+  const old = weaponOf(u).id; takeGun(u, STARTER, Infinity); u.fireCd = tune.draw_time; if (u.role === 'sniper') Object.assign(u, legacyRole(u));
+  events.push({ t: state.t, type: 'dry', by: u.name, side: u.side, old });
+}
 /** Hands on the magazine: goes on while he runs, not while he throws, defuses or plants. In a quiet moment he fills up a gun that runs low. */
 function reloadStep(u, dt) {
-  rounds(u); if (u.defusing || u.planting || u.busy > 0) return;
-  if (u.reload > 0) { if ((u.reload -= dt) <= 0) { u.reload = 0; u.mag = weaponOf(u).mag; u.fireCd = 0; } }
+  if (u.defusing || u.planting || u.busy > 0) return;
+  if (u.reload > 0) { if ((u.reload -= dt) <= 0) { u.reload = 0; u.mag = Math.min(weaponOf(u).mag, u.stock); u.fireCd = 0; } }
   else if (!u.target && !u.hidden && u.mag <= weaponOf(u).mag * tune.reload_low && state.t - Math.max(u.lastShot, u.shotT) > tune.reload_quiet) startReload(u);
 }
 /** The nearest place, a few steps away, where none of these enemies sees him. */
@@ -154,7 +166,7 @@ function fire(u, e) {
   // behind low cover only the head shows: fewer hits, but every hit is in the head
   const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
   p = Math.max(p * tune.buff_aim_floor, p + u.bAcc);
-  u.burst++; u.lastShot = e.shotT = state.t; u.mag = rounds(u) - 1;
+  u.burst++; u.lastShot = e.shotT = state.t; u.mag--; u.stock--;
   shotSound(w, u);
   let hitAny = false;
   for (let k = 0; k < (w.pellets || 1); k++) {
@@ -273,11 +285,11 @@ function hurt(e, dmg, by, what, head) {
   if (e.hp <= 0) {
     recDeath(e, by, what, head);
     e.alive = false; e.defusing = false; e.help = null; if (e.loot) endLoot(e);
-    const gun = weaponOf(e).id; dropGun(e, gun, by && by !== e ? by : null, rounds(e)); e.unarmed = !W(gun).starter;
+    const gun = weaponOf(e).id; dropGun(e, gun, by && by !== e ? by : null, e.mag, e.stock); e.unarmed = !W(gun).starter;
     if (by && by.alive && by.side !== e.side && what !== 'HE' && los(eye(e), eye(by))) learn(e.side, by); // his last words: where it came from
     if (bomb.defuser === e) { bomb.defuser = null; bomb.progress = 0; }
     match.players[e.owner].stats[e.i].deaths++;
-    if (by && by !== e) { by.kills++; if (by.side !== e.side) { const st = match.players[by.owner].stats[by.i]; st.kills++; if (head) st.heads++; } if (by.side !== e.side) killerScores(by); }
+    if (by && by !== e) { by.kills++; if (by.side !== e.side) { const st = match.players[by.owner].stats[by.i]; st.kills++; if (head) st.heads++; } }
     state.kills.push({ t: state.t, by: by ? by.name : '', byAtk: by ? by.side === 'atk' : false, who: e.name, whoAtk: e.side === 'atk', what, head, owner: by && by.side !== e.side ? by.owner : null, wid: by ? weaponOf(by).id : null });
     if (by && by !== e) for (const a of units) if (a.alive && a.side === e.side && a.role === 'support' && Math.hypot(a.x - e.x, a.z - e.z) < tune.trade_range) { a.tradeOn = by; a.tradeT = state.t; }
     events.push({ t: state.t, type: 'kill', by: by && by.name, who: e.name });
@@ -297,12 +309,12 @@ const taken = []; // pictures of guns an unseen enemy has carried off: the playe
 const drops = []; // guns on the ground: {id, x, y, z, killer, m, by: the fighter going for it}
 function clearDrops() { for (const d of [...drops, ...taken]) scene3.remove(d.m); drops.length = taken.length = 0; }
 /** Lay a weapon on the ground at a fighter's feet. The free pistol is worth nothing to anyone and stays with him. */
-function dropGun(u, id, killer, mag) {
-  if (W(id).starter) return;
+function dropGun(u, id, killer, mag, stock, cond = u.ref.cond) {
+  if (W(id).starter || !(stock > 0)) return;
   const m = new THREE.Group(), src = gunHeld[id], a = u.face + 0.9;
   if (src) { const g = src.clone(), k = 1.35 * ARMORY.hold[id].len / src.userData.size.x; g.scale.multiplyScalar(k); g.rotation.x = -Math.PI / 2; m.add(g); } // a third larger than life, to be seen from above
   const ring = ringMesh(0.75, 0xffd84a, 0.07, 0.8); ring.position.y = 0.02; m.add(ring);
-  const d = { id, x: u.x, y: u.y, z: u.z, killer: killer || null, from: u, mag, m, by: null };
+  const d = { id, x: u.x, y: u.y, z: u.z, killer: killer || null, from: u, mag, stock, cond, m, by: null };
   const q = nodePos(snap(u.x + Math.sin(a) * 1.1, u.z + Math.cos(a) * 1.1, u.y)), on = farFrom(q, u) < 1.6 && Math.abs(q.y - u.y) < 0.5 ? q : u; // beside the body, clear of its cross, never inside a wall
   m.position.set(on.x, on.y + 0.09, on.z); m.rotation.y = a; scene3.add(m); drops.push(d);
   m.visible = !u.alive || match.spectate || u.side === state.side || !!u.seen; // what an unseen enemy throws down shows once somebody looks there
@@ -345,11 +357,10 @@ function goLoot(u, dt) {
   const d = u.loot;
   if (u.mode !== 'loot' || !drops.includes(d) || !freeToLoot(u) || inFlames(d) || !u.path) { endLoot(u); return false; }
   if (u.pi < u.path.length) { followPath(u, dt, 'run'); return true; }
-  const old = weaponOf(u).id, left = rounds(u), w = W(d.id), shown = match.spectate || u.side === state.side; drops.splice(drops.indexOf(d), 1);
+  const old = weaponOf(u).id, left = u.mag, rest = u.stock, worn = u.ref.cond, w = W(d.id), shown = match.spectate || u.side === state.side; drops.splice(drops.indexOf(d), 1);
   if (shown || inView(d) || !d.m.visible) scene3.remove(d.m); else taken.push(d);
-  if (w.cls === 'pistol') { u.primary = null; u.pistol = w.id; } else u.primary = w.id;
-  u.ref.weapon = w.id; if (u.role === 'sniper' && w.cls !== 'sniper') Object.assign(u, legacyRole(u)); u.ref.gift = null; u.burst = 0; u.fireCd = 0; Object.assign(u, buffMods(match.players[u.owner], u.ref)); // his from now on, also next round if he lives
-  rounds(u); u.mag = d.mag ?? w.mag; dropGun(u, old, null, left); u.busy = tune.pickup_time; events.push({ t: state.t, type: 'pickup', by: u.name, side: u.side, gun: w.id, old });
+  takeGun(u, w.id, d.stock, d.mag, d.cond); if (u.role === 'sniper' && w.cls !== 'sniper') Object.assign(u, legacyRole(u));  Object.assign(u, buffMods(match.players[u.owner], u.ref)); // his from now on, also next round if he lives
+  dropGun(u, old, null, left, rest, worn); u.busy = tune.pickup_time; events.push({ t: state.t, type: 'pickup', by: u.name, side: u.side, gun: w.id, old });
   if (shown) { toast(tr`${u.name} подобрал ${w.name}`); tone(740, 0.07, 'triangle', 0.15); }
   endLoot(u); anim(u, 'crouch_idle'); return true;
 }
@@ -373,7 +384,7 @@ function throwAt(k, i, t, at) {
   n.target = at; u.face = Math.atan2(at.x - u.x, at.z - u.z); throwNade(u, n); return true;
 }
 /** The throw the player asks for by hand. */
-const handThrow = (k, i, t, at) => match.mode === 'net' ? give({ c: 'throw', i, t, at }) : throwAt(k, i, t, at);
+const handThrow = (k, i, t, at) => throwAt(k, i, t, at);
 function popNade(g) {
   if (g.type !== 'smoke') scareHens(g.to.x, g.to.z, tune.hen_noise * 1.4);
   scene3.remove(g.m);
@@ -515,7 +526,7 @@ function fogMats(root) {
 /** Cast rays from every living fighter of the player's side over the sight grid; smoke stops them. While the round is bought and planned everything is under the fog but a small light around the own squad (the person's rule, 2026-12-23). */
 function updateFog() {
   if (!FOG.tex) return;
-  const plan = scene === 'plan', on = plan || scene === 'play' && state.phase !== 'plan' && !match.spectate; FOG.u.fogOn.value = on ? 1 : 0;
+  const plan = scene === 'plan', on = plan && !(planStep === 'plan' && state.side === 'atk') || scene === 'play' && state.phase !== 'plan' && !match.spectate; FOG.u.fogOn.value = on ? 1 : 0;
   if (!on) return;
   const eyes = units.filter(u => u.alive !== false && u.side === state.side).map(u => plan ? { x: u.view.wrap.position.x, z: u.view.wrap.position.z } : u);
   if (plan) { const key = eyes.map(e => e.x.toFixed(1) + ',' + e.z.toFixed(1)).join(' '); if (key === FOG.key) return; FOG.key = key; FOG.last = -9; }

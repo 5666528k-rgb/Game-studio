@@ -20,7 +20,7 @@ const { chromium, devices } = require('playwright'); const path = require('path'
     wrap('texImage2D', function (a) { if (a[1] === 0 && a.length > 6) put(this, a[2], a[3], a[4], 1); });
   });
   const t0 = Date.now(); await p.goto('file://' + dir + '/index.html?' + q); await p.waitForFunction(() => !document.getElementById('load'), null, { timeout: 280000 }); const load = Date.now() - t0;
-  await p.evaluate(() => { window.requestAnimationFrame = () => 0; game.newMatch('bot', 'atk'); game.card(); game.preset('full'); game.ready(); game.step(5, false); game.look(27, 45); });
+  await p.evaluate(() => { window.requestAnimationFrame = () => 0; game.newMatch('bot', 'atk'); game.machines(); game.ready(); game.step(5, false); game.look(27, 45); });
   const r = await p.evaluate(() => { const by = {}; let mb = 0; for (const t of __tex.values()) { mb += t.mb; const k = t.w + 'x' + t.h + ' ' + t.fmt; (by[k] = by[k] || [0, 0])[0]++; by[k][1] += t.mb; } return { mb, n: __tex.size, by, info: { ...renderer.info.render, geometries: renderer.info.memory.geometries } }; });
   console.log(mode, 'load', load, 'ms (software drawing), files', (net / 1048576).toFixed(1), 'MB, textures', r.n, r.mb.toFixed(0), 'MB', JSON.stringify(r.info));
   for (const [k, v] of Object.entries(r.by).sort((a, b) => b[1][1] - a[1][1]).slice(0, 14)) console.log('  ', k, 'x' + v[0], v[1].toFixed(1), 'MB');

@@ -16,6 +16,6 @@ const { chromium } = require('playwright'), path = require('path');
       out[k] = { seconds: +len.toFixed(2), quietest: lo(all), quietestAtJoint: lo(near), biggestJump: hi(all), jumpAtJoint: hi(near) }; }
     return JSON.stringify(out, null, 1); }));
   const seen = async n => { await p.evaluate(() => game.step(1, false)); await p.waitForTimeout(1200); await p.evaluate(() => game.step(1, false)); console.log(n, await p.evaluate(() => `${scene}: ${MUSIC.now}, decoded: ${Object.keys(SND.buf).filter(k => /^music/.test(k))}`)); };
-  await seen('menu'); await p.evaluate(() => { game.newMatch('bot', 'atk'); game.card(); game.preset('full'); }); await seen('buy'); await p.evaluate(() => game.ready()); await seen('fight');
+  await seen('menu'); await p.evaluate(() => { game.newMatch('bot', 'atk'); game.machines(); }); await seen('plan'); await p.evaluate(() => game.ready()); await seen('fight');
   await p.evaluate(() => { for (let k = 0; k < 120 && scene === 'play'; k++) game.step(60, false); }); await seen('after'); console.log(logs.join('\n') || 'no errors'); await b.close();
 })();

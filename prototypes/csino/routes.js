@@ -124,14 +124,14 @@ function laneCost(path, a, b) {
 const lineCache = {};
 /** A line from a point through a zone to the bomb. names: the hiding places he looks into on the way (none: the shortest way). */
 function lineFrom(from, zone, names) {
-  const z = MAPDATA.zones.find(q => q.id === zone), tight = tightRoute(routePath(from, z)), out = names === null ? tight : wideRoute(tight, names);
+  const z = MAPDATA.zones.find(q => q.id === zone), tight = tightRoute(routePath(from, z, !zoneStart[zone])), out = names === null ? tight : wideRoute(tight, names);
   out.knifeLen = out.runLen = lenTo(out, z.runTo); return out;
 }
 /** The names of the hiding places in sight on a zone's short way that a fighter would look into. looks: 'all', 'past' or 'none'; past: a set of names. */
 function lookNames(looks, past, path) { return looks === 'none' ? [] : Object.keys(sightsOn(path)).filter(n => looks === 'all' || past.has(n)).sort(); }
 /** Fighter i's line from the start of the attack, kept once laid. */
 function lineFor(zone, i, looks = 'none', past = new Set()) {
-  const k0 = i + ':' + zone, tight = lineCache[k0] || (lineCache[k0] = lineFrom(spawnPts[i], zone, null)), names = lookNames(looks, past, tight); if (!names.length) return tight;
+  const k0 = i + ':' + zone, tight = lineCache[k0] || (lineCache[k0] = lineFrom(zoneStart[zone][i], zone, null)), names = lookNames(looks, past, tight); if (!names.length) return tight;
   const k = k0 + ':' + names.join(); if (lineCache[k]) return lineCache[k];
   const out = wideRoute(tight, names); if (out !== tight) out.knifeLen = out.runLen = lenTo(out, MAPDATA.zones.find(q => q.id === zone).runTo); return lineCache[k] = out;
 }
@@ -499,7 +499,7 @@ function drawTimer() {
   const sig = [H, top, left, want, k, late, set, own && f.own.util[nt.t]].join(); if (box.dataset.at === sig) return; box.dataset.at = sig; box.hidden = false;
   box.style.cssText = `left:${left}px;top:${top}px;height:${H}px;--k:${k};--c:${NADE_COL[nt.t]}`;
   box.querySelector('b').textContent = want === null ? '—' : boomSecs(want); box.querySelector('small').textContent = !n ? (f.side === 'def' && !f.slot ? tr('сначала поставьте бойца') : tr('нет места для броска')) : late ? tr('раньше не успеет') : tr('бросок');
-  const sell = box.querySelector('[data-ntsell]'); sell.hidden = live || !!f.own.util[nt.t]; const bar = box.querySelector('.tr'); bar.setAttribute('aria-valuemin', from); bar.setAttribute('aria-valuemax', hi); bar.setAttribute('aria-valuenow', Math.round(want || lo)); bar.setAttribute('aria-valuetext', want === null ? '' : boomSecs(want));
+  const bar = box.querySelector('.tr'); bar.setAttribute('aria-valuemin', from); bar.setAttribute('aria-valuemax', hi); bar.setAttribute('aria-valuenow', Math.round(want || lo)); bar.setAttribute('aria-valuetext', want === null ? '' : boomSecs(want));
 }
 /** The second under the finger. */
 function timerAt(e) { const r = $('#ntime .tr').getBoundingClientRect(), lo = tune.nade_time_min, hi = tune.nade_time_max, v = Math.round(lo + (hi - lo) * Math.max(0, Math.min(1, (r.bottom - 9 - e.clientY) / (r.height - 18)))); nt.want = state.phase === 'live' ? Math.min(hi, Math.max(v, Math.ceil(state.t))) : v; }

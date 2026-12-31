@@ -9,9 +9,9 @@ fs.rmSync(web, { recursive: true, force: true }); fs.mkdirSync(web, { recursive:
 const squeeze = (code, loader) => transformSync(code, { loader, minifyWhitespace: true, legalComments: 'none', charset: 'utf8', target: 'es2022' }).code;
 const put = (rel, data) => { const f = path.join(web, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, data); };
 const DATA = /\.glb\.js$|^assets\/(skin|floor|sound|music|nav)\.js$|^vendor\//; // already packed
-for (const dir of ['', 'assets', 'assets/cards', 'assets/ui', 'vendor']) for (const name of fs.readdirSync(path.join(game, dir))) {
+for (const dir of ['', 'assets', 'assets/ui', 'vendor']) for (const name of fs.readdirSync(path.join(game, dir))) {
   const rel = path.posix.join(dir, name), src = path.join(game, rel);
-  if (!/\.(js|css|jpg|webp|html)$/.test(name) || /\.test\.js$/.test(name) || rel === 'vendor/colyseus.js') continue; // Colyseus is only for our own server
+  if (!/\.(js|css|jpg|webp|html)$/.test(name) || /\.test\.js$/.test(name)) continue;
   if (name.endsWith('.js') && !DATA.test(rel)) put(rel, squeeze(fs.readFileSync(src, 'utf8'), 'js'));
   else if (name.endsWith('.css')) put(rel, squeeze(fs.readFileSync(src, 'utf8'), 'css'));
   else if (name === 'index.html') {

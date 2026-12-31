@@ -5,7 +5,7 @@ const params = new URLSearchParams(location.search);
 const tune = new Proxy({}, { get: (_, k) => CONFIG[k].value }); // live: tune.speed is CONFIG.speed.value
 const STEP = 1 / 60;            // simulation step in seconds; motion is per second, never per frame
 const TITLE = GAME.name;
-document.documentElement.lang = LANG; document.querySelector('#lbar [data-learn=skip]').textContent = tr('Пропустить'); document.querySelector('#radar').setAttribute('aria-label', tr('Радар')); document.querySelector('#ntime .tr').setAttribute('aria-label', tr('Время броска')); document.querySelector('#ntime button').textContent = tr('Вернуть');
+document.documentElement.lang = LANG; document.querySelector('#radar').setAttribute('aria-label', tr('Радар')); document.querySelector('#ntime .tr').setAttribute('aria-label', tr('Время броска'));
 const TOUCH = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
 const clock = window.GAME_CLOCK || { now: () => performance.now() / 1000 }; // a check may inject one
 const CHEAP = params.get('render') === 'cheap'; // a headless shot or check: 3D draws cheap; players never see it
@@ -245,9 +245,9 @@ function zoneAt(x, z, y) {
   return MAPDATA.zones[ZONE_OF[i] - 1] || null;
 }
 /** Path from a point through a zone's route to the bomb. */
-function routePath(from, zone) {
+function routePath(from, zone, viaArea = false) { // viaArea: only from the far start of the attack
   const pts = [from]; let cur = snap(from.x, from.z, from.y);
-  { const c = areaCentre(zone.areas[0]), nz = snap(c.x, c.z, 0); const seg = astar(cur, nz); if (seg) { pts.push(...seg.slice(1)); cur = nz; } }
+  if (viaArea) { const c = areaCentre(zone.areas[0]), nz = snap(c.x, c.z, 0); const seg = astar(cur, nz); if (seg) { pts.push(...seg.slice(1)); cur = nz; } }
   for (const [cell, lvl] of zone.route) {
     const c = cellPos(cell), nx = snap(c.x, c.z, LVLY(lvl));
     const seg = astar(cur, nx); if (!seg) continue;

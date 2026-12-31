@@ -1,16 +1,16 @@
 <!doctype html>
 <!-- PROTOTYPE - NOT FOR PRODUCTION -->
-<!-- Question: Держит ли PvP-дуэль 1 на 1 (матч из 16 раундов, общий банк, 3 решения на бойца, колл капитана) внимание двух игроков? -->
-<!-- Date: 2026-12-21 (grown from the round prototype of 2026-12-15) -->
+<!-- Question: Держит ли внимание автобаттлер 3 на 3, где снаряжение и зоны дают игровые автоматы? -->
+<!-- Date: 2026-12-31 (version 0.2, grown from prototypes/duel 0.1) -->
 <html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Autochess: Battle for Dust</title>
+<title>CSino Autochess</title>
 <link rel="preload" as="image" href="assets/ui/splash.jpg" media="(min-aspect-ratio: 1/1)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/ui/splash-tall.jpg" media="(max-aspect-ratio: 1/1)" fetchpriority="high">
-<meta name="claude:search" content="Браузерная 3D тактическая дуэль 1 на 1: два капитана по пять бойцов, матч из 16 раундов, общий банк, стойки, гранаты на карту, колл капитана, игра против бота или вдвоём за одним экраном. Состав собирают из карточек игроков с точностью, реакцией и хедшотами.">
+<meta name="claude:search" content="Браузерный 3D автобаттлер: два капитана по три бойца, матч из 16 раундов. Оружие, броню, зоны и гранаты каждый раунд дают игровые автоматы за монеты. Игра против компьютера или вдвоём за одним экраном.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -24,7 +24,6 @@
   <footer id="foot"></footer>
 </div>
 <div id="topbar" hidden></div>
-<div id="wpop" hidden></div>
 <div id="dock" hidden></div>
 <div id="buy" hidden></div>
 <div id="draft" hidden></div>
@@ -33,20 +32,17 @@
 <div id="dossier" hidden></div>
 <div id="replay" hidden></div>
 <div id="feed"></div>
-<div id="lbar" hidden><div id="lwhat"></div><button data-learn="skip">Пропустить</button></div>
-<div id="coach" role="status" hidden></div>
-<div id="lring" hidden></div>
 <canvas id="radar" hidden aria-label="Радар"></canvas>
 <div id="ghost"></div>
 <div id="nmarks" hidden></div>
-<div id="ntime" hidden><b></b><small></small><div class="tr" role="slider" tabindex="0" aria-orientation="vertical"><i></i><u></u></div><button data-ntsell></button></div>
+<div id="ntime" hidden><b></b><small></small><div class="tr" role="slider" tabindex="0" aria-orientation="vertical"><i></i><u></u></div></div>
 <div id="overlay" hidden><div class="box" id="obox"></div></div>
 <div id="menu" class="splash" hidden><nav></nav></div>
-<div id="load" class="splash"><h1 class="logo">Autochess<small>Battle for Dust <i>v.0.1</i></small></h1><div id="lt" role="status">LOADING</div><div id="bar"><i></i></div></div>
+<div id="load" class="splash"><h1 class="logo">CSino<small>Autochess <i>v.0.2</i></small></h1><div id="lt" role="status">LOADING</div><div id="bar"><i></i></div></div>
 <script>
 // The bar while the page's own files come in, the longest part of the loading: each file counts by its size, the rest of the bar is boot()'s.
 const LOADED = { got: 0, all: 0, show(k, say = 'LOADING') { const b = document.querySelector('#bar i'); if (b) { b.style.width = k * 100 + '%'; document.querySelector('#lt').textContent = say + ' ' + Math.round(k * 100) + '%'; } } };
-LOADED.of = 0.65; LOADED.total = 24.35; // the share of the bar, and what data-mb below add up to
+LOADED.of = 0.65; LOADED.total = 26.21; // the share of the bar, and what data-mb below add up to
 document.addEventListener('load', e => { const mb = e.target.dataset && +e.target.dataset.mb; if (mb) LOADED.show(LOADED.of * Math.min(1, (LOADED.got += mb) / LOADED.total)); }, true);
 </script>
 <script src="vendor/three.js" data-mb="1.11"></script>
@@ -55,7 +51,6 @@ document.addEventListener('load', e => { const mb = e.target.dataset && +e.targe
 <script src="i18n.js"></script>
 <script src="config.js"></script>
 <script src="players.js"></script>
-<script src="net.js"></script>
 <script src="assets/sound.js" data-mb="0.46"></script>
 <script src="assets/music.js" data-mb="2.95"></script>
 <script src="snd.js"></script>
@@ -63,7 +58,6 @@ document.addEventListener('load', e => { const mb = e.target.dataset && +e.targe
 <script src="routes.js"></script>
 <script src="replay.js"></script>
 <script src="dossier.js"></script>
-<script src="learn.js"></script>
 <script src="menu.js"></script>
 <script src="assets/nav.js" data-mb="0.11"></script>
 <script src="assets/map.glb.js" data-mb="1.06"></script>
@@ -71,11 +65,12 @@ document.addEventListener('load', e => { const mb = e.target.dataset && +e.targe
 <script src="assets/floor.js" data-mb="3.23"></script>
 <script src="assets/props.glb.js" data-mb="7.85"></script>
 <script src="assets/icons.js"></script>
-<script src="assets/guns.glb.js" data-mb="4.96"></script>
+<script src="assets/guns.glb.js" data-mb="6.86"></script>
 <script src="assets/nades.glb.js" data-mb="0.69"></script>
 <script src="core.js"></script>
 <script src="view.js"></script>
 <script src="rules.js"></script>
+<script src="casino.js"></script>
 <script src="fight.js"></script>
 <script src="roles.js"></script>
 <script src="draw.js"></script>

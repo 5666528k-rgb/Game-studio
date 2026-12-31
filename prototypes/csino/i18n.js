@@ -6,7 +6,7 @@
 'use strict';
 (() => {
   const CYR = /[А-Яа-яЁё]/, node = typeof window === 'undefined';
-  const kept = k => { try { return localStorage.getItem('dust.' + k); } catch (e) { return null; } };
+  const kept = k => { try { return localStorage.getItem('csino.' + k); } catch (e) { return null; } };
   /** The language asked for in the address, else the chosen one, else the browser's; who has played before there was a choice keeps Russian. */
   function pick() {
     if (node) return 'ru';
@@ -16,7 +16,7 @@
   }
   const LANG = pick(), missing = new Set();
   // Kept from the first start: the lesson, once passed, reads as an old player's mark, and an English player would find the game in Russian the next time.
-  if (!node && !kept('lang') && !new URLSearchParams(location.search).has('lang')) try { localStorage.setItem('dust.lang', LANG); } catch (e) { /* a page without storage */ }
+  if (!node && !kept('lang') && !new URLSearchParams(location.search).has('lang')) try { localStorage.setItem('csino.lang', LANG); } catch (e) { /* a page without storage */ }
   /** Cut a text into [is it words, text]: tags other than a bare <b> stand apart, and so do the values of their attributes. */
   function pieces(s) {
     if (!/<[a-z/]/i.test(s)) return [[true, s]];

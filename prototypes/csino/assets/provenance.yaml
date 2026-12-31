@@ -97,6 +97,16 @@
   model: meshy
   date: 2026-12-22
   ships: true
+- path: "assets/guns.glb.js (gun_aug, gun_ssg, gun_p90, gun_bizon and their gunlod_*)"
+  origin: ai
+  tool: "relief models built by script from our own drawn weapon pictures, thinned with gltf-transform and meshoptimizer to 7000 and 1500 triangles, packed by tools/ktx.mjs"
+  date: 2026-12-31
+  ships: true
+- path: "assets/ui/slot-*.webp"
+  origin: ai
+  tool: "drawn slot machine cabinet and symbols supplied with the 0.2 design, cut and resized with sharp"
+  date: 2026-12-31
+  ships: true
 - path: assets/nades.glb.js
   origin: ai
   tool: "Meshy image-to-3d from our own drawn row of four grenades (30 credits), cut into four, 2500 triangles each and 1024 webp by tools/nades.mjs; original and task id in the project files, art/ui"
@@ -108,12 +118,6 @@
   tool: "tools/icons.js: side views of our own Meshy weapon models traced to flat silhouettes (potrace); the grenade, armour and person icons are drawn by hand as SVG in index.html; the person's CS2 photos were used only as a style reference, nothing traced from them"
   model: claude-opus-5-6
   date: 2026-12-23
-  ships: true
-- path: assets/cards/*.jpg
-  origin: code
-  tool: "tools/cards.js: 17 buff-card pictures rendered from our own weapon and fighter models and shapes built in code, brush filter on top; no image generator"
-  model: claude-opus-5-6
-  date: 2026-12-22
   ships: true
 - path: assets/skin.js
   origin: code

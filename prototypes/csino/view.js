@@ -63,8 +63,8 @@ function faceSide() {
 function frameMap() {
   faceSide();
   const m = document.body.classList.contains('m'); if (scene === 'plan') { holdView(); applyView(); }
-  if (state && state.phase === 'plan' && bomb && (state.side === 'def' || !m)) { // planning: every hiding place in the open part of the screen
-    const [x, z, w, d] = MAPDATA.plan_view, H = fitDist(w, d); controls.target.set(x, 0, z); cam.position.set(x, H, z + nearZ() * H * 0.1); return; }
+  if (state && state.phase === 'plan' && bomb && (state.side === 'def' || planStep === 'plan')) { // planning: every hiding place, for the attack also its starts, in the open part of the screen
+    const [x, z, w, d] = state.side === 'def' ? MAPDATA.plan_view : MAPDATA.plan_view_atk, H = fitDist(w, d); controls.target.set(x, 0, z); cam.position.set(x, H, z + nearZ() * H * 0.1); return; }
   const H = m ? fitDist(56, 92) : 132;
   controls.target.copy(MAPC); cam.position.set(MAPC.x, H, MAPC.z + nearZ() * H * 0.16); sun.target.position.copy(MAPC); sun.position.set(MAPC.x + 34, 52, MAPC.z + 20); }
 
@@ -140,7 +140,7 @@ const FIGHTERS = { new: ['attack1', 'attack2', 'attack3', 'defense1', 'defense2'
 let looks = 'new', looksNote = '';
 /** Which model a fighter wears. */
 const lookOf = f => (f.side === 'atk' ? 'attack' : 'defense') + (looks === 'new' ? (f.i || 0) % 3 + 1 : '');
-const store = { get(k) { try { return localStorage.getItem('dust.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('dust.' + k, v); } catch (e) { /* a page without storage */ } } };
+const store = { get(k) { try { return localStorage.getItem('csino.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('csino.' + k, v); } catch (e) { /* a page without storage */ } } };
 const addScript = src => new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = () => { e.remove(); ok(); }; e.onerror = () => { e.remove(); no(new Error(src)); }; document.head.append(e); });
 /** Load one set of fighters; only the chosen set is ever downloaded. */
 async function loadFighters(set, tick = () => {}) {
@@ -381,15 +381,22 @@ function setupSpawn() { // needs plantCells (buildZones) first
     let ok = true; for (let q = -0.5; q <= 4 * step + 0.5 && ok; q += 0.5) for (const d of [-0.5, 0, 0.5, 1, 1.5, 2]) { const c = cellIdx(x + q, z + d); if (c < 0 || !walkable(c) || Math.abs(groundY(x + q, z + d, y) - y) > 0.2) { ok = false; break; } }
     const d = Math.hypot(x + 2 * step - bomb.x, z - bomb.z); if (ok && (!row || d < row.d)) row = { d, pts: pts.map(p => ({ x: p.x, y, z: p.z })) }; }
   if (row) rowPts.push(...row.pts);
+  setupZoneStarts();
 }
 const plantPts = [];
+/** The attack's starts lie at the beginning of its zones (the person's rule, 2026-12-30): one behind the other along the line, zoneStart[zone][i]. */
+const zoneStart = {};
+function setupZoneStarts() {
+  for (const z of MAPDATA.zones) { const way = lineFrom(spawnPts[2], z.id, null); zoneStart[z.id] = [0, 1, 2, 3, 4].map(i => { const p = pointAt(way, Math.max(0, way.runLen - i * tune.start_gap)); return nodePos(snap(p.x, p.z, p.y)); }); }
+}
+const startOf = f => f.side === 'atk' ? zoneStart[f.zone][f.i] : plantPts[f.i];
 const startPts = side => side === 'atk' ? spawnPts : plantPts;
 /** Where the squad stands while it buys: the defence in a row on the plant, close together, so the camera can come near (the person's rule, 2026-12-27); the attack at its start. */
 const buyPts = side => side === 'atk' || !rowPts.length ? startPts(side) : rowPts;
 const rowPts = [];
 function makeUnitView(u) {
   const m = makeModel(lookOf(u));
-  u.view = m; scene3.add(m.wrap); m.gunOf = () => u.unarmed ? null : u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
+  u.view = m; scene3.add(m.wrap); m.wearOf = () => u.ref.cond; m.gunOf = () => u.unarmed ? null : u.primary || u.pistol || u.ref.weapon; holdGun(m, m.gunOf());
   const ring = ringMesh(0.55, u.color, 0.14, 0.95); ring.position.y = 0.05; m.wrap.add(ring); m.ring = ring;
   const lab = document.createElement('canvas'); lab.width = 256; lab.height = 72;
   const tex = new THREE.CanvasTexture(lab); tex.colorSpace = THREE.SRGBColorSpace;
@@ -430,8 +437,8 @@ function fighterRoute(i) {
   return planLine(me(), planLead(me(), f, f.zone));
 }
 function drawPlan() {
-  if (state.phase === 'plan') lurkZone(me());
   drawQMarks(); drawSpots();
+  if (state.phase === 'plan' && state.side === 'atk') units.forEach((u, i) => { const f = state.fighters[i], p = f && (planStep === 'plan' ? startOf(f) : buyPts('atk')[i]); if (p) Object.assign(u, { x: p.x, y: p.y, z: p.z }); if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
   if (state.phase === 'plan' && state.side === 'def') units.forEach((u, i) => { const f = state.fighters[i], sl = planStep === 'plan' && f && f.slot && slots.find(s => s.name === f.slot), p = sl || buyPts('def')[i]; if (u.view && p) u.view.wrap.position.set(p.x, p.y, p.z); });
   for (const c of [...planGfx.children]) { planGfx.remove(c); c.geometry && c.geometry.dispose(); }
   if (state.phase !== 'plan') return;
