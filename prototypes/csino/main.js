@@ -17,22 +17,26 @@ document.addEventListener('dragstart', e => e.preventDefault()); // a picture in
 addEventListener('blur', () => { down.clear(); if (statsOpen) showStats(false); });
 
 // ---- Scenes ----------------------------------------------------------------------------------
-/** A new round's planning: the bot plans at once, each human in turn (behind the curtain in hotseat). */
+/** A new round: first the roulette (wheel.js), then the plan of each human in turn (behind the curtain in hotseat). */
 function goPlan() {
-  scene = 'plan'; state.phase = 'plan'; planStep = 'spin'; panelOpen = true; $('#overlay').hidden = true; setHTML($('#feed'), '');
+  scene = 'plan'; state.phase = 'plan'; planStep = 'wheel'; panelOpen = true; $('#overlay').hidden = true; setHTML($('#feed'), '');
   FX.clear(); for (const s of smokes) scene3.remove(s.m); smokes.length = 0; for (const f of fires) scene3.remove(f.m); fires.length = 0; for (const g of flying) scene3.remove(g.m); flying.length = 0; clearDrops();
   clearReview(); overlay.visible = true; spawnSheet.visible = spawnLab.visible = false; // the attack starts at its zones, not there
   for (const z of MAPDATA.zones) { zoneMeshes[z.id].visible = false; zoneMeshes[z.id].label.visible = false; } // the person's rule (2026-12-17 23:55): zones are not drawn; the place is picked on the card or by dragging onto the map
   placeHens();
   for (const p of match.players) startSpins(p);
+  newWheel(); const p = match.players.find(p => p.human) || match.players[0]; // both players sit at one roulette table
+  state.wheel.who = p.k; state.planner = p.k; state.side = p.side; state.fighters = p.squad; sel = 0; slotGfx.visible = false; planUnits(); $('#overlay').className = ''; showStep();
+}
+/** The number is known: the bot plans at once, each human in turn. */
+function toMachines() {
   for (const p of match.players) if (!p.human) botPlan(p);
-  match.queue = match.players.filter(p => p.human).map(p => p.k);
-  nextPlanner();
+  match.queue = match.players.filter(p => p.human).map(p => p.k); nextPlanner();
 }
 function nextPlanner() {
   showDossier(false);
   const k = match.queue.shift(); if (k === undefined) return goPlay();
-  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; spinEnd = 0; planStep = p.spin.done ? 'roles' : 'spin'; panelOpen = true;
+  const p = match.players[k]; state.planner = k; state.side = p.side; state.fighters = p.squad; sel = 0; spinEnd = 0; planStep = p.spin.done ? 'shop' : 'spin'; panelOpen = true;
   state.planLeft = tune.freeze_time || Infinity; state.planT = 0; state.foeReady = match.mode === 'hotseat' && match.queue.length === 0 && match.players.every(q => q.human);
   state.botReadyAt = match.players.some(q => !q.human) ? tune.bot_ready_min + fxr() * Math.max(0, tune.bot_ready_max - tune.bot_ready_min) : null;
   slotGfx.visible = false; planUnits(); drawPlan();
@@ -47,8 +51,8 @@ function showCurtain(p) {
   $('#overlay').className = 'curtain'; $('#overlay').hidden = false;
 }
 function openPlan() { scene = 'plan'; $('#overlay').hidden = true; $('#overlay').className = ''; showStep(); }
-/** The machines and the roles come before the plan, the camera close on the squad at its start. */
-/** frame: set the camera on the squad (a new round, the cards are over). From the roles to the plan and back the player's own view stays. */
+/** The roulette, the machines and the shop come before the plan, the camera close on the squad at its start.
+    frame: set the camera on the squad (a new round, the machines are over). From the shop to the plan and back the player's own view stays. */
 function showStep(frame = true) {
   const buy = planStep !== 'plan'; // the cards open over the same close view of the squad
   slotGfx.visible = true; planGfx.visible = !buy; qGfx.visible = !buy;
@@ -58,7 +62,7 @@ function goPlay() {
   const p1 = my(); state.planner = p1.k; state.side = p1.side; state.fighters = p1.squad;
   panelOpen = false; updateFire(0); squadLook(false);
   pull = { t: 0, k: 0, from: cam.position.clone(), target: controls.target.clone(), lens: lensAt };
-  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); setHTML($('#feed'), ''); if (tune.plant_at === 20) announce('plant20'); // the words name the number
+  scene = 'play'; overlay.visible = false; $('#overlay').hidden = true; follow = true; followIdx = -1; startRound(); setHTML($('#feed'), ''); if (plantAt() === 20) announce('plant20'); // the words name the number
 }
 const simFast = () => simSpeed > 2;
 let follow = true, followIdx = -1; // live camera: the whole team (or fighter followIdx) until the player moves it
@@ -90,8 +94,9 @@ const scenes = {
   plan: {
     update(dt) {
       updateFog(); moveHens(dt);
+      if (planStep === 'wheel') { wheelStep(dt); for (const u of units) u.view.mixer.update(dt); return; }
       if (planStep === 'spin') { spinStep(); for (const u of units) u.view.mixer.update(dt); return; }
-      if (pressed('Enter')) { if (planStep === 'roles') { planStep = 'plan'; showStep(false); } else ready(); return; }
+      if (pressed('Enter')) { if (planStep === 'shop') { planStep = 'plan'; showStep(false); } else ready(); return; }
       DIGITS.forEach((c, i) => { if (pressed(c) && me().squad[i]) { sel = i; drawPlan(); buildUI(); } });
       if (tune.freeze_time) {
         const before = Math.ceil(state.planLeft); state.planLeft -= dt; state.planT += dt;
@@ -121,7 +126,7 @@ const scenes = {
       const sd = stopped() ? 0 : dt * ran; syncUnits(sd); drawFx(sd); followCam(dt);
       if (aim && !aimUnit()) aim = null; if (aim || aimGfx.children.length) drawAim(aim || (gear && gear.moved) ? aimAt : null); // he runs, the circle runs with him
       uiTimer -= dt; if (uiTimer <= 0 && !ptrDown) { uiTimer = 0.2; buildUI(); } // never under a finger: a button must live from press to release
-      const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = tune.plant_at - state.t;
+      const left = Math.max(0, bombLeft()), tm = $('#timer'), wait = plantAt() - state.t;
       setHTML(tm, stopped() ? `<small>${paused() ? tr('пауза') : tr('пауза соперника')}</small><i></i>${Math.max(0, state.pauseLeft[state.paused]).toFixed(1)}` : bomb.planted ? tr`<small>до взрыва</small>${left.toFixed(1)}` : bomb.planter && bomb.planter.planting ? tr('<small>бомбу</small>ставят') : wait > 0 ? tr`<small>до закладки</small>${wait.toFixed(1)}` : tr`<small>не заложена</small>${Math.max(0, tune.round_time - state.t).toFixed(1)}`); tm.className = stopped() ? 'hot pz' : bomb.planted && left < 10 ? 'hot' : '';
     },
     draw() {},
@@ -211,15 +216,17 @@ window.game = {
   key(code, on) { on ? down.add(code) : down.delete(code); },
   get events() { return events; },
   step(n = 1, draw = true) { for (let i = 0; i < n; i++) step(); if (draw) drawFrame(); },
-  get units() { return units.map(u => ({ id: u.id, name: u.name, side: u.side, owner: u.owner, hp: u.hp, alive: u.alive, x: +u.x.toFixed(2), y: +u.y.toFixed(2), z: +u.z.toFixed(2), mode: u.mode, clip: u.clip, seen: !!u.seen, seenAt: !!u.seenAt, blind: +u.blind.toFixed(2), stance: u.stance, weapon: weaponOf(u).id })); },
+  get units() { return units.map(u => ({ id: u.id, name: u.name, side: u.side, owner: u.owner, hp: u.hp, alive: u.alive, x: +u.x.toFixed(2), y: +u.y.toFixed(2), z: +u.z.toFixed(2), mode: u.mode, clip: u.clip, seen: !!u.seen, seenAt: !!u.seenAt, blind: +u.blind.toFixed(2), role: u.role, fall: u.fall, weapon: weaponOf(u).id })); },
   get bomb() { return { x: bomb.x, y: bomb.y, z: bomb.z, progress: bomb.progress, defuser: bomb.defuser && bomb.defuser.name }; },
   /** Start a match: mode 'bot' or 'hotseat', player 1's side 'atk' or 'def'; planning opens. */
   newMatch(mode = 'bot', side = 'atk') { closeMenu(); $('#overlay').hidden = true; newMatch(mode, side); goPlan(); },
   /** One spin at the machine in front of the player; false without the coins. */
   spin() { const ok = spin(me()); spinEnd = 0; buildUI(); return ok; },
   hold(i) { return holdDrum(me(), i); },
-  /** All the machines at once: a free spin for each, as when the time is over. Opens the roles. */
-  machines() { finishSpins(me()); planUnits(); planStep = 'roles'; showStep(); return me().squad.map(f => [f.weapon, f.ammo, f.armor, f.pts, f.zone]); },
+  /** The roulette stops on its number at once, or on the one given; the machines open. */
+  wheel(num) { if (planStep !== 'wheel') return null; if (num !== undefined) state.wheel.num = num; settleWheel(); toMachines(); return state.plantAt; },
+  /** All the machines at once: a free spin for each, as when the time is over. Opens the shop. */
+  machines() { game.wheel(); if (scene === 'curtain') openPlan(); finishSpins(me()); toShop(); return me().squad.map(f => [f.weapon, f.ammo, f.armor, f.pts, f.zone]); },
   ready() { ready(); },
   call(side, type) { return callCaptain(side, type); },
   next() { nextRound(); },
@@ -255,7 +262,7 @@ async function boot() {
   resize(); frameMap(); newMatch('bot', params.get('side') === 'def' ? 'def' : 'atk');
   ktx.workerPool.dispose(); // the unpackers' memory goes back; they start again if the fighters are changed
   if (looksNote) toast(looksNote); $('#menu').prepend($('.logo')); $('#load').remove(); setTimeout(() => store.set('tries', 0), 8000);
-  for (const n of ['cab', 'joker', 'coin', 'spin', 'helmet', 'vest', 'none']) new Image().src = slotArt(n); // ready before the first machine
+  for (const n of ['cab', 'joker', 'coin', 'spin', 'helmet', 'vest', 'none', 'joker-face', 'cab-cloth', 'cab-stone']) new Image().src = slotArt(n); // ready before the first machine
   const want = params.get('scene') || 'title';
   if (want === 'play') { goPlan(); ready(); } else if (want === 'plan') goPlan(); else setScene(scenes[want] ? want : 'title');
   last = clock.now();

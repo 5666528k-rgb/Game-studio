@@ -11,7 +11,7 @@ window.CONFIG = {
   seed: 1, // every gameplay random call reads rng(), seeded from this (or ?seed= in the address)
   volume: { value: 0.4, min: 0, max: 1, step: 0.05 },
   // ---- Round ----
-  plant_at: { value: 20, min: 0, max: 60, step: 1 },           // s: a defender starts to plant the bomb at this second of the round (the person's rule, 2026-12-22)
+  plant_at: { value: 20, min: 0, max: 60, step: 1 },           // s: when the bomb is planted if the roulette has not named a second (wheel.js; the person's rule, 2026-12-31)
   plant_time: { value: 2, min: 0.5, max: 10, step: 0.5 },      // s to plant it
   bomb_time: { value: 40, min: 10, max: 90, step: 1 },         // s from the plant to the blast: 20 + 2 + 40 keeps the round at about the 60 s the person asked for
   round_time: { value: 60, min: 20, max: 120, step: 1 },       // s: not planted by then, the attack wins the round
@@ -67,8 +67,13 @@ window.CONFIG = {
   sight_range: { value: 65, min: 15, max: 80, step: 1 },       // m
   hear_run_range: { value: 33, min: 0, max: 50, step: 1 },     // m: defenders hear a running attacker this close
   react_base: { value: 0.25, min: 0.05, max: 1.5, step: 0.05 },      // s: reaction to an enemy (user rule 2026-12-17: 0.25 s for everyone)
+  lurk_memory: { value: 6, min: 1, max: 20, step: 0.5 },       // s he keeps in mind where an attacker was last heard or called
+  lead_smoke: { value: 45, min: 5, max: 60, step: 1 },
+  lead_flash: { value: 22, min: 5, max: 36, step: 1 },         // far enough not to blind himself
+  lead_he: { value: 22, min: 5, max: 36, step: 1 },
+  lead_molotov: { value: 34, min: 5, max: 36, step: 1 },       // it burns out before he gets there
   react_holder: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },    // s: a defender holding an angle
-  react_heard: { value: 0.2, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner peeks him himself (user rule 2026-12-17): 0.05 s ahead, and the runner loses his check bonus
+  react_heard: { value: 0.23, min: 0.05, max: 1.5, step: 0.01 },     // s: a defender who heard the runner peeks him himself (user rule 2026-12-17): 0.05 s ahead, and the runner loses his check bonus
   react_prefire: { value: 0.2, min: 0.05, max: 1.5, step: 0.01 },   // s: whoever comes out on a hidden enemy and checks his spot sees him 0.05 s earlier
   react_checking: { value: 0.25, min: 0.05, max: 1.5, step: 0.01 },  // s: an attacker who checks spots, enemy elsewhere
   react_surprised: { value: 0.25, min: 0.05, max: 2, step: 0.01 },   // s: an attacker who does not check, enemy in a spot
@@ -100,7 +105,7 @@ window.CONFIG = {
   door_left_deg: { value: 35, min: 0, max: 90, step: 5 },      // degrees, away from the attack
   door_right_deg: { value: 20, min: 0, max: 90, step: 5 },     // degrees, toward the attack
   // ---- Defence styles ----
-  react_peek: { value: 0.2, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
+  react_peek: { value: 0.22, min: 0.05, max: 1, step: 0.01 },   // s: "Убийство" peeks first and shoots first
   peek_advantage: { value: 0, min: 0, max: 0.6, step: 0.01 },// s added to the reaction of whoever he peeks
   rat_spot_range: { value: 12, min: 2, max: 30, step: 1 },      // m: a hiding "Крыса" is only spotted this close (x1.5 by a spot-checker)
   change_wait: { value: 0.6, min: 0, max: 3, step: 0.1 },      // s with no enemy in sight before "Чейндж" moves after a kill
@@ -133,28 +138,17 @@ window.CONFIG = {
   smoke_hit: { value: 0.6, min: 0.1, max: 1, step: 0.05 },     // x hit chance for a shooter who stands in smoke
   smoke_react: { value: 0.1, min: 0, max: 0.5, step: 0.01 },   // s slower to react while in smoke; first-look bonuses are lost too
   smoke_peek: { value: 0.1, min: 0, max: 0.5, step: 0.01 },    // s: whoever is outside sees the one in the smoke this much earlier
-  hazard_stop: { value: 1.2, min: 0.5, max: 5, step: 0.1 },    // m before smoke where a fighter told to wait stops
+  smoke_after: { value: 2, min: 0, max: 6, step: 0.1 },        // s after he has come out of smoke when his hits still suffer and the enemy sees him earlier (the person's rule, 2026-12-31)
+  smoke_out_hit: { value: 0.8, min: 0.1, max: 1, step: 0.05 }, // x hit chance in those seconds: 20% off
   fall_range: { value: 20, min: 5, max: 60, step: 1 },         // m on foot: how far the next hiding place may be; he leaves when he is hit
   fall_pause: { value: 3, min: 0, max: 15, step: 0.5 },        // s before he may fall back again
   // ---- Roles and tactics (the person's rules, 2026-12-24) ----
-  support_gap: { value: 2.5, min: 1, max: 10, step: 0.5 },     // m a Support keeps behind the one he follows
-  support_peek: { value: 0.8, min: 0.3, max: 5, step: 0.1 },   // m behind him while the first looks into a spot, comes out on one or fights: both step out together
-  support_catch: { value: 1.15, min: 1, max: 2, step: 0.05 },  // x the first one's speed while the Support catches up with him
   past_rounds: { value: 1, min: 1, max: 5, step: 1 },          // the calm Entry checks the hiding places held by the enemy in this many last rounds (the person's word, 2026-12-27: only the last one)
   shot_alert: { value: 3, min: 0, max: 10, step: 0.5 },        // s after being shot at, or after taking a dead man's place, that even "Без чека" looks into the called spots
-// ---- The defence's Lurker (the person's rule, 2026-12-27: he does not sit, he comes from behind): the numbers are mine ----
-  lurk_think: { value: 0.8, min: 0.2, max: 3, step: 0.1 },     // s between two looks at where the attack is and how to get round it
-  lurk_memory: { value: 6, min: 1, max: 20, step: 0.5 },       // s he keeps in mind where an attacker was last heard or called
-  lurk_avoid: { value: 8, min: 1, max: 30, step: 1 },          // x the length of his way over ground an attacker looks at (lurk_front m before his face)
-  lurk_front: { value: 26, min: 0, max: 60, step: 1 },         // m
-  lurk_hold: { value: 6, min: 0, max: 20, step: 0.5 },         // s a round he may stand behind a corner until a man turns away or goes by
-  lurk_reach: { value: 60, min: 10, max: 150, step: 5 },       // m on foot: how far a place to let the attack run past may be
-  lurk_deep: { value: 24, min: 0, max: 80, step: 1 },          // m on foot from the bomb: nearer than this he looks for no such place, nobody would run past it
-  lurk_clear: { value: 30, min: 0, max: 80, step: 1 },         // m: no attacker who has yet to pass him may be this near when he comes out
-  lurk_wait: { value: 32, min: 5, max: 60, step: 1 },          // s of the round after which he comes out whatever happens
-  lurk_quiet: { value: 14, min: 0, max: 40, step: 1 },         // m from his man where he goes on at a walk
-  lurk_back: { value: 0.3, min: 0, max: 1, step: 0.05 },       // s later an attacker reacts to the Lurker who has got behind his back
-  bot_lurk: { value: 0.5, min: 0, max: 1, step: 0.05 },        // how often the bot's defence sends one Lurker
+  bot_turn: { value: 0.25, min: 0, max: 1, step: 0.05 },       // how often the bot sends an attacker down another line than the one he comes in on
+  snipe_from: { value: 15, min: 0, max: 60, step: 1 },         // m of his way an attacker with a sniper rifle always goes before he looks for a place to shoot from
+  snipe_view: { value: 14, min: 5, max: 60, step: 1 },         // m: a view along his way shorter than this is no place to stop at
+  snipe_wait: { value: 0.45, min: 0, max: 1, step: 0.05 },     // part of the bomb's time he covers from there, then he goes in too
   bot_near: { value: 15, min: 4, max: 60, step: 1 },           // m from the bomb: closer hiding places a bot takes gladly, farther ones less and less
   look_turn: { value: 3, min: 1, max: 8, step: 0.5 },           // s: a hiding place with two ways to look, so long at each while nobody is known of
   look_free: { value: 0.6, min: 0, max: 1.5, step: 0.05 },      // rad: this near to a drawn way he turns right at the place where the enemy will come out
@@ -162,17 +156,12 @@ window.CONFIG = {
   // ---- The defence's Anchor, Support and Sniper (the person's rules, 2026-12-27): the numbers are mine ----
   fight_fresh: { value: 2, min: 0.5, max: 6, step: 0.5 },      // s after a shot that a fight is still going on
   open_near: { value: 8, min: 2, max: 25, step: 1 },           // m: an enemy this close leaves a hidden defender no choice, he comes out first
-  sure_hp: { value: 45, min: 0, max: 100, step: 5 },           // the calm Support shoots at an enemy with no more health than this
-  sure_range: { value: 22, min: 5, max: 60, step: 1 },         // m: or this close to one who looks elsewhere
   anchor_brave: { value: 2, min: 1, max: 5, step: 1 },         // the aggressive Anchor starts the fight against no more enemies than this
   anchor_moves: { value: 2, min: 0, max: 6, step: 1 },         // times a round he takes a better place
   anchor_reach: { value: 26, min: 5, max: 60, step: 1 },       // m: how far that place may be
   hide_again: { value: 2.5, min: 0, max: 10, step: 0.5 },      // s of quiet before he hides again
   change_clear: { value: 15, min: 3, max: 40, step: 1 },       // m: no other enemy known this near, then the calm Anchor changes his cover after a kill
   bomb_nade_near: { value: 14, min: 4, max: 40, step: 1 },     // m from the bomb: attackers this near bring fire or smoke onto it
-  screen_hp: { value: 100, min: 10, max: 100, step: 5 },        // a teammate under fire with no more health than this gets a smoke before him
-  aid_reach: { value: 60, min: 10, max: 150, step: 5 },        // m: how far the aggressive Support runs to a fight
-  aid_quiet: { value: 4, min: 1, max: 15, step: 0.5 },         // s without news before he goes back into a hiding place
   guard_from: { value: 20, min: 0, max: 50, step: 1 },         // m: a defender who sees the bomb from his place this near defends it from there
   react_snipe: { value: 0.12, min: 0.03, max: 1, step: 0.01 }, // s: the Sniper's reaction on the way he was aiming at
   // ---- Magazines (the person's rule, 2026-12-27; mag and load of each gun are in ARMORY): the numbers are mine ----
@@ -180,9 +169,6 @@ window.CONFIG = {
   reload_quiet: { value: 1.2, min: 0, max: 6, step: 0.1 },     // s without shots from him or at him that make a quiet moment
   reload_cover: { value: 8, min: 0, max: 25, step: 1 },        // m on foot he runs out of an enemy's sight with an empty gun
   // ---- The attack's Entry, Support and Sniper, and a man on fire (the person's rules, 2026-12-27): the numbers are mine ----
-  support_lag: { value: 8, min: 0, max: 40, step: 1 },         // m he may fall behind his place after the Entry for a look into a hiding place
-  lurk_short: { value: 40, min: 0, max: 80, step: 1 },         // m from the bomb where the attack's Lurker goes at a quiet walk until an enemy is known
-  lurk_late: { value: 24, min: 5, max: 60, step: 1 },          // s of the round after which he runs again
   plant_smoke: { value: 14, min: 3, max: 30, step: 1 },        // m from the bomb: the Entry throws the smoke he has carried onto it
   burn_cry: { value: 1.2, min: 0.3, max: 5, step: 0.1 },       // s between two sounds of a burning fighter's clothes, each gives his place away
   burn_hear: { value: 45, min: 5, max: 120, step: 5 },         // m: enemies this near hear him and know where he is
@@ -201,10 +187,6 @@ window.CONFIG = {
   wide_end: { value: 10, min: 0, max: 30, step: 1 },          // m before the bomb where the stepping aside ends: he is on the plant
   wide_apart: { value: 3, min: 1, max: 10, step: 0.5 },        // m between two such steps
   // ---- Grenades on the line (the person's rule, 2026-12-24): how far ahead of himself a fighter throws onto his own line, m. The numbers are mine ----
-  lead_smoke: { value: 45, min: 5, max: 60, step: 1 },
-  lead_flash: { value: 22, min: 5, max: 36, step: 1 },         // far enough not to blind himself
-  lead_he: { value: 22, min: 5, max: 36, step: 1 },
-  lead_molotov: { value: 34, min: 5, max: 36, step: 1 },       // it burns out before he gets there
   nade_snap: { value: 3, min: 0, max: 10, step: 0.5 },         // m from the line where a dragged grenade still lies on it
   trade_bonus: { value: 0.1, min: 0, max: 0.3, step: 0.01 },   // s off a Support's reaction to whoever just killed a teammate
   trade_range: { value: 18, min: 5, max: 40, step: 1 },        // m: a teammate this close counts as his to trade
@@ -228,7 +210,8 @@ window.CONFIG = {
   fire_range_cells: { value: 6, min: 2, max: 20, step: 1 },
   fire_duration: { value: 7, min: 2, max: 15, step: 0.5 },       // s
   fire_look: { value: 9, min: 1, max: 30, step: 1 },            // m of his way he watches for flames: nobody walks into them (the person's rule, 2026-12-27)
-  fire_edge: { value: 0.7, min: 0.3, max: 3, step: 0.1 },       // m before the flames where he stops when there is no quicker way round
+  fire_round: { value: 40, min: 0, max: 200, step: 5 },         // m: the longest way round a fire he takes; if there is none he waits for it to burn out (the person's rule, 2026-12-31)
+  fire_edge: { value: 0.7, min: 0.3, max: 3, step: 0.1 },       // m before the flames where he stops when there is no way round
   fire_radius: { value: 3, min: 1, max: 6, step: 0.1 },          // m
   // ---- Hens: only for the look, they change nothing in the round (where they live: MAPDATA.hens) ----
   hen_size: { value: 1.35, min: 0.8, max: 3, step: 0.05 },       // times a real hen (0.4 m), so they can be made out from above
@@ -240,6 +223,10 @@ window.CONFIG = {
   buff_aim_floor: { value: 0.5, min: 0, max: 1, step: 0.05 },    // a shot never drops below this share of its own hit chance
   // ---- Slot machines (the person's rules, 2026-12-30 and 31); what they give and how often is SLOTS below ----
   start_gap: { value: 1.6, min: 0.8, max: 5, step: 0.1 },        // m between two attackers who start at the same zone
+  bet_time: { value: 10, min: 3, max: 60, step: 1 },             // s for the bets at the roulette before the ball runs
+  bot_bets: { value: 0.45, min: 0, max: 1, step: 0.05 },         // how often the bot bets a coin or two
+  bot_nades: { value: 3, min: 0, max: 12, step: 1 },             // grenades the bot buys at most in a round
+  spawn_from_spot: { value: 9, min: 2, max: 30, step: 1 },       // m: an attacker comes in no nearer to the first hiding place on his line
   spin_price: { value: 1, min: 0, max: 10, step: 1 },            // coins for another spin; there is no limit on their number
   hold_price: { value: 1, min: 0, max: 10, step: 1 },            // coins for each reel left as it is (two at most)
   coin_prize: { value: 1, min: 0, max: 50, step: 1 },            // coins for three coins in a row
@@ -381,13 +368,12 @@ window.MAPDATA = {
   ],
 };
 
-// The slot machines. A number is the chance of the symbol on one reel, per cent; each machine adds up to 100.
-// joker stands for the third of two equal symbols; three jokers bring a fourth fighter. coin: three give coin_prize coins. spin: three give a free spin.
+// The slot machines. A number is how many times the symbol is glued on a drum; all three drums of a machine are alike and never change (the person's rule, 2026-12-31:
+// many pistols, fewer rifles, one M24 on the whole drum). joker stands for the third of two equal symbols; three jokers bring a fourth fighter. coin: three give coin_prize coins. spin: three give a free spin.
 // cond: how worn a weapon or armour is: its share, magazines of ammunition in all, points of armour.
 window.SLOTS = {
-  gun: { p_heavy: 12, shotgun: 11, smg: 11, bizon: 9, ssg: 7, p90: 6, rifle_a: 5, rifle_b: 5, aug: 3, sniper: 1, joker: 16, coin: 7, spin: 7 },
-  armor: { helmet: 28, vest: 29, none: 13, joker: 16, coin: 7, spin: 7 },
-  zone: { mid: 24, short: 24, long: 24, joker: 16, coin: 6, spin: 6 },
-  nade: { flash: 22, smoke: 18, he: 18, molotov: 12, joker: 16, coin: 7, spin: 7 },
+  gun: { p_heavy: 10, smg: 4, shotgun: 3, bizon: 3, ssg: 2, p90: 2, rifle_a: 4, rifle_b: 3, aug: 2, sniper: 1, joker: 7, coin: 2, spin: 2 },
+  armor: { vest: 10, helmet: 8, none: 5, joker: 5, coin: 2, spin: 2 },
+  zone: { mid: 8, short: 8, long: 8, joker: 5, coin: 2, spin: 2 },
   cond: { new: { odds: 35, mags: 2, armor: 100, name: tr('новое') }, mid: { odds: 40, mags: 1, armor: 50, name: tr('среднее') }, worn: { odds: 25, mags: 0.5, armor: 10, name: tr('поношенное') } },
 };

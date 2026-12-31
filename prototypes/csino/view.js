@@ -202,17 +202,15 @@ function buildSpotFigure() {
   const N = spotGeo.attributes.normal, sum = new Map(); cell.forEach((p, i) => { const a = sum.get(p) || new THREE.Vector3(); a.x += N.getX(i); a.y += N.getY(i); a.z += N.getZ(i); sum.set(p, a); }); // smooth over the texture's seams
   cell.forEach((p, i) => { v.copy(sum.get(p)).normalize(); N.setXYZ(i, v.x, v.y, v.z); });
 }
-/** Short names of the roles a hiding place suits. */
-const FIT = { anchor: tr('Якр'), support: tr('Пдржк'), sniper: tr('АВП') };
 /** Life size up close; from high above a little larger, and the mark on the chest larger still, or neither would be seen. */
 function sizeSpots() {
   const k = THREE.MathUtils.clamp(cam.position.y / 95, 1, 1.5), q = 0.55 * Math.max(1, cam.position.y / 45);
   if (plantLab) plantLab.visible = scene === 'plan' && cam.position.y > 30; // close up the big word only stands in the way
-  for (const g of slotGfx.children) { const [fig, deep, mark, tag] = g.children; fig.scale.setScalar(k); deep.scale.setScalar(k); mark.position.set(0, 1.2 * k, 0); mark.scale.set(4 * q, q, 1);
-    const px = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.position.distanceTo(g.position) / innerHeight, h = 28 * px; tag.material.visible = h < 10; tag.scale.set(4 * h, h, 1); tag.position.set(0, 1.95 * k + 8 * px, 0); } // the same size on the screen from any height
+  for (const g of slotGfx.children) { const [fig, deep, mark] = g.children; fig.scale.setScalar(k); deep.scale.setScalar(k); mark.position.set(0, 1.2 * k, 0); mark.scale.set(4 * q, q, 1);
+}
 }
 /** A figure gives way to the player's own fighter who stands there. */
-function drawSpots() { slotGfx.children.forEach((g, k) => { const s = slots[k]; g.children[3].visible = state.side === 'def'; g.visible = state.side !== 'def' || !(state.phase === 'plan' ? state.fighters.some(f => f.slot === s.name) : units.some(u => u.alive && u.side === 'def' && u.slot === s.name && Math.hypot(u.x - s.x, u.z - s.z) < 1.5)); }); }
+function drawSpots() { slotGfx.children.forEach((g, k) => { const s = slots[k]; g.visible = state.side !== 'def' || !(state.phase === 'plan' ? state.fighters.some(f => f.slot === s.name) : units.some(u => u.alive && u.side === 'def' && u.slot === s.name && Math.hypot(u.x - s.x, u.z - s.z) < 1.5)); }); }
 const zoneMeshes = {}, slotGfx = new THREE.Group(); overlay.add(slotGfx);
 let plantCells = [], spawnLab = null, spawnSheet = null, plantLab = null;
 function buildZones() {
@@ -249,7 +247,7 @@ function buildZones() {
   for (const s of slots) { const g = new THREE.Group(); g.position.set(s.x, s.y, s.z);
     const m = new THREE.Mesh(spotGeo, spotMats), deep = new THREE.Mesh(spotGeo, spotDepth), q = textSprite('?', '#585858', 120, 'rgba(0,0,0,0)'); q.material.opacity = 0.85;
     m.rotation.y = deep.rotation.y = s.look[0]; deep.renderOrder = 4; m.renderOrder = 5;
-    const tag = textSprite(s.fits.map(f => FIT[f]).join(' · '), '#ffffff', 64, '#14100b'); g.add(m, deep, q, tag); slotGfx.add(g); } // the tag: which role the place suits (the person's ask, 2026-12-27)
+    g.add(m, deep, q); slotGfx.add(g); }
   // the attackers' spawn
   const sp = MAPDATA.spawn, cells = [];
   for (let i = 0; i < NX * NZ; i++) { const x = ((i % NX) + .5) * R, z = (Math.floor(i / NX) + .5) * R; if (walkable(i) && inArea(x, z, sp.area)) cells.push([x, NAV.h[i] / 10 + 0.05, z]); }
@@ -389,7 +387,19 @@ const zoneStart = {};
 function setupZoneStarts() {
   for (const z of MAPDATA.zones) { const way = lineFrom(spawnPts[2], z.id, null); zoneStart[z.id] = [0, 1, 2, 3, 4].map(i => { const p = pointAt(way, Math.max(0, way.runLen - i * tune.start_gap)); return nodePos(snap(p.x, p.z, p.y)); }); }
 }
-const startOf = f => f.side === 'atk' ? zoneStart[f.zone][f.i] : plantPts[f.i];
+/** The part of a zone's line where an attacker may come in, metres from its start: up to a little before the first hiding place of the defence beside it (the person's rule, 2026-12-31). */
+const spawnRanges = {};
+function spawnRange(zone) {
+  if (spawnRanges[zone]) return spawnRanges[zone]; const way = lineFor(zone, 2), first = Math.min(...slots.map(q => nearOn(way, q)).filter(n => n.off < 8 && n.s > 2).map(n => n.s));
+  return spawnRanges[zone] = [0, Math.max(6, first - tune.spawn_from_spot)];
+}
+/** The place at share k of that part; a step aside along the line from those already standing there. */
+function spawnAt(zone, k, taken = []) {
+  const way = lineFor(zone, 2), [a, b] = spawnRange(zone); let best = null;
+  for (let n = 0; n < 12; n++) { const s = a + ((b - a) * k + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * tune.start_gap + (b - a) * 4) % (b - a), q = pointAt(way, s), p = { ...nodePos(snap(q.x, q.z, q.y)), s }; best = best || p; if (taken.every(t => Math.hypot(t.x - p.x, t.z - p.z) > tune.start_gap * 0.8)) return p; }
+  return best;
+}
+const startOf = f => f.side === 'atk' ? f.spawn || zoneStart[f.zone][f.i] : plantPts[f.i];
 const startPts = side => side === 'atk' ? spawnPts : plantPts;
 /** Where the squad stands while it buys: the defence in a row on the plant, close together, so the camera can come near (the person's rule, 2026-12-27); the attack at its start. */
 const buyPts = side => side === 'atk' || !rowPts.length ? startPts(side) : rowPts;
@@ -420,7 +430,7 @@ function clearUnits() { for (const u of units) { scene3.remove(u.view.wrap); u.v
 function planUnits() {
   clearUnits();
   state.fighters.forEach((f, i) => {
-    const p = buyPts(f.side)[i], u = { ...f, ref: f, hp: 100, alive: true, x: p.x, y: p.y, z: p.z, blind: 0 };
+    const p = buyPts(f.side)[i], u = { ...f, unarmed: !!(f.secret && f.secret.gun), ref: f, hp: 100, alive: true, x: p.x, y: p.y, z: p.z, blind: 0 };
     makeUnitView(u); u.view.wrap.position.set(p.x, p.y, p.z); u.view.wrap.rotation.y = toCamera(); play(u.view, 'idle'); units.push(u); // in planning both sides turn to the camera (the rifle stance stands side-on)
   });
 }
@@ -428,13 +438,13 @@ function planUnits() {
 // Plan overlay: route lines.
 const planGfx = new THREE.Group(); overlay.add(planGfx);
 const routeCache = {};
-/** An attacker's line from the start: f.zone, f.looks ('all', 'past' or 'none': the shortest way) and, in the fight, state.past. See routes.js. */
-const routeFor = (f, i) => lineFor(f.zone, i, f.looks, state.past || new Set());
+/** An attacker's line from where he comes in (f.spawn, or start i of the zone): f.zone, f.looks ('default' or 'none': the shortest way) and, in the fight, state.past. See routes.js. */
+const routeFor = (f, i) => lineFor(f.zone, f.spawn || i, f.looks, state.past || new Set());
 function fighterRoute(i) {
   const f = state.fighters[i];
   if (f.side === 'def') { if (!f.slot) return null; const k = 'def' + i + ':' + f.slot; if (!routeCache[k]) routeCache[k] = slotPath(plantPts[i], slots.find(s => s.name === f.slot)); return routeCache[k]; }
   if (!f.zone) return null;
-  return planLine(me(), planLead(me(), f, f.zone));
+  return planLine(me(), f);
 }
 function drawPlan() {
   drawQMarks(); drawSpots();

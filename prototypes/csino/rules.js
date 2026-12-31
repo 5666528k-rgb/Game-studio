@@ -9,38 +9,14 @@ const DEF_COL = ['#ff7a1a', '#ffa040', '#e06010', '#ffb870', '#d84a00'];
 /** A human squad's five colours, hotkeys 1–5 (ТЗ 3.1): blue, green, yellow, orange, purple. */
 const FIGHTER_COL = ['#2f8cff', '#35c85a', '#f2cf1f', '#ff8a1f', '#a259f0'];
 const SIDE_NAME = { atk: tr('Атака'), def: tr('Защита') };
-/** The attack's roles (the person's rules, 2026-12-27): [id, name, short, what he does]. */
-const ROLES = [
-  ['entry', tr('Энтри'), tr('Энтри'), tr('Первым бежит к пленту.')],
-  ['support', tr('Поддержка'), tr('Подд'), tr('Бежит за Энтри и прикрывает его.')],
-  ['lurk', tr('Люркер'), tr('Люрк'), tr('Идёт отдельно от команды и заходит врагам в спину. Гранаты по умолчанию не бросает.')],
-];
-/** The defence's roles (the person's rules, 2026-12-27). The Lurker does not sit in a hiding place, he goes round into the enemy's back. */
-const DEF_ROLES = [
-  ['anchor', tr('Якорь'), tr('Якорь'), tr('Сидит в нычке и не даёт обезвредить бомбу.')],
-  ['support', tr('Поддержка'), tr('Подд'), tr('Помогает своим гранатами и огнём.')],
-  ['lurk', tr('Люркер'), tr('Люрк'), tr('Не сидит в нычке: сразу выходит с неё, обходит атаку стороной и заходит ей в спину. Пока атака бежит, прячется от её глаз и пропускает мимо.')],
-];
-/** Opens only to a fighter who holds the sniper rifle. */
-const ATK_SNIPER = ['sniper', tr('Снайпер'), tr('Снайп'), tr('Бежит за Энтри, на нычки не отвлекается и стреляет туда, где по инфе стоит враг. Тактика на него не влияет.')];
-const SNIPER = ['sniper', tr('Снайпер'), tr('Снайп'), tr('Стоит у плента за укрытием, заранее целится туда, откуда выйдет враг, и стреляет первым. Тактика на него не влияет.')];
 const isSniper = f => W(f.weapon).cls === 'sniper';
-const rolesOf = (side, f) => [...(side === 'atk' ? ROLES : DEF_ROLES), ...(isSniper(f) ? [side === 'atk' ? ATK_SNIPER : SNIPER] : [])];
-/** The role he really plays: a Sniper left without his rifle is an Anchor, or a Support in the attack. */
-const roleOf = f => f.stance === 'sniper' && !isSniper(f) ? (f.side === 'def' ? 'anchor' : 'support') : f.stance;
-/** Roles that take no tactic. */
-const noTactic = role => role === 'lurk' || role === 'sniper';
-/** A fighter's tactic, and what each role does in it. */
-const TACTS = [['save', tr('Сейв')], ['aggr', tr('Агрессив')]];
-const TACT_SAY = { atk: {
-  entry: { aggr: tr('Бежит, не проверяя нычки, и надеется на свою реакцию. Огонь и осколочную бросает заранее, флешку только себе на выход. Дым несёт до плента, чтобы обезвредить в нём бомбу'), save: tr('Тоже бежит, но проверяет только нычки, где враг сидел в прошлом раунде. Остальные заранее выжигает или слепит') },
-  support: { aggr: tr('Держится за Энтри, проверяет то, что он пропустил, бросает флешки на его выход. Начался бой: сразу помогает стрелять. Энтри погиб: занимает его место'), save: tr('Проверка нычек важнее: сначала смотрит, чтобы Энтри не убили сбоку, потом вступает в бой. Энтри погиб: уходит помогать Энтри на другой линии') },
-}, def: {
-  anchor: { save: tr('Сидит в своей нычке до конца и сам бой не начинает. Открывается, если рядом стреляют и врага видно с места или если на него вышли. Меняет укрытие после убийства или когда в него летит граната. Огонь и дым бережёт для бомбы'), aggr: tr('Выглядывает первым, когда это безопасно. Узнал, откуда идут враги, и переходит в нычку удобнее. Бросает гранаты, чтобы убить') },
-  support: { save: tr('Бросает гранаты ближе к выходу атаки, закрывает своих дымом, слепит врага, когда начался бой. Себя не выдаёт, стреляет, только когда уверен'), aggr: tr('Бежит туда, где начался бой: сначала гранаты, потом сам. Если все враги на другой линии, заходит им в спину') },
-} };
-/** What the attackers do at smoke or fire on his way (the person's rule, 2026-12-22). */
-const HAZARDS = [['go', tr('Сквозь дым'), tr('Бежит сквозь дым. В огонь не заходит никогда')], ['wait', tr('Ждать'), tr('Ждёт перед дымом, пока развеется. В огонь не заходит никогда')]];
+/** What he is in the fight. The player picks no roles (the person's rule, 2026-12-31): an attacker goes on his own, a defender holds his place, and whoever holds a sniper rifle plays from afar,
+    unless as a defender he was told to sit still. A rifle nobody knows of yet changes nothing. */
+const roleOf = f => isSniper(f) && !(f.secret && f.secret.gun) && !(f.side === 'def' && f.fall === 'save') ? 'sniper' : f.side === 'def' ? 'anchor' : 'entry';
+/** The two orders of a side: f.fall is 'aggr' or 'save' (the person's words, 2026-12-31). */
+const TACTS = { atk: [['aggr', tr('Быстро / Шумно')], ['save', tr('Медленно / Тихо')]], def: [['aggr', tr('Стрелять первым')], ['save', tr('Сидеть до конца')]] };
+const TACT_SAY = { atk: { aggr: tr('Бежит к бомбе и не проверяет нычки. Враги слышат бег'), save: tr('Идёт тихо и проверяет обычные нычки по дороге. Врагам его не слышно') },
+  def: { aggr: tr('Если известно, где враг, выглядывает и стреляет первым'), save: tr('Сидит в укрытии до конца и сам бой не начинает. Стреляет, только если на него вышли') } };
 const CALLS = {
   atk: [['push', tr('Дожать'), tr('Все бегут к заряду и обезвреживают')], ['save', tr('Сейв'), tr('Все отходят назад и сохраняют оружие')], ['switch', tr('Разворот'), tr('Появится вместе со второй точкой карты')]],
   def: [['collapse', tr('Стянуться'), tr('Все бегут к месту последнего контакта')], ['retake', tr('Ретейк'), tr('Все к заряду')], ['save', tr('Сейв'), tr('Все прячутся и не стреляют первыми')]],
@@ -59,13 +35,13 @@ const bare = () => ({ weapon: STARTER, ammo: 0, cond: 'new', armor: 0, pts: 0, u
 function newFighter(i, side) {
   return { id: side + i, i, side, name: '', color: FIGHTER_COL[i],
     weapon: STARTER, ammo: 0, cond: 'new', armor: 0, pts: 0, util: {}, utilTarget: {}, nadeSet: {}, nadeFrom: {}, nadeTime: {}, own: bare(),
-    stance: side === 'atk' ? ['entry', 'support', 'entry', 'support', 'lurk'][i] : ['anchor', 'support', 'anchor', 'support', 'anchor'][i],
-    zone: side === 'atk' ? ['long', 'long', 'short', 'short', 'mid'][i] : null, slot: null,
-    fall: i === 1 || i === (side === 'atk' ? 0 : 2) ? 'aggr' : 'save' };
+    bought: {}, secret: null, spawn: null,
+    zone: null, slot: null,
+    fall: 'aggr' };
 }
-/** One of the two players: a side, a bank shared by the squad, a loss streak, and whether the attack runs through smoke and fire. */
+/** One of the two players: a side, a bank shared by the squad, and a loss streak. */
 function newPlayer(k, side, human, size = 3) {
-  const p = { k, size, human, side, name: human ? tr('Игрок ') + (k + 1) : tr('Бот'), score: 0, bank: 0, loss: 0, haz: 'go', timeout: false, ghosts: [], past: [], squad: [], spin: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
+  const p = { k, size, human, side, name: human ? tr('Игрок ') + (k + 1) : tr('Бот'), score: 0, bank: 0, loss: 0, timeout: false, ghosts: [], past: [], squad: [], spin: null, stats: Array.from({ length: 5 }, () => ({ kills: 0, deaths: 0, dmg: 0, heads: 0 })) }; // stats: each fighter's kills and deaths over the whole match
   p.cards = k ? rivalCards(human) : CARDS.squad(club).map(c => ({ ...c })); // the five of the whole match: a change in the club counts from the next one
   p.spare = p.cards[size]; p.cards.length = size; newHalf(p, side); return p;
 }
@@ -101,7 +77,7 @@ const rollSeed = () => 1 + Math.floor(Math.random() * 1e9);
 function buffMods(p, f) { const own = CARDS.mods(f.card, tune); return { aimK: own.aimK * (p.spin && p.spin.prize ? 1 + tune.prize_aim : 1), bAcc: 0, bReact: own.react, bHead: own.head }; }
 const defuseTime = () => tune.defuse_time;
 
-// ---- Economy: one bank of coins per squad, spent only on the machines (casino.js) ----
+// ---- Economy: one bank of coins per squad, spent at the roulette (wheel.js), the machines and the grenade shop (casino.js) ----
 const bankLeft = p => p.bank;
 /** Where a bot throws each grenade it holds. */
 const aimNades = f => { for (const t of NADES) if (!(f.util[t] && f.nadeSet && f.nadeSet[t])) f.utilTarget[t] = f.util[t] ? defaultTarget(f, t) : null; };
@@ -116,17 +92,16 @@ function defaultTarget(f, type) {
   const c = cellPos(cell); return nodePos(snap(c.x, c.z, LVLY(lvl)));
 }
 /** The fighter as the round's simulation reads him: his role and tactic become movement, checking, task and style.
-    What each role does is written in ROLES, DEF_ROLES and TACT_SAY. */
+    What each order means is written in TACT_SAY. */
 function legacy(f, p, role = roleOf(f)) {
   const w = W(f.weapon);
   const o = { primary: w.cls === 'pistol' ? null : f.weapon, pistol: w.cls === 'pistol' ? f.weapon : STARTER, armor: f.armor ? f.pts : 0, helmet: f.armor > 1,
     nades: NADES.filter(t => f.util[t]).map(t => ({ type: t, target: f.utilTarget[t] })), wait: 0, role, ...buffMods(p, f) };
   if (f.side === 'atk') { // looks: which spots he looks into; peek: he walks out onto each of them
-    const calm = f.fall === 'save' && !noTactic(role), looks = role === 'support' ? 'all' : role === 'entry' && calm ? 'past' : 'none', slow = role === 'support' && calm;
-    Object.assign(o, { looks, peek: slow, check: slow, move: 'run', task: role === 'entry' ? 'defuse' : 'kill', haz: p.haz });
+    const calm = f.fall === 'save', checks = calm && role !== 'sniper';
+    Object.assign(o, { looks: checks ? 'default' : 'none', peek: checks, check: checks, move: calm ? 'walk' : 'run', task: role === 'entry' ? 'defuse' : 'kill' });
   } else { // style 'kill': he peeks first; hides: nobody sees him from afar until he opens up himself
-    const calm = f.fall === 'save' && (role === 'anchor' || role === 'support');
-    Object.assign(o, { style: calm ? 'stay' : 'kill', hear: calm && role === 'anchor' ? 'sit' : 'peek', hides: calm || role === 'anchor' }); }
+    const calm = f.fall === 'save'; Object.assign(o, { style: calm ? 'stay' : 'kill', hear: calm ? 'sit' : 'peek', hides: role === 'anchor' }); }
   return o;
 }
 /** A Sniper stands by the plant with every way in before him: the best free place marked for his rifle. False when he has one already or none is free. */
@@ -134,25 +109,19 @@ function snipePlace(p, f) {
   const fit = slots.filter(s => s.fits[0] === 'sniper' || s.fits.includes('sniper')).sort((a, b) => farFrom(a, bomb) - farFrom(b, bomb)); if (fit.some(s => s.name === f.slot)) return false;
   const s = fit.find(s => !p.squad.some(m => m !== f && m.slot === s.name)); if (!s) return false; f.slot = s.name; return true;
 }
-/** The bot's plan: the machines, then places, roles and tactics, with some chance in each. */
+/** The bot's plan: the machines, the shop, then ways or places and orders, with some chance in each. */
 function botPlan(p) {
-  botSpins(p);
-  if (p.side === 'atk') {
-    const zs = ['long', 'short', 'mid'];
-    p.squad.forEach(f => { f.stance = 'support'; f.fall = TACTS[Math.floor(rng() * 2)][0]; });
-    for (const z of zs) { const on = p.squad.filter(f => f.zone === z); if (on.length) on[0].stance = 'entry'; if (on.length > 3) on[1].stance = 'entry'; } // somebody goes first on every line
-    if (rng() < tune.bot_lurk) { const f = p.squad.filter(f => f.stance === 'support').pop(); if (f) f.stance = 'lurk'; }
-    for (const f of p.squad) if (isSniper(f) && f.stance === 'support') f.stance = 'sniper';
-    p.haz = rng() < 0.65 ? 'go' : 'wait';
-  } else {
+  botSpins(p); botShop(p);
+  for (const f of p.squad) f.fall = rng() < 0.5 ? 'aggr' : 'save';
+  if (p.side === 'atk') { for (const f of p.squad) if (rng() < tune.bot_turn) f.zone = ['long', 'short', 'mid'][Math.floor(rng() * 3)]; }
+  else {
     const free = slots.map(s => ({ ...s, w: s.odds / (1 + (Math.hypot(s.x - bomb.x, s.z - bomb.z) / tune.bot_near) ** tune.bot_near_pow) }));
     for (const f of p.squad) {
       const tot = free.reduce((a, s) => a + s.w, 0); let r = rng() * tot, k = 0;
       while (k < free.length - 1 && (r -= free[k].w) > 0) k++;
-      const s = free.splice(k, 1)[0]; f.slot = s.name; f.stance = s.fits.includes('anchor') === rng() < 0.8 ? 'anchor' : 'support'; f.fall = TACTS[Math.floor(rng() * 2)][0];
+      f.slot = free.splice(k, 1)[0].name;
     }
-    if (rng() < tune.bot_lurk) p.squad[Math.floor(rng() * p.squad.length)].stance = 'lurk'; // one at most: the plant must not stand empty
-    for (const f of p.squad) if (isSniper(f)) { f.stance = 'sniper'; snipePlace(p, f); }
+    for (const f of p.squad) if (isSniper(f)) { f.fall = 'aggr'; snipePlace(p, f); }
   }
   for (const f of p.squad) aimNades(f);
 }

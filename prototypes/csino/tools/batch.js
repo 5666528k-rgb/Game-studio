@@ -12,18 +12,18 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'index.html') + '?render=c
   const res = await p.evaluate(async ({ N, from }) => {
     const out = { rounds: 0, atkWins: 0, seconds: 0, byHow: {}, deaths: {}, matches: [] };
     for (let m = from; m < from + N; m++) {
-      CONFIG.seed = 1000 + m * 31; game.newMatch('bot', m % 2 ? 'def' : 'atk'); // player 1 is a bot too: both plan at once
+      CONFIG.seed = 1000 + m * 31; game.newMatch('bot', m % 2 ? 'def' : 'atk');
       for (let r = 0; r < 30 && !game.match.over; r++) {
-        if (r) { game.match.players[0].human = false; game.next(); }
-        else { game.match.players[0].human = false; game.ready(); }
+        if (r) game.next();
+        game.match.players[0].human = false; game.wheel(); const guns = new Map(game.match.players.flatMap(q => q.squad.map(f => [f, f.weapon]))); if (game.scene !== 'play') game.ready(); // player 1 is a bot too: both plan at once after the roulette
         let k = 0; while (game.scene === 'play' && k++ < 4000) game.step(30, false);
-        const st = game.state.result; out.rounds++; out.seconds += game.state.t; for (const u of units) if (!u.alive) { const k = u.side === 'def' ? 'def ' + (u.slot || '') : 'atk ' + u.zone; out.deaths[k] = (out.deaths[k] || 0) + 1; } if (st.winner === 'atk') out.atkWins++; out.byHow[st.title] = (out.byHow[st.title] || 0) + 1;
+        const st = game.state.result; out.rounds++; const w = st.winner === 'atk' ? 1 : 0, add = (g, k, v = w) => { const q = (out[g] = out[g] || {})[k] = (out[g] || {})[k] || [0, 0]; q[0] += v; q[1]++; }; add('byNumber', Math.floor(state.plantAt / 9) * 9); for (const q of game.match.players) { add('coins', q.side, q.bank); add('fourth', q.side, q.squad.length > 3 ? 1 : 0); for (const f of q.squad) { add('order', q.side + ' ' + f.fall); add('gun', guns.get(f)); } } out.seconds += game.state.t; for (const u of units) if (!u.alive) { const k = u.side === 'def' ? 'def ' + (u.slot || '') : 'atk ' + u.zone; out.deaths[k] = (out.deaths[k] || 0) + 1; } if (st.winner === 'atk') out.atkWins++; out.byHow[st.title] = (out.byHow[st.title] || 0) + 1;
       }
       out.matches.push(game.match.players.map(q => q.score).join(':'));
     }
     return out;
   }, { N, from });
-  if (process.argv.includes('--full')) console.log(JSON.stringify(res, null, 1));
+  if (process.argv.includes('--full')) console.log(JSON.stringify(res));
   console.log(`${N} matches, ${res.rounds} rounds, ${(res.seconds / res.rounds).toFixed(0)} s a round, atk win rate ${(res.atkWins / res.rounds * 100).toFixed(1)}%`);
   console.log(errs.join('\n') || 'no errors'); await b.close();
 })();

@@ -17,12 +17,13 @@ const SCREENS = { computer: [1440, 860], upright: [390, 844], sideways: [844, 39
       await p.click(`#menu [data-act=${name === 'sideways' ? 'def' : 'atk'}]`);
       for (let r = 0; r < rounds; r++) {
         if (r) await p.click('[data-next]');
+        await p.click('[data-bet=red]'); await p.click('[data-bet=n17]'); if (!r) await shot('bets'); await p.click('[data-wheel=turn]'); if (!r) await shot('wheel'); await p.click('[data-wheel=next]');
         for (let k = 0; await p.evaluate(() => document.body.classList.contains('drafting')); k++) {
-          await p.click('[data-spin]'); if (!r) await shot('machine' + k);
-          if (k === 0 && await p.isEnabled('[data-spin]')) { await p.click('[data-hold="1"]'); if (await p.isEnabled('[data-spin]')) await p.click('[data-spin]'); }
+          await p.click('.go2'); if (!r) await shot('machine' + k);
+          if (k === 0 && await p.isEnabled('.go2')) { await p.click('[data-hold="1"]'); if (await p.isEnabled('.go2')) await p.click('.go2'); }
           await p.click('[data-machine]');
         }
-        if (!r) await shot('roles'); await p.click('[data-step=plan]'); if (!r) await shot('plan');
+        if (!r) await shot('shop'); if (await p.isEnabled('[data-buy="0:smoke"]')) await p.click('[data-buy="0:smoke"]'); await p.click('[data-step=plan]'); if (!r) await shot('plan');
         const end = await p.evaluate(() => { game.ready(); game.step(120); return game.scene; }); if (!r) await shot('fight');
         const done = await p.evaluate(() => { for (let k = 0; k < 400 && game.scene === 'play'; k++) game.step(30, false); game.step(1); return { scene: game.scene, score: game.match.players.map(q => q.score).join(':') }; });
         if (!r) await shot('result'); if (done.scene === 'play') bad.push('round ' + (r + 1) + ' never ended, began as ' + end); score.push(done.score);

@@ -102,6 +102,30 @@
   tool: "relief models built by script from our own drawn weapon pictures, thinned with gltf-transform and meshoptimizer to 7000 and 1500 triangles, packed by tools/ktx.mjs"
   date: 2026-12-31
   ships: true
+- path: "assets/ui/splash.jpg, assets/ui/splash-tall.jpg"
+  origin: ai
+  tool: "wide picture drawn by gpt-image-2.5-sunburst (ElevenLabs) from a text and enlarged with Topaz; the tall one is the same model's edit of it"
+  model: gpt-image-2.5-sunburst
+  date: 2026-12-31
+  ships: true
+- path: assets/ui/slot-joker-face.webp
+  origin: ai
+  tool: "drawn by gpt-image-2.5-sunburst (ElevenLabs) from a text, green keyed out"
+  model: gpt-image-2.5-sunburst
+  date: 2026-12-31
+  ships: true
+- path: "assets/ui/slot-cab-cloth.webp, assets/ui/slot-cab-stone.webp"
+  origin: ai
+  tool: "slot-cab.webp with its paint replaced by cloth and stone textures and its cartridges by armour and arrows, both drawn by gpt-image-2.5-sunburst (ElevenLabs) from a text; put together with Pillow"
+  model: gpt-image-2.5-sunburst
+  date: 2026-12-31
+  ships: true
+- path: assets/fonts/limelight.woff2
+  origin: licensed
+  source: {vendor: Sorkin Type Co, product: Limelight, version: "@fontsource/limelight 6.0.0", url: https://fonts.google.com/specimen/Limelight}
+  licence: {id: OFL-1.1}
+  date: 2026-12-31
+  ships: true
 - path: "assets/ui/slot-*.webp"
   origin: ai
   tool: "drawn slot machine cabinet and symbols supplied with the 0.2 design, cut and resized with sharp"

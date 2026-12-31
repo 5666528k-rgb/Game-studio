@@ -348,7 +348,7 @@ function showGun(R, id, yaw, pitch = 0.18) {
   R.obj.rotation.set(0, yaw, 0); R.cam.position.set(0, Math.sin(pitch) * d, Math.cos(pitch) * d); R.cam.lookAt(0, 0, 0); R.r.render(R.sc, R.cam); return true;
 }
 
-const portrait = f => portraits[lookOf(f)] || '';
+const portrait = f => f.joker ? slotArt('joker-face') : portraits[lookOf(f)] || '';
 
 /** A fighter's grenades in the fight, a cell for each kind: press one and then the map, or drag it onto the map. A thrown one stays as an empty cell. */
 const aimed = (k, i, t) => !!aim && aim.k === k && aim.i === i && aim.t === t;
@@ -399,16 +399,15 @@ function topEdge() {
 function topbarHTML() {
   const [p1, p2] = pair(), live = state.phase !== 'plan', p = me(), foe = foeOf(p);
   const sc = tr`<div class="score"><span class="${p1.side}">${esc(p1.name)}</span><b>${p1.score} : ${p2.score}</b><span class="${p2.side}">${esc(p2.name)}</span><small>раунд ${match.round + 1} из ${matchRounds()}</small></div>`;
-  const st = tr('<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button>'), sel3 = (list, key, val) => `<div class="seg" role="group">${list.map(([id, n, d]) => `<button data-${key}="${id}" aria-pressed="${val === id}" title="${esc(d)}">${n}</button>`).join('')}</div>`;
-  const mode = p.side === 'atk' ? tr`<span class="lab">Дым</span>${sel3(HAZARDS, 'haz', p.haz)}` : '';
+  const st = tr('<button data-dossier title="Что ваши бойцы заметили в прошлых раундах">Досье</button><button data-stats title="Статистика бойцов (держите TAB)">Стат.</button><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button>');
   if (live) return ''; // the fight and the pause: all of it is in the row on top
   const chips = prizeChip(p);
   const left = state.planLeft, tm = tune.freeze_time ? `<div class="ptimer ${state.foeReady ? 'pulse' : ''} ${left < 5 ? 'hot' : ''}" title="${state.foeReady ? tr('Соперник готов') : tr('Время на план')}">0:${String(Math.max(0, Math.ceil(left))).padStart(2, '0')}</div>` : '';
-  if (planStep !== 'plan') return tr`<div class="bl">${sc}</div><div class="bt">${tr('<b>Роли</b><small>Роль, стиль и направление каждого бойца</small>')}</div>
-    <div class="br">${tm}${chips}${st}</div>`;
-  return tr`${sc}${tm}<div class="bank" title="Монеты отряда">${fmt$(bankLeft(p))}</div>${chips}${mode}
+  if (planStep !== 'plan') return tr`<div class="bl">${sc}</div><div class="bt">${tr('<b>Магазин гранат</b><small>Каждая граната стоит монету</small>')}</div>
+    <div class="br"><span class="coins2"><img src="${slotArt('coin')}" alt="Монеты"><b>${p.bank}</b></span>${tm}${chips}${st}</div>`;
+  return tr`${sc}${tm}<div class="bank" title="Монеты отряда">${fmt$(bankLeft(p))}</div>${chips}<span class="plantsay" title="Число рулетки">${plantAt() ? tr`Бомба на <b>${plantAt()}</b> с` : tr('Бомба <b>сразу</b>')}</span>
     <div class="intel">${state.foeReady ? tr('Соперник: <b class="rdy">ГОТОВ</b>') : ''}</div>
-    <button data-whole title="Показать всю карту (Пробел)">Вся карта</button><button data-ghosts aria-pressed="${match.showGhosts}" title="Где врага видели или слышали в прошлых раундах">Прошлый раунд</button>${st}
+    <button data-whole title="Показать всю карту (Пробел)">Вся карта</button>${match.round > 1 ? tr`<button data-ghosts aria-pressed="${match.showGhosts}" title="Где врага видели или слышали в прошлых раундах">Прошлый раунд</button>` : ''}${st}
     ${tune.freeze_time ? tr`<button data-timeout ${p.timeout ? 'disabled' : ''} title="Один раз за половину: +${tune.timeout_bonus} с">+${tune.timeout_bonus} с</button>` : ''}`;
 }
 // ---- Round look: radar, clean map in the fight, ghosts where an enemy was seen, crosses on bodies ----
@@ -423,6 +422,14 @@ function buildRadarBase() {
     im.data.set([52 + (col[0] - 52) * v, 40 + (col[1] - 40) * v, 28 + (col[2] - 28) * v, 235], (pz * w + px) * 4); }
   x.putImageData(im, 0, 0); radar.base = c; radar.W = W; radar.D = D;
 }
+/** The history of the fight, from its first second until the next round begins: the way of every own fighter, of an enemy only where he was in sight; after the round everybody's (the person's rule, 2026-12-31). */
+function drawTrails(x, P, dpr) {
+  const over = state.phase !== 'live'; x.lineJoin = x.lineCap = 'round'; x.lineWidth = 1.6 * dpr;
+  for (const u of units) { const mine = u.side === state.side || match.spectate, pts = mine || over ? [...u.trail, u] : u.seenTrail || []; x.strokeStyle = u.side === 'atk' ? '#5aa0ff' : '#ff8a2a'; x.globalAlpha = u.alive ? 0.75 : 0.5; x.beginPath(); let on = false;
+    for (const p of pts) { if (!p) { on = false; continue; } const [a, b] = P(p.x, p.z); if (on) x.lineTo(a, b); else x.moveTo(a, b); on = true; } x.stroke();
+    if ((mine || over) && u.trail[0]) { const [a, b] = P(u.trail[0].x, u.trail[0].z); x.beginPath(); x.arc(a, b, 2 * dpr, 0, 7); x.stroke(); } }
+  x.globalAlpha = 1;
+}
 function drawRadar() {
   const cv = $('#radar'); if (!cv || !radar.base || !state) return;
   const show = !$('#ui').hidden && (scene === 'plan' || scene === 'play' || scene === 'results'); cv.hidden = !show; if (!show) return;
@@ -435,7 +442,8 @@ function drawRadar() {
   const [bx, bz] = P(bomb.x, bomb.z); if (bomb.planted) { x.fillStyle = bomb.exploded ? '#555' : '#ff3030'; x.fillRect(bx - 3 * dpr, bz - 3 * dpr, 6 * dpr, 6 * dpr); }
   // camera view centre
   const [cx, cz] = P(controls.target.x, controls.target.z); x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = dpr; x.strokeRect(cx - 8 * dpr, cz - 8 * dpr, 16 * dpr, 16 * dpr);
-  const live = state.phase !== 'plan', dot = (u, col, r) => { const [a, b] = P(u.x, u.z); x.beginPath(); x.arc(a, b, r * dpr, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#120c07'; x.stroke();
+  const live = state.phase !== 'plan'; if (live) drawTrails(x, P, dpr);
+  const dot = (u, col, r) => { const [a, b] = P(u.x, u.z); x.beginPath(); x.arc(a, b, r * dpr, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 1.5 * dpr; x.strokeStyle = '#120c07'; x.stroke();
     if (u.face !== undefined && u.alive) { x.beginPath(); x.moveTo(a, b); x.lineTo(a + f * Math.sin(u.face) * r * 2.2 * dpr, b + f * Math.cos(u.face) * r * 2.2 * dpr); x.strokeStyle = col; x.stroke(); } };
   const cross = (px, pz, col) => { const [a, b] = P(px, pz), s = 4 * dpr; x.strokeStyle = col; x.lineWidth = 2.2 * dpr; x.beginPath(); x.moveTo(a - s, b - s); x.lineTo(a + s, b + s); x.moveTo(a + s, b - s); x.lineTo(a - s, b + s); x.stroke(); };
   for (const u of units) {

@@ -8,24 +8,25 @@ function startRound() {
   state.phase = 'live'; state.t = 0; state.result = null; state.kills = []; state.hits = []; state.dossier = null; state.cleared = new Set(); state.plantAlarm = state.recall = false;
   state.calls = []; state.callUsed = {}; state.contact = {}; state.intel = { atk: new Map(), def: new Map() }; state.intelT = state.lootT = 0; state.nadeT = { atk: -9, def: -9 }; state.nadeOn = {}; state.held = new Set(); state.past = new Set(sideOwner('atk').past.slice(0, tune.past_rounds).flatMap(q => [...q])); state.spotted = { atk: new Map(), def: new Map() }; state.rotated = false; state.round = match.round;
   FX.clear(); for (const f of fires) scene3.remove(f.m); fires.length = 0; if (FOG.seen) FOG.seen.fill(0); FOG.last = -9;
+  for (const p of match.players) for (const f of p.squad) f.secret = null; // the fight begins: everything is out in the open
   Object.assign(bomb, { progress: 0, defuser: null, exploded: false, planted: false, plantedAt: 0, planter: null, plantT: 0 });
   state.paused = null; state.pauseLeft = [tune.pause_time, tune.pause_time]; aim = null;
   clearDrops(); smokes.length = flying.length = 0; for (const t of tracers) scene3.remove(t.m); tracers.length = 0; for (const b of booms) scene3.remove(b.m); booms.length = 0;
   clearUnits(); drawPlan(); clearReview();
   for (const p of match.players) for (const f of p.squad) f.own = { weapon: f.weapon, ammo: f.ammo, cond: f.cond, armor: f.armor, pts: f.pts, util: { ...f.util } };
-  const thrown = match.players.map(p => p.side === 'def' && !p.human ? planNades(p).filter(n => p.squad[n.i].stance === 'support') : planNades(p)); // the bot's other defenders throw on contact, as before
+  const thrown = match.players.map(p => p.side === 'def' && !p.human ? planNades(p).filter(n => p.squad[n.i].fall === 'aggr') : planNades(p)); // the bot's other defenders throw on contact
   for (const p of match.players) for (const f of p.squad) {
     const i = f.i, L = legacy(f, p);
-    // defenders start on their spots (the person's rule); attackers start on their spawn
-    const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startOf(f), path = f.side === 'def' ? [p0] : routeFor({ zone: f.zone, looks: L.looks }, i).slice(), way = f.side === 'atk' && routeFor({ zone: f.zone, looks: L.looks }, i);
+    // defenders start on their spots (the person's rule); attackers where the machine put them
+    const p0 = f.side === 'def' ? slots.find(s => s.name === f.slot) : startOf(f), path = f.side === 'def' ? [p0] : routeFor({ zone: f.zone, spawn: f.spawn, looks: L.looks }, i).slice(), way = f.side === 'atk' && routeFor({ zone: f.zone, spawn: f.spawn, looks: L.looks }, i);
     path.knifeLen = way ? way.knifeLen : 0; path.runLen = way ? way.runLen : 0;
     const u = { ...f, ...L, ref: f, owner: p.k, i, hp: 100, alive: true, magOf: f.weapon, mag: f.weapon === STARTER ? W(STARTER).mag : Math.min(W(f.weapon).mag, f.ammo), stock: f.weapon === STARTER ? Infinity : f.ammo, reload: 0, x: p0.x, y: p0.y, z: p0.z, face: f.side === 'atk' ? Math.PI : p0.look[0], path, pi: 1,
       nades: L.nades.map(n => { const q = thrown[p.k].find(m => m.i === i && m.t === n.type); return { ...n, thrown: false, from: q ? q.from : null, at: q ? q.at : null, pop: q ? q.pop : null, hand: !!q && q.hand, time: q && q.hand && f.nadeTime[n.type] || null, pin: f.nadeSet && f.nadeSet[n.type] ? f.nadeFrom[n.type] : null }; }), target: null, react: 0, fireCd: 0, burst: 0, blind: 0, busy: 0, checking: null, mode: f.side === 'atk' ? 'route' : 'hold', defusing: false, lastShot: -9, kills: 0, dmg: 0,
-      knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: !!L.hides, moves: 0, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), lead: null, odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
+      knife: f.side === 'atk', knifeLeft: path.knifeLen, runLeft: path.runLen, movedT: -9, gait: 'run', crouch: f.side === 'def', hidden: !!L.hides, moves: 0, spotted: false, killsSeen: 0, hpMark: 100, fellAt: -9, falling: false, quietT: 0, heard: new Map(), odo: 0, crumbs: [{ x: p0.x, y: p0.y, z: p0.z, d: 0 }], shotT: -9, smokeOut: -9, seenTrail: [], trail: [{ x: p0.x, y: p0.y, z: p0.z }] };
     makeUnitView(u); units.push(u);
   }
   for (const u of units) { u.view.wrap.position.set(u.x, u.y, u.z); u.view.wrap.rotation.y = u.face; u.view.wrap.visible = u.side === state.side || match.spectate; }
-  recStart();
+  plantReady(); recStart();
   events.push({ t: 0, type: 'round_start', round: match.round, seed });
   buildUI();
 }
@@ -128,6 +129,8 @@ const heardBy = (t, c) => t.hear !== 'sit' && (t.heard.get(c.id) || -9) > state.
 const fromBehind = (u, e) => { const d = farFrom(u, e) || 1; return ((e.x - u.x) * Math.sin(u.face) + (e.z - u.z) * Math.cos(u.face)) / d < -0.17; };
 /** The Sniper had his rifle on this very way before the enemy came out. */
 const inAim = (u, e) => { const d = farFrom(u, e) || 1; return ((e.x - u.x) * Math.sin(u.face) + (e.z - u.z) * Math.cos(u.face)) / d > 0.94; };
+/** Did he come out of smoke a moment ago? */
+const freshOut = u => state.t - (u.smokeOut ?? -9) < tune.smoke_after;
 function reactionFor(u, e) {
   let r;
   if (u.checking && e.slot === u.checking && u.side === 'atk' && !(e.style !== 'rat' && heardBy(e, u))) r = tune.react_prefire; // he was aiming right there
@@ -138,18 +141,18 @@ function reactionFor(u, e) {
   if (peeks(e)) r += tune.peek_advantage; // he peeks first
   if (calledRight(u, e)) r = Math.min(r, u.role === 'sniper' && u.side === 'atk' ? tune.react_snipe : tune.react_intel); // a teammate called him, and there he is
   if (inSmoke(u)) r = Math.max(r, tune.react_base) + tune.smoke_react + (inSmoke(e) ? 0 : tune.smoke_peek); // no first look from smoke, and the one outside sees him earlier
-  if (u.tradeOn === e && state.t - u.tradeT < 4) r -= tune.trade_bonus; // Support trades a fallen teammate at once
-  if (e.role === 'lurk' && fromBehind(u, e)) r += tune.lurk_back; // the Lurker got behind him: he has to turn round first
+  else if (freshOut(u)) r += tune.smoke_peek; // just out of it: the enemy had him in sight first
+  if (freshOut(e) && !inSmoke(u)) r -= tune.smoke_peek;
+  if (u.tradeOn === e && state.t - u.tradeT < 4) r -= tune.trade_bonus; // trades a fallen teammate at once
   r -= u.bReact; // his own card, the reaction coach and the killer
   return Math.max(0.03, r + (rng() * 2 - 1) * tune.react_jitter);
 }
 /** Is he walking now? He runs to the end of his zone's run first, runs to help a teammate, and eases out onto a called enemy. */
-const walks = u => u.easing || u.mode === 'follow' && u.quiet || u.mode !== 'follow' && u.move === 'walk' && u.runLeft <= 0 && !u.help;
+const walks = u => u.easing || u.move === 'walk' && u.runLeft <= 0 && !u.help;
 function moveSpeed(u) {
   if (u.knife) return tune.knife_speed;
   const w = weaponOf(u), base = tune.knife_speed * w.speed / 250;
   if (u.side === 'def') return base * (u.creep ? tune.walk_ratio : 1);
-  if (u.mode === 'follow') return u.pace;
   return base * (walks(u) ? tune.walk_ratio : 1) * (u.check && !u.help ? tune.check_ratio : 1);
 }
 function addTracer(a, b, col) {
@@ -161,7 +164,7 @@ function fire(u, e) {
   const w = weaponOf(u), d = Math.hypot(e.x - u.x, e.z - u.z), a = eye(u), b = eye(e);
   const ss = stance(u), ts = stance(e);
   let p = w.acc * u.aimK * Math.max(0.03, 1 - d / (w.range * tune.range_scale)) * tune['hit_' + ss] * (ts === 'run' ? tune.target_run : ts === 'walk' ? tune.target_walk : 1);
-  if (inSmoke(u)) p *= tune.smoke_hit;
+  if (inSmoke(u)) p *= tune.smoke_hit; else if (freshOut(u)) p *= tune.smoke_out_hit;
   if (u.burst >= 4 && w.cls !== 'sniper') p *= tune.spray_penalty;
   // behind low cover only the head shows: fewer hits, but every hit is in the head
   const headOnly = !los(a, { x: e.x, y: e.y + (e.crouch || e.defusing ? 0.6 : 1.0), z: e.z }); if (headOnly) p *= tune.head_only_hit;
@@ -212,16 +215,16 @@ function intelStep() {
     else if (age > Math.max(tune.intel_time, tune.ghost_time) || age > 0.4 && gone()) state.intel[side].delete(id); // looked there: he has left
   }
   for (const u of units) if (u.alive && u.side === 'def' && u.mode === 'hold') state.held.add(u.slot); // for "Дефолт" next round
-  const known = calls('atk'); pickLeads();
+  const known = calls('atk');
   for (const u of units) if (u.side === 'atk' && u.alive) {
     if (u.help && (!known.includes(u.help) || !u.path || u.pi >= u.path.length || !canSpare(u))) endHelp(u);
     else if (u.help && farFrom(u.path[u.path.length - 1], u.help) > tune.intel_near && !u.target) goHelp(u, u.help, u.around);
-    u.easing = !u.target && u.mode !== 'follow' && (u.looks !== 'none' && known.some(k => farFrom(u, k) < 35 && peekNext(u, k)) || u.peek && u.runLeft <= 0 && slots.some(s => !state.cleared.has(s.name) && wants(u, s) && farFrom(u, s) < tune.check_range && peekNext(u, s)));
+    u.easing = !u.target && (u.looks !== 'none' && known.some(k => farFrom(u, k) < 35 && peekNext(u, k)) || u.peek && u.runLeft <= 0 && slots.some(s => !state.cleared.has(s.name) && wants(u, s) && farFrom(u, s) < tune.check_range && peekNext(u, s)));
     if (u.easing || u.help) u.knife = false; // gun out before the corner
   }
   for (const k of known) {
     const on = units.filter(u => u.alive && u.help === k).length; if (on >= tune.assist_helpers) continue;
-    const free = units.filter(u => u.side === 'atk' && u.alive && !u.help && !u.target && !u.defusing && (k.burn > state.t - tune.burn_fresh || u.looks !== 'none' || u.role === 'sniper') && (u.mode === 'route' || u.mode === 'hunt' || u.mode === 'follow' && (u.role === 'sniper' || u.fall === 'aggr' && (k.burn > state.t - tune.burn_fresh || inFight(k.e)))) && state.t >= u.wait && farFrom(u, k) < tune.assist_range && !(state.t - k.tried[u.id] < 2) && canSpare(u))
+    const free = units.filter(u => u.side === 'atk' && u.alive && !u.help && !u.target && !u.defusing && (k.burn > state.t - tune.burn_fresh || u.looks !== 'none' || u.role === 'sniper') && (u.mode === 'route' || u.mode === 'hunt') && state.t >= u.wait && farFrom(u, k) < tune.assist_range && !(state.t - k.tried[u.id] < 2) && canSpare(u))
       .sort((a, b) => farFrom(a, k) - farFrom(b, k));
     if (free.length) { k.tried[free[0].id] = state.t; goHelp(free[0], k, on > 0) || on > 0 && goHelp(free[0], k, false); }
   }
@@ -248,23 +251,20 @@ function peekNext(u, k) {
     left -= d; a = b; }
   return false;
 }
-/** Would a defender of this role throw this at that enemy? The calm Anchor only a frag at a man seen just now, his fire and smoke wait for the bomb; the calm Support blinds only those already in a fight. */
+/** Would he throw this at that enemy? A defender told to sit still only a frag at a man seen just now, his fire and smoke wait for the bomb. */
 function wantsNade(u, k, t) {
-  if (u.side === 'atk') return !(t === 'smoke' && u.role === 'entry' && u.fall === 'aggr'); // his smoke is for the bomb
-  if (u.fall !== 'save') return true;
-  if (u.role === 'anchor') return t === 'he' && state.t - k.t < 1;
-  return u.role !== 'support' || t !== 'flash' || inFight(k.e);
+  if (u.side === 'atk') return !(t === 'smoke' && u.fall === 'aggr'); // his smoke is for the bomb
+  return u.fall !== 'save' || t === 'he' && state.t - k.t < 1;
 }
 /** A fighter's own throw at a called enemy he does not see (both the bot's fighters and the player's: the person's rule, 2026-12-23). True when he throws. */
 function infoNade(u) {
-  if (!tune.nade_info || u.role === 'lurk' && u.side === 'atk' || state.t - state.nadeT[u.side] < tune.nade_gap || !u.nades.some(n => !n.thrown) || aim && unitOf(aim.k, aim.i) === u || gear && gear.kind === 'u' && unitOf(gear.k, gear.i) === u) return false; // the player is about to throw it himself
+  if (!tune.nade_info || state.t - state.nadeT[u.side] < tune.nade_gap || !u.nades.some(n => !n.thrown) || aim && unitOf(aim.k, aim.i) === u || gear && gear.kind === 'u' && unitOf(gear.k, gear.i) === u) return false; // the player is about to throw it himself
   const mates = units.filter(m => m.alive && m.side === u.side), known = calls(u.side).filter(k => state.t - k.t > 0.2 && state.t - k.t < tune.nade_info);
   for (const k of known) {
     const d = farFrom(u, k), clear = r => mates.every(m => farFrom(m, k) > r + tune.nade_safe || Math.abs(m.y - k.y) > 2.5);
     for (const t of ['flash', 'he', 'molotov', 'smoke']) {
       const n = nadeOf(u, t), key = u.side + k.e.id + t; if (!n || !wantsNade(u, k, t) || n.hand && n.from || // his place was chosen by the player: kept for it
          state.t - (state.nadeOn[key] || -99) < (k.e.alive === undefined ? 99 : 6)) continue;
-      if (u.role !== 'support' && mates.some(m => m.role === 'support' && !m.target && nadeOf(m, t) && farFrom(m, k) <= nadeRange(t))) continue; // the Support throws his
       let at = k;
       if (t === 'flash') { const p = { x: k.x, y: k.y + 1.3, z: k.z }; if (d < 6 || mates.filter(m => farFrom(m, k) < tune.flash_radius * 0.7 && los(eye(m), p)).length || u.side === 'atk' && !mates.some(m => m.help === k || farFrom(m, k) < 25)) continue; }
       else if (t === 'he' || t === 'molotov') { if (!clear(nadeSize(t) * (t === 'he' ? 0.7 : 1)) || t === 'molotov' && inFire(k)) continue; }
@@ -291,9 +291,8 @@ function hurt(e, dmg, by, what, head) {
     match.players[e.owner].stats[e.i].deaths++;
     if (by && by !== e) { by.kills++; if (by.side !== e.side) { const st = match.players[by.owner].stats[by.i]; st.kills++; if (head) st.heads++; } }
     state.kills.push({ t: state.t, by: by ? by.name : '', byAtk: by ? by.side === 'atk' : false, who: e.name, whoAtk: e.side === 'atk', what, head, owner: by && by.side !== e.side ? by.owner : null, wid: by ? weaponOf(by).id : null });
-    if (by && by !== e) for (const a of units) if (a.alive && a.side === e.side && a.role === 'support' && Math.hypot(a.x - e.x, a.z - e.z) < tune.trade_range) { a.tradeOn = by; a.tradeT = state.t; }
+    if (by && by !== e) for (const a of units) if (a.alive && a.side === e.side && a.role !== 'sniper' && Math.hypot(a.x - e.x, a.z - e.z) < tune.trade_range) { a.tradeOn = by; a.tradeT = state.t; }
     events.push({ t: state.t, type: 'kill', by: by && by.name, who: e.name });
-    takeOver(e);
     e.deathT = 0; play(e.view, 'idle', 0.1, 0); deathSound(e); markBody(e);
   }
 }
@@ -439,7 +438,8 @@ const inFire = u => fires.find(f => Math.hypot(u.x - f.x, u.z - f.z) < tune.fire
 function fireAhead(u, reach) {
   let a = u, gone = 0, out = !inFlames(u); const deep = !!inFire(u); // at the very edge only a step inwards counts
   for (let i = u.pi; i < u.path.length && gone < reach; i++) { const b = u.path[i], d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(1, Math.ceil(d / 0.25));
-    for (let k = 1; k <= n && gone + d * k / n <= reach; k++) { const q = k / n, burns = inFlames({ x: a.x + (b.x - a.x) * q, y: q < 0.5 ? a.y : b.y, z: a.z + (b.z - a.z) * q }); if (!burns) out = true; else if (out || !deep && inFire({ x: a.x + (b.x - a.x) * q, y: u.y, z: a.z + (b.z - a.z) * q })) return { i, d: gone + d * q }; }
+    for (let k = 1; k <= n && gone + d * k / n <= reach; k++) { const q = k / n, x = a.x + (b.x - a.x) * q, z = a.z + (b.z - a.z) * q, burns = inFlames({ x, y: groundY(x, z, a.y + (b.y - a.y) * q), z }); // the ground under the point: on a slope the ends of a leg lie elsewhere
+      if (!burns) out = true; else if (out || !deep && inFire({ x: a.x + (b.x - a.x) * q, y: u.y, z: a.z + (b.z - a.z) * q })) return { i, d: gone + d * q }; }
     gone += d; a = b; }
   return null;
 }
@@ -448,13 +448,13 @@ function dryNode(u) {
   let best = -1, bd = 9; for (const d of [0, 0.5, 1]) for (let a = 0; a < 8; a++) { const c = snap(u.x + Math.sin(a * Math.PI / 4) * d, u.z + Math.cos(a * Math.PI / 4) * d, u.y); if (c < 0) continue; const p = nodePos(c), far = farFrom(p, u); if (far < bd && Math.abs(p.y - u.y) < 0.7 && !inFlames(p)) { best = c; bd = far; } }
   return best;
 }
-/** Before every step: he goes round a fire on his way if that is quicker than to let it burn out, otherwise he stops at its edge. True when he has to stand. */
+/** Before every step: he goes round a fire on his way wherever there is a way round, otherwise he stops at its edge until it burns out. True when he has to stand. */
 function fireStop(u) {
   if (!fires.length) return false; const hit = fireAhead(u, tune.fire_look); if (!hit) return false;
   if (state.t >= (u.fireT || 0)) { u.fireT = state.t + 0.5;
     const past = u.path.findIndex((p, i) => i >= hit.i && !inFlames(p)), from = past < 0 ? -1 : dryNode(u), way = from < 0 ? null : astar(from, snap(u.path[past].x, u.path[past].z, u.path[past].y), null, true);
-    if (way) { const round = smooth(way, true), more = pathLen(round) - pathLen([u, ...u.path.slice(u.pi, past + 1)]), left = Math.max(...fires.map(f => tune.fire_duration - f.t));
-      if (more / moveSpeed(u) < left && clearWalk(u, round[0], !inFlames(u))) { const path = [...round, ...u.path.slice(past + 1)]; if (u.duck && u.duck.path === u.path) u.duck.path = path; u.path = path; u.pi = 1; const next = fireAhead(u, tune.fire_edge); return !!next; } } }
+    if (way) { const round = smooth(way, true), more = pathLen(round) - pathLen([u, ...u.path.slice(u.pi, past + 1)]);
+      if (more < tune.fire_round && clearWalk(u, round[0], !inFlames(u))) { const path = [...round, ...u.path.slice(past + 1)]; if (u.duck && u.duck.path === u.path) u.duck.path = path; u.path = path; u.pi = 1; const next = fireAhead(u, tune.fire_edge); return !!next; } } }
   return hit.d < tune.fire_edge;
 }
 /** The quickest way out of the flames he stands in. */
@@ -638,15 +638,25 @@ function distToBomb(u) {
   const a = snap(u.x, u.z, u.y); if (!bombDist.has(a)) { const p = astar(a, bomb.node); bombDist.set(a, p ? pathLen(smooth(p)) : 1e9); }
   return bombDist.get(a);
 }
-/** The defender nearest to the plant leaves in time to start planting at plant_at; if he falls, the next nearest goes. */
+/** The second of the round at which the bomb is planted: the roulette's number (wheel.js). */
+const plantAt = () => state.plantAt ?? tune.plant_at;
+/** Who goes to plant: the nearest to the bomb of those who can be spared, one with a sniper rifle last. */
+function pickPlanter() {
+  const all = units.filter(d => d.side === 'def' && d.alive), sit = all.filter(d => d.role !== 'sniper'); return (sit.length ? sit : all).reduce((b, d) => !b || distToBomb(d) < distToBomb(b) ? d : b, null);
+}
+/** A number too small to walk to the plant in time: the one who plants begins the round beside the bomb. */
+function plantReady() {
+  const u = pickPlanter(); if (!u || distToBomb(u) / moveSpeed(u) < plantAt()) return; const p = nodePos(bomb.node);
+  Object.assign(u, { x: p.x, y: p.y, z: p.z, path: null, hidden: false, trail: [{ x: p.x, y: p.y, z: p.z }], crumbs: [{ x: p.x, y: p.y, z: p.z, d: 0 }] }); bomb.planter = u; u.view.wrap.position.set(p.x, p.y, p.z);
+}
+/** The defender nearest to the plant leaves in time to start planting at that second; if he falls, the next nearest goes. */
 function plantStep(dt) {
   if (bomb.planted) return;
   if (bomb.planter && !bomb.planter.alive) { bomb.planter = null; bomb.plantT = 0; }
   const u = bomb.planter;
   if (!u) {
-    if (state.t < tune.plant_at - 15) return;
-    let best = null, bd = 1e9; const sit = units.filter(d => d.side === 'def' && d.alive && d.role !== 'lurk' && d.role !== 'sniper'); for (const d of sit.length ? sit : units) if (d.side === 'def' && d.alive) { const m = distToBomb(d); if (m < bd) { bd = m; best = d; } }
-    if (best && state.t + bd / moveSpeed(best) >= tune.plant_at) { bomb.planter = best; best.path = null; best.hidden = false; }
+    if (state.t < plantAt() - 15) return; const best = pickPlanter();
+    if (best && state.t + distToBomb(best) / moveSpeed(best) >= plantAt()) { bomb.planter = best; best.path = null; best.hidden = false; }
     return;
   }
   if (u.planting && (bomb.plantT += dt) >= tune.plant_time) {
@@ -659,7 +669,7 @@ function plantStep(dt) {
 function thinkPlanter(u, dt) {
   const d = Math.hypot(bomb.x - u.x, bomb.z - u.z), burning = fires.some(f => Math.hypot(f.x - bomb.x, f.z - bomb.z) < tune.fire_radius + 0.5);
   if (burning && d < tune.fire_radius + 4 && !inFire(u)) { u.planting = false; bomb.plantT = 0; u.path = null; u.crouch = true; anim(u, 'crouch_idle'); return; }
-  if (d < 1.2 && !burning) { u.path = null; u.crouch = true; if (state.t >= tune.plant_at) u.planting = true; anim(u, 'crouch_idle'); return; }
+  if (d < 1.2 && !burning) { u.path = null; u.crouch = true; if (state.t >= plantAt()) u.planting = true; anim(u, 'crouch_idle'); return; }
   if (!u.path || u.pi >= u.path.length) setPath(u, bomb.node);
   u.crouch = false; if (u.path) followPath(u, dt, 'run'); else anim(u, 'idle');
 }
@@ -686,6 +696,7 @@ function simStep(dt) {
   // who sees whom; slots seen by attackers are cleared
   for (const u of units) {
     if (!u.alive) continue;
+    { const now = !!inSmoke(u); if (u.wasSmoke && !now) u.smokeOut = state.t; u.wasSmoke = now; }
     u.blind = Math.max(0, u.blind - dt); u.busy = Math.max(0, u.busy - dt);
     if (u.side === 'atk' && u.blind <= 0) for (const s of slots) {
       if (state.cleared.has(s.name)) continue;
@@ -699,7 +710,7 @@ function simStep(dt) {
     for (const c of units) if (c.side === 'atk' && c.alive && c.moving && (c.knife || !walks(c)) && Math.hypot(c.x - t.x, c.z - t.z) < tune.hear_run_range) { t.heard.set(c.id, state.t); noteContact('def', c, true); }
   }
   intelStep(); lootStep(); runCalls(); plantStep(dt);
-  if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) u.trail.push({ x: u.x, y: u.y, z: u.z });
+  if (Math.floor(state.t * 4) !== Math.floor((state.t - dt) * 4)) for (const u of units) if (u.alive) { u.trail.push({ x: u.x, y: u.y, z: u.z }); if (u.side !== state.side) u.seenTrail.push(u.seen ? { x: u.x, z: u.z } : null); }
   for (const u of units) if (u.alive) think(u, dt);
   // fog of war: an enemy shows only while one of the player's fighters sees him
   const mine = units.filter(u => u.alive && u.side === state.side), seen = new Set();
@@ -735,7 +746,6 @@ function think(u, dt) {
   }
   if (u.side === 'def' && u.mode === 'hold' && underNade(u) && fallBack(u)) { anim(u, 'run'); return; }
   if (duckAway(u, vis, dt)) return;
-  if (vis.length && guardsFirst(u, vis) && ownLook(u, dt)) return;
   if (vis.length) {
     if (u.planting) { u.planting = false; bomb.plantT = 0; } // he drops the bomb and fights
     for (const e of vis) noteContact(u.side, e, false);
@@ -765,8 +775,7 @@ function think(u, dt) {
   { const n = dueNade(u); if (n) { u.face = Math.atan2(n.target.x - u.x, n.target.z - u.z); throwNade(u, n); anim(u, 'idle'); return; } } // the plan of the grenades: routes.js
   if (waitsToThrow(u)) { anim(u, 'idle'); return; }
   if (plantSmoke(u) || infoNade(u)) return;
-  if (u.role === 'lurk' && atkLurk(u, dt)) return;
-  if (u.lead) return u.role === 'support' && ownLook(u, dt) ? undefined : followLead(u, dt);
+  if (snipePost(u)) return;
   // checking spots
   const hot = u.looks === 'none' && state.t - u.shotT > tune.shot_alert ? [] : calls('atk').map(k => k.slot).filter(Boolean); // spots an enemy was called in: he looks there first; a man who checks nothing only when shot at
   if (u.looks !== 'none' || u.checking || hot.length) {
@@ -811,8 +820,7 @@ function think(u, dt) {
     }
     }
   }
-  if (u.haz === 'wait' && u.path && u.pi < u.path.length && u.mode !== 'save' && hazardAhead(u)) { u.crouch = true; u.waitHaz = true; anim(u, 'crouch_idle'); return; }
-  if (u.waitHaz) { u.waitHaz = false; u.crouch = false; }
+  if (u.role === 'sniper') u.crouch = false; // up from his post
   if (u.path && u.pi < u.path.length) followPath(u, dt, walks(u) && !u.knife ? (u.check ? 'crouch_walk' : 'walk') : 'run');
   else anim(u, 'idle');
 }
