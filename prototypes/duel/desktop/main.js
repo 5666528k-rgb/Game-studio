@@ -41,6 +41,7 @@ else {
   app.on('window-all-closed', () => app.quit());
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
+    session.defaultSession.setSpellCheckerEnabled(false); // or it asks Google for dictionaries
     session.defaultSession.setPermissionRequestHandler((wc, what, answer) => answer(what === 'fullscreen' || what === 'clipboard-sanitized-write'));
     protocol.handle('game', async req => {
       const file = path.normalize(path.join(WEB, decodeURIComponent(new URL(req.url).pathname)));
