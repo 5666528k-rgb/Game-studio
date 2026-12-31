@@ -15,6 +15,8 @@
     return kept('learned') || kept('club') || (navigator.languages || [navigator.language || '']).some(l => /^(ru|be|uk|kk|ky|uz|tg)\b/i.test(l)) ? 'ru' : 'en';
   }
   const LANG = pick(), missing = new Set();
+  // Kept from the first start: the lesson, once passed, reads as an old player's mark, and an English player would find the game in Russian the next time.
+  if (!node && !kept('lang') && !new URLSearchParams(location.search).has('lang')) try { localStorage.setItem('dust.lang', LANG); } catch (e) { /* a page without storage */ }
   /** Cut a text into [is it words, text]: tags other than a bare <b> stand apart, and so do the values of their attributes. */
   function pieces(s) {
     if (!/<[a-z/]/i.test(s)) return [[true, s]];
