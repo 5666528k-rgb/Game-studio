@@ -55,20 +55,21 @@ const wheelSVG = (() => {
     <circle r="95" fill="url(#brass)"/>${cut}<circle r="66" fill="url(#wood)" stroke="#d9b25a" stroke-width="1.5"/><circle r="47" fill="none" stroke="#d9b25a" stroke-width=".8"/>
     ${[0, 45, 90, 135].map(a => `<rect x="-1.6" y="-34" width="3.2" height="68" rx="1.6" fill="url(#brass)" transform="rotate(${a})"/>`).join('')}<circle r="11" fill="url(#brass)"/></svg>`;
 })();
-/** The chips on a field: a disc of each player's colour with the number of coins. */
-const chips = id => match.players.map((p, k) => state.wheel.bets[k][id] ? `<i class="chip p${k}">${state.wheel.bets[k][id]}</i>` : '').join('');
+/** A clay chip seen from above, in the player's colour: striped edge, a ring and a paper middle with the number of coins. More coins make a taller pile. */
+const chip = (k, n = '') => `<i class="chip p${k}" style="--h:${Math.min(5, n || 1)}"><svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" class="cl"/><circle r="41.5" class="st" pathLength="48"/><circle r="34" class="in"/><circle r="29.5" class="dt" pathLength="60"/><circle r="24" class="pp"/><circle r="48" class="li"/></svg><b>${n}</b></i>`;
+/** The chips on a field. */
+const chips = id => match.players.map((p, k) => state.wheel.bets[k][id] ? chip(k, state.wheel.bets[k][id]) : '').join('');
 function wheelHTML() {
   const w = state.wheel, hum = match.players.filter(p => p.human), p = match.players[w.who], open = w.phase === 'bets', done = w.phase === 'done', on = id => done && betWins(id, w.num) ? 'hit' : '';
-  const field = (id, cls, name, pays, pos = '') => `<button class="bf ${cls} ${on(id)}" data-bet="${id}" ${open && p.bank > 0 ? '' : 'disabled'} ${pos} title="${esc(name)}: ${pays}:1"><span>${name}</span>${chips(id)}</button>`;
+  const field = (id, cls, name, pays, pos = '') => `<button class="bf ${cls} ${on(id)}" data-bet="${id}" ${open && p.bank > 0 ? '' : 'disabled'} ${pos} title="${esc(name)}: ${pays}:1" aria-label="${esc(name)}, ${pays}:1"><span>${id === 'red' || id === 'black' ? '' : name}</span>${chips(id)}</button>`;
   const nums = Array.from({ length: 37 }, (_, n) => field('n' + n, 'num ' + numColor(n), n, 35, n ? `style="--a:${Math.ceil(n / 3)};--b:${3 - (n - 1) % 3}"` : '')).join('');
-  const bank = q => `<span class="wbk p${q.k}"><i class="chip p${q.k}"></i>${esc(q.name)} <b>${q.bank}</b>${done && w.won[q.k] ? `<em>+${w.won[q.k]}</em>` : staked(q) ? tr`<small>на столе ${staked(q)}</small>` : ''}</span>`;
-  const say = done ? w.num ? tr`Бомбу начнут ставить через <b>${w.num} с</b> после начала боя` : tr('Бомбу начнут ставить сразу') : open ? tr('Ставьте монеты') : tr('Ставок больше нет');
+  const bank = q => `<span class="wbk p${q.k}">${chip(q.k)}${esc(q.name)} <b>${q.bank}</b>${done && w.won[q.k] ? `<em>+${w.won[q.k]}</em>` : staked(q) ? tr`<small>на столе ${staked(q)}</small>` : ''}</span>`;
+  const say = done ? w.num ? tr`Бомба на <b>${w.num}</b> с` : tr('Бомба <b>сразу</b>') : open ? tr('Ставьте монеты') : tr('Ставок больше нет');
   const hub = done ? `<b class="wn ${numColor(w.num)}">${w.num}</b>` : open ? `<b id="wtime">${Math.max(0, Math.ceil(w.left))}</b>` : '';
-  return tr`<div class="stop"><span class="sr">Раунд ${match.round + 1} из ${matchRounds()}</span><span class="banks">${pair().map(bank).join('')}</span><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button></div>
+  return tr`<div class="stop"><span class="sr">Раунд ${match.round + 1} из ${matchRounds()}</span><span class="banks">${pair().filter(q => q.human).map(bank).join('')}</span><button data-tomenu class="tomenu" title="Меню" aria-label="Меню">☰</button></div>
     <div class="table"><h2 class="mouth">${tr('Рулетка')}</h2><div class="wheel ${w.phase}" style="--ball:${WHEEL.indexOf(w.num) * 360 / 37}deg"><div class="wturn">${wheelSVG}</div><div class="ball"><i></i></div>${hub}</div><div class="wsay" role="status"><span>${say}</span></div>
     <div class="felt">${nums}${[1, 2, 3].map(k => field('c' + k, 'c c' + k, BETS['c' + k][0], 2)).join('')}${['d1', 'd2', 'd3'].map((id, k) => field(id, 'd d' + (k + 1), BETS[id][0], 2)).join('')}${['low', 'even', 'red', 'black', 'odd', 'high'].map((id, k) => field(id, `e e${k + 1} ${id}`, BETS[id][0], 1)).join('')}</div></div>
-    <div class="sacts">${done ? tr('<button class="go2" data-wheel="next">К автоматам →</button>') : `${hum.length > 1 ? hum.map(q => tr`<button class="who${q.k}" data-wheel="who${q.k}" aria-pressed="${w.who === q.k}">Ставит ${esc(q.name)}</button>`).join('') : ''}<button data-wheel="clear" ${open && staked(p) ? '' : 'disabled'}>${tr('Убрать ставки')}</button><button class="go2" data-wheel="turn" ${open ? '' : 'disabled'}>${tr('Крутить')}</button>`}</div>
-    <p class="wnote">Выпавшее число: через сколько секунд защита поставит бомбу. Число платит 35 к 1, дюжина и колонка 2 к 1, остальное 1 к 1. Одно нажатие: одна монета. В банке не больше ${tune.max_bank}.</p>`;
+    <div class="sacts">${done ? tr('<button class="go2" data-wheel="next">К автоматам →</button>') : `${hum.length > 1 ? hum.map(q => tr`<button class="who${q.k}" data-wheel="who${q.k}" aria-pressed="${w.who === q.k}">Ставит ${esc(q.name)}</button>`).join('') : ''}<button data-wheel="clear" ${open && staked(p) ? '' : 'disabled'}>${tr('Убрать ставки')}</button><button class="go2" data-wheel="turn" ${open ? '' : 'disabled'}>${tr('Крутить')}</button>`}</div>`;
 }
 function pressWheel(d) {
   const w = state.wheel, p = match.players[w.who];

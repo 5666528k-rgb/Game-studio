@@ -120,6 +120,11 @@
   model: gpt-image-2.5-sunburst
   date: 2026-12-31
   ships: true
+- path: "assets/ui/felt*.webp"
+  origin: code
+  tool: "cloth of the roulette table, drawn by a script (numpy, scipy)"
+  date: 2026-12-31
+  ships: true
 - path: assets/fonts/limelight.woff2
   origin: licensed
   source: {vendor: Sorkin Type Co, product: Limelight, version: "@fontsource/limelight 6.0.0", url: https://fonts.google.com/specimen/Limelight}

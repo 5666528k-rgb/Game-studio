@@ -829,7 +829,7 @@ body.m #buy .bh .pic{display:none}
 .chip{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:2px dashed #fff;background:#2f8cff;color:#fff;font:800 12px/1 var(--num);font-style:normal;box-shadow:0 1px 3px #000a}.chip.p1{background:#e2571a}
 /* the roulette is one drawing too: wheel-cab.webp, 1280x720; upright phones get 720x1441 */
 .table{--tw:min(98vw,1280px,calc((100dvh - 190px)*1.7778));--u:calc(var(--tw)/1280);position:relative;flex:none;width:var(--tw);height:calc(var(--u)*720);background:url(assets/ui/wheel-cab.webp) center/100% 100% no-repeat;filter:drop-shadow(0 12px 18px #0009)}
-.table .mouth{left:calc(var(--u)*174);width:calc(var(--u)*140);top:calc(var(--u)*174);height:calc(var(--u)*46);font-size:calc(var(--u)*22);letter-spacing:0}
+.table .mouth{left:calc(var(--u)*168);width:calc(var(--u)*140);top:calc(var(--u)*174);height:calc(var(--u)*46);font-size:calc(var(--u)*15.5);letter-spacing:0;transform:scaleY(1.4)}
 .wheel{--z:calc(var(--u)*252);left:calc(var(--u)*116);top:calc(var(--u)*283);width:var(--z);height:var(--z)}.wturn,.wturn svg{width:100%;height:100%;display:block}.wturn svg text{font-family:var(--num)}
 .wheel>b{position:absolute;inset:31%;display:grid;place-items:center;border-radius:50%;border:calc(var(--u)*3) solid #d9b25a;background:#17120f;color:#fff;font:800 calc(var(--z)*.2)/1 var(--num)}.wheel .wn.r{background:#b3201a}.wheel .wn.g{background:#12803c}.wheel .wn{animation:face .3s 6 alternate}@keyframes face{to{transform:scale(1.14)}}
 .ball{position:absolute;inset:0;transform:rotate(var(--ball));visibility:hidden}.ball i{position:absolute;left:50%;top:calc(50% - var(--z)*.36);width:5%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d9dde2 50%,#7e868e);box-shadow:0 1px 3px #000}
@@ -857,7 +857,7 @@ body.m .crew{gap:4px}body.m .crew .who{padding:4px;min-height:0;grid-template-co
   #draft .lever{left:calc(var(--u)*944);top:calc(var(--u)*456);width:calc(var(--u)*86);height:calc(var(--u)*350)}.lever i{left:35%;width:38%;top:22%;height:35%}.lever b{height:23%}.lever.down b{transform:translateY(115%)}
   .odds{left:calc(var(--u)*84);top:calc(var(--u)*1102);width:calc(var(--u)*856);height:calc(var(--u)*300);padding:calc(var(--u)*8) calc(var(--u)*14);--f:max(10px,calc(var(--u)*30))}.odds h3{display:none}.odds.note h3{display:block;font-size:calc(var(--u)*40)}.odds ul{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:0 calc(var(--u)*24)}.odds li{grid-template-columns:calc(var(--u)*78) minmax(0,1fr) auto}.odds li small{display:none}.odds:not(.note)>p{min-height:0}
   .table{--tw:min(98vw,calc((100dvh - 168px)*.4997));--u:calc(var(--tw)/720);height:calc(var(--u)*1441);background-image:url(assets/ui/wheel-cab-tall.webp)}
-  .table .mouth{left:calc(var(--u)*262);width:calc(var(--u)*196);top:calc(var(--u)*136);height:calc(var(--u)*50);font-size:calc(var(--u)*30)}.wheel{--z:calc(var(--u)*268);left:calc(var(--u)*226);top:calc(var(--u)*233)}
+  .table .mouth{left:calc(var(--u)*262);width:calc(var(--u)*196);top:calc(var(--u)*136);height:calc(var(--u)*50);font-size:calc(var(--u)*21.5)}.wheel{--z:calc(var(--u)*268);left:calc(var(--u)*226);top:calc(var(--u)*233)}
   .wsay{left:calc(var(--u)*136);width:calc(var(--u)*448);top:calc(var(--u)*543);height:calc(var(--u)*56);font-size:max(11px,calc(var(--u)*25))}
   .felt{left:calc(var(--u)*64);top:calc(var(--u)*666);width:calc(var(--u)*592);height:calc(var(--u)*674);grid-template-columns:repeat(2,1.15fr) repeat(3,1fr);grid-template-rows:repeat(14,1fr);gap:2px}
   #draft .num{grid-column:calc(6 - var(--b));grid-row:calc(var(--a) + 1)}#draft .num.g{grid-area:1/3/2/6}.c1{grid-area:14/3}.c2{grid-area:14/4}.c3{grid-area:14/5}.d1{grid-area:2/2/6/3}.d2{grid-area:6/2/10/3}.d3{grid-area:10/2/14/3}.e1{grid-area:2/1/4/2}.e2{grid-area:4/1/6/2}.e3{grid-area:6/1/8/2}.e4{grid-area:8/1/10/2}.e5{grid-area:10/1/12/2}.e6{grid-area:12/1/14/2}
@@ -876,3 +876,26 @@ body.m .crew{gap:4px}body.m .crew .who{padding:4px;min-height:0;grid-template-co
 #ui button.tempo:disabled{opacity:.35;cursor:default}
 #avatars .ntray .over{flex:none;width:156px}#ui button.tempo{pointer-events:auto}
 body.m #avatars .ntray .over{width:auto;flex:1 1 0}body.m #avatars .ntray .over .ngrp{flex:none}body.m #dock button.tempo,body.m #ui button.tempo{font-size:13px;padding:0 2px}body.m #ui button.tempo{height:36px}
+
+/* ---- The cloth and the chips (the person's words, 2026-12-31: as real ones). Lines and numbers are printed on the felt, nothing on it is a button to look at */
+.felt{gap:0!important;isolation:isolate}
+.felt::before{content:"";position:absolute;inset:calc(var(--u)*-15);z-index:-1;border-radius:calc(var(--u)*6);background:radial-gradient(ellipse at 45% 35%,#ffffff1c,#0000 55%,#0006),url(assets/ui/felt.webp) 0 0/300px;box-shadow:inset 0 0 calc(var(--u)*26) #000b,inset 0 3px 8px #000a}
+#draft .bf{--ln:#f1e6c6d9;border:0;border-radius:0;background:none;color:#f8efd8;font-family:Georgia,"Times New Roman",serif;box-shadow:0 0 0 1px var(--ln);text-shadow:0 0 1px #0008}
+#draft .num.g,#draft .bf.r,#draft .bf.red,#draft .bf.b,#draft .bf.black{background:none}#draft .num.g{border-radius:calc(var(--u)*26) 0 0 calc(var(--u)*26)}
+.bf>span{position:relative;z-index:1}
+.num.r::before,.num.b::before,.bf.red::before,.bf.black::before{content:"";position:absolute;inset:9% 7%;border-radius:50%;background:url(assets/ui/felt-red.webp) 0 0/300px;box-shadow:inset 0 0 6px #0004}.num.b::before,.bf.black::before{background-image:url(assets/ui/felt-black.webp)}
+.bf.red::before,.bf.black::before{inset:14% 18%;border-radius:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+@media (hover:hover){#draft .bf:not(:disabled):hover{background:#ffffff1f}}
+#draft .bf.hit{outline:0;box-shadow:0 0 0 1px var(--ln),inset 0 0 0 3px #ffd23c,inset 0 0 16px #ffd23caa}
+.chip,.bf .chip{--s:calc(var(--u,1px)*34);position:relative;display:inline-grid;place-items:center;width:var(--s);height:var(--s);min-width:18px;min-height:18px;border:0;border-radius:50%;background:none;--c1:#1f63c4;--c2:#f4efe2;--c0:#123c7c;box-shadow:0 calc(var(--h,1)*1.5px) 0 var(--c0),0 calc(var(--h,1)*1.5px + 2px) 4px 1px #000b;transform:translateY(calc(var(--h,1)*-1px))}
+.chip.p1{--c1:#c8451a;--c0:#7a260b;background:none}.chip svg{position:absolute;inset:0;width:100%;height:100%}
+.chip .cl{fill:var(--c1)}.chip .st{fill:none;stroke:var(--c2);stroke-width:13;stroke-dasharray:3.4 4.6}.chip .in{fill:var(--c1);stroke:#0004;stroke-width:1.5}.chip .dt{fill:none;stroke:var(--c2);stroke-width:2;stroke-dasharray:1.5 1.5;opacity:.85}.chip .pp{fill:#f6f0df;stroke:#0003;stroke-width:1.5}.chip .li{fill:#0000;stroke:#fff5;stroke-width:1.6}
+.chip b{position:relative;font:800 calc(max(18px,var(--s))*.4)/1 var(--num);color:#1a130c;text-shadow:none}
+.bf .chip{position:absolute;z-index:2;right:1px;bottom:3px}.bf .chip.p1{right:auto;left:1px}.wbk .chip{--s:26px}.wbk .chip b{display:none}
+/* ---- Tips: one small window that says what to do now, and the switch in the corner */
+#tips{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;font-family:var(--num)}#tips[hidden]{display:none}
+#tips p{margin:0;max-width:250px;padding:9px 12px;border:1px solid #f0c26a55;border-radius:8px 8px 2px 8px;background:#17120eeb;color:#f0e2c8;font-size:14px;line-height:1.35;box-shadow:0 4px 12px #0007;animation:tip .35s ease-out}#tips p:empty{display:none}#tips p.old{opacity:0;transition:opacity .6s}@keyframes tip{from{opacity:0;transform:translateY(6px)}}
+#tips button{pointer-events:auto;min-height:30px;padding:4px 10px;border:1px solid #f0c26a55;border-radius:15px;background:#17120ecc;color:#d8c7a4;font:600 13px/1 var(--num);cursor:pointer}#tips button[aria-pressed=true]{color:#ffd98a}#tips button:focus-visible{outline:2px solid var(--y)}
+body.m #tips{right:max(6px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom))}body.m #tips button{width:30px;height:30px;min-height:30px;padding:0;font-size:15px}body.m #tips button span{display:none}body.m #tips p{position:fixed;left:50%;translate:-50% 0;top:calc(max(6px,env(safe-area-inset-top)) + 58px);width:max-content;max-width:min(320px,88vw);border-radius:8px;text-align:center;font-size:12.5px;padding:7px 10px}body.m[data-step=plan] #tips p{top:138px}body.m[data-step=fight] #tips p{top:200px}
+@media (orientation:landscape){body.m #tips p,body.m[data-step=plan] #tips p{left:auto;right:8px;translate:none;top:44px;max-width:154px;text-align:left}body.m[data-step=fight] #tips p{left:auto;right:8px;translate:none;top:auto;bottom:44px;max-width:154px}body.m[data-step=spin] #tips p{top:auto;bottom:100px;max-width:250px}body.m[data-step=shop] #tips p{max-width:300px}body.m[data-step=spin] #tips{bottom:62px}}
+@media (prefers-reduced-motion:reduce){#tips p{animation:none}}
